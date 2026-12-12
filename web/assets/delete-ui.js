@@ -56,6 +56,28 @@
         const { message } = await api("/admin/students/" + studentId, { method: "DELETE", body: { reason: reason.value, allowSelfRestore: allow.checked } });
         toast(message); if (cb) cb(); } }] });
     },
+    /** Admin: the student has LEFT the center (cancelled / moved out). Moves the profile to the recycle bin
+     *  (Deleted accounts) – restorable for 30 days, then erased automatically by the server rule. */
+    adminLeft(name, studentId, cb) {
+      let why, note, allow, ok;
+      modal({ icon: "🚪", title: name + " has left the center?", tone: "amber", body: (b) => {
+        const w = el("div", "rounded-lg bg-amber-50 p-3 text-amber-800");
+        w.appendChild(el("b", "", "Nothing is erased right away."));
+        w.appendChild(document.createTextNode(" The student is removed from your active list, the seat is freed and the profile moves to Deleted accounts for 30 days, where you can restore everything. After that it goes to the recycle bin and is erased automatically by the retention rule."));
+        b.appendChild(w);
+        why = field(b, "Why is the student leaving?", el("select", inputCls));
+        ["Left the center", "Course / exam finished", "Moved to another city", "Fees not paid", "Joined another library", "Other"].forEach((t) => { const o = el("option", "", t); o.value = t; why.appendChild(o); });
+        note = field(b, "Note (optional)", el("textarea", inputCls)); note.rows = 2; note.maxLength = 300; note.placeholder = "Anything you want to remember";
+        const lab = el("label", "flex items-start gap-2"); allow = el("input"); allow.type = "checkbox"; allow.checked = false; allow.className = "mt-1";
+        lab.append(allow, el("span", "", "Let the student restore their own account later (they verify with an email code)")); b.appendChild(lab);
+        const lab2 = el("label", "flex items-start gap-2 font-semibold text-gray-800"); ok = el("input"); ok.type = "checkbox"; ok.className = "mt-1";
+        lab2.append(ok, el("span", "", "I confirm this student is leaving the center")); b.appendChild(lab2);
+      }, actions: [{ label: "Cancel" }, { label: "Remove student", cls: "rounded-lg bg-amber-600 px-4 py-2 text-sm font-semibold text-white hover:bg-amber-700", onClick: async () => {
+        if (!ok.checked) throw new Error("Tick the confirmation box first");
+        const reason = why.value + (note.value.trim() ? " — " + note.value.trim() : "");
+        const { message } = await api("/admin/students/" + studentId, { method: "DELETE", body: { reason: reason, allowSelfRestore: allow.checked } });
+        toast(message || "Student moved to the recycle bin"); if (cb) cb(); } }] });
+    },
     /** Admin restores a deleted account. */
     adminRestore(name, userId, cb) {
       modal({ icon: "♻️", title: "Restore " + name + "?", tone: "green", body: (b) => { b.appendChild(el("p", "", "Their account, membership, payments and history come back exactly as they were. They will get an email.")); },

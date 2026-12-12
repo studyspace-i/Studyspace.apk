@@ -249,7 +249,8 @@
 </div>
 
 <script src="/assets/main.js?v=10"></script>
-<script src="/assets/dashboard.js?v=11"></script>
+<script src="/assets/photo-editor.js?v=1"></script>
+<script src="/assets/dashboard.js?v=12"></script>
 <script>
 // Get your own free key at https://api.imgbb.com if you ever need to rotate this one.
 const IMGBB_API_KEY = "0207bed2c6637765c4bfc36c4973948f";
@@ -555,10 +556,16 @@ document.getElementById("btn-choose-file").addEventListener("click", () => {
   document.getElementById("photo-file-input").click();
 });
 document.getElementById("photo-file-input").addEventListener("change", async (e) => {
-  const file = e.target.files[0];
+  let file = e.target.files[0];
   e.target.value = ""; // allow re-choosing the same file again later
   if (!file) return;
   if (!file.type.startsWith("image/")) { toast("Please choose an image file", "error"); return; }
+  // crop / resize editor (skipped when the in-app camera already edited it)
+  if (!/^ss-edited/.test(file.name) && window.PhotoTools) {
+    const edited = await PhotoTools.edit(file, { title: "Adjust photo", maxBytes: MAX_PHOTO_BYTES });
+    if (!edited) return;
+    file = edited;
+  }
 
   if (file.size <= MAX_PHOTO_BYTES) {
     selectedPhotoBlob = file;
@@ -625,22 +632,11 @@ function closeCameraModal() {
 }
 document.getElementById("btn-open-camera").addEventListener("click", async () => {
   if (!confirmReplaceIfNeeded()) return;
-  const modal = document.getElementById("camera-modal");
-  modal.classList.remove("hidden");
-  modal.classList.add("flex");
-  document.getElementById("camera-error").classList.add("hidden");
-  document.getElementById("camera-video").classList.remove("hidden");
-  document.getElementById("camera-canvas").classList.add("hidden");
-  document.getElementById("camera-controls-live").classList.remove("hidden");
-  document.getElementById("camera-controls-captured").classList.add("hidden");
-  capturedCanvasBlob = null;
-  try {
-    cameraStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" } });
-    document.getElementById("camera-video").srcObject = cameraStream;
-  } catch (err) {
-    document.getElementById("camera-error").textContent = "Could not access camera: " + err.message;
-    document.getElementById("camera-error").classList.remove("hidden");
-  }
+  // back camera first, switch + flashlight buttons, then a crop / resize editor
+  const f = await PhotoTools.camera({ title: "Student photo", maxBytes: MAX_PHOTO_BYTES });
+  if (!f) return;
+  selectedPhotoBlob = f;
+  showPhotoPreview(URL.createObjectURL(f), `${(f.size / 1024).toFixed(0)} KB — ready to upload`);
 });
 document.getElementById("btn-close-camera").addEventListener("click", closeCameraModal);
 

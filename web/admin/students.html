@@ -47,6 +47,7 @@
     </div>
   </div>
 
+  <div id="students-legend" class="mb-2 flex flex-wrap gap-x-4 gap-y-1 px-1"></div>
   <div class="rounded-xl bg-white p-4 shadow-sm">
     <div class="overflow-x-auto">
       <table class="w-full text-left text-sm">
@@ -62,8 +63,8 @@
 </main>
 
 <script src="/assets/main.js?v=10"></script>
-<script src="/assets/dashboard.js?v=11"></script>
-<script src="/assets/delete-ui.js?v=1"></script>
+<script src="/assets/dashboard.js?v=12"></script>
+<script src="/assets/delete-ui.js?v=2"></script>
 <script>
 const STATUS_BADGE = { deleted: "bg-red-600 text-white", active: "bg-emerald-100 text-emerald-700", expired: "bg-gray-200 text-gray-600", blocked: "bg-red-100 text-red-700" };
 
@@ -80,6 +81,7 @@ function renewCell(s) {
 }
 
 async function loadStudents() {
+  const lg = document.getElementById("students-legend"); if (lg) lg.innerHTML = expiryLegendHtml();
   const params = new URLSearchParams({
     search: document.getElementById("search").value.trim(),
     status: document.getElementById("status-filter").value,
@@ -107,17 +109,19 @@ async function loadStudents() {
         <td class="py-2 pr-4" colspan="1"><span class="rounded-md bg-white px-2 py-1 text-xs font-bold text-red-600 ring-1 ring-red-200">⏳ ${DeleteUI.left(s.deleted.secondsLeft)}</span><div class="mt-0.5 text-[10px] text-red-400">then → recycle bin</div></td>
         <td class="py-2">${s.deleted.restorableByAdmin ? `<button class="btn-restore rounded-md bg-emerald-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-emerald-700" data-uid="${esc(s.deleted.userId)}" data-name="${esc(s.userId.firstName)}">Restore</button>` : `<span class="text-[11px] text-red-400">Only the developer can restore</span>`}</td>
       </tr>` : `
-      <tr>
+      <tr style="${expiryRowStyle(ssDaysUntil(s.membership && s.membership.expiryDate))}">
         <td class="py-2 pr-4">${s.libraryCardNumber}</td>
         <td class="py-2 pr-4">${s.userId.firstName} ${s.userId.lastName || ""}</td>
         <td class="py-2 pr-4">${s.userId.phone}</td>
         <td class="py-2 pr-4">${s.membership ? "#" + s.membership.seatNumber : "–"}</td>
         <td class="py-2 pr-4">${s.membership ? s.membership.shifts.join(", ") : "–"}</td>
-        <td class="py-2 pr-4">${s.membership ? new Date(s.membership.expiryDate).toLocaleDateString() + (s.membership.daysLeft !== null ? ` (${s.membership.daysLeft}d)` : "") : "–"}</td>
+        <td class="py-2 pr-4">${s.membership ? `<div class="whitespace-nowrap text-xs text-gray-600">${new Date(s.membership.expiryDate).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}</div>${expiryPillHtml(ssDaysUntil(s.membership.expiryDate))}` : "–"}</td>
         <td class="py-2 pr-4"><span class="rounded-full px-2 py-0.5 text-xs font-medium ${STATUS_BADGE[s.status] || "bg-gray-100 text-gray-600"}">${s.status}</span></td>
         <td class="py-2 pr-4">${renewCell(s)}</td>
-        <td class="py-2"><a href="/admin/student-detail.html?id=${s._id}" class="text-sm font-medium text-primary hover:underline">View</a></td>
+        <td class="py-2"><a href="/admin/student-detail.html?id=${s._id}" class="text-sm font-medium text-primary hover:underline">View</a>
+          <button type="button" class="btn-left ml-2 text-sm font-medium text-amber-700 hover:underline" data-sid="${s._id}" data-name="${esc(s.userId.firstName)} ${esc(s.userId.lastName || "")}">Left</button></td>
       </tr>`).join("");
+    tbody.querySelectorAll(".btn-left").forEach((b) => b.addEventListener("click", () => DeleteUI.adminLeft(b.dataset.name.trim(), b.dataset.sid, loadStudents)));
     tbody.querySelectorAll(".btn-restore").forEach((b) => b.addEventListener("click", () => DeleteUI.adminRestore(b.dataset.name, b.dataset.uid, loadStudents)));
   } catch (e) {
     tbody.innerHTML = `<tr><td colspan="9" class="py-4 text-center text-red-600">${e.message}</td></tr>`;

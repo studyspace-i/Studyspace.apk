@@ -178,10 +178,25 @@
     });
   }
 
+  /* v2.6: camera + editor now live in /assets/photo-editor.js (PhotoTools).
+     Opens the BACK camera first; switch-camera button sits next to the shutter, flashlight is top-right,
+     and after the shot a crop / resize editor opens. */
+  function openNew(opts) {
+    opts = opts || {};
+    if (el) return Promise.resolve(null);
+    el = true;
+    var ask = (Core.perm && Core.perm.need) ? Core.perm.need("camera") : Promise.resolve(true);
+    return Promise.resolve(ask).then(function (ok) {
+      if (!ok) return null;
+      if (!window.PhotoTools) return null;
+      return window.PhotoTools.camera({ front: opts.front === true, title: opts.title || "Student photo" });
+    }).then(function (f) { el = null; return f; }, function () { el = null; return null; });
+  }
+
   Core.camera = {
     available: function () { return !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia); },
-    open: open,
+    open: openNew,
     isOpen: function () { return !!el; },
-    close: function () { if (closeFn) closeFn(); }
+    close: function () {}
   };
 })();

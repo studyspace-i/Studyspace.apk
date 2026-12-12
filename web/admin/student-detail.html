@@ -64,6 +64,7 @@
           <button id="btn-checkout" class="rounded-md border border-amber-300 px-3 py-1.5 text-sm font-medium text-amber-700 hover:bg-amber-50">Check-Out</button>
           <button id="btn-reset-pw" class="rounded-md border border-blue-300 px-3 py-1.5 text-sm font-medium text-primary hover:bg-blue-50 disabled:cursor-not-allowed disabled:opacity-50">Reset Password</button>
           <p id="reset-pw-cooldown-note" class="hidden text-center text-xs text-gray-400"></p>
+          <button id="btn-left" class="rounded-md border border-amber-400 bg-amber-50 px-3 py-1.5 text-sm font-semibold text-amber-800 hover:bg-amber-100">🚪 Student left / Remove from center</button>
           <button id="btn-delete" class="rounded-md border border-red-300 px-3 py-1.5 text-sm font-medium text-red-600 hover:bg-red-50">Delete Student</button>
         </div>
       </div>
@@ -126,7 +127,7 @@
 </main>
 
 <script src="/assets/main.js?v=10"></script>
-<script src="/assets/dashboard.js?v=11"></script>
+<script src="/assets/dashboard.js?v=12"></script>
 <script>
 const studentId = new URLSearchParams(window.location.search).get("id");
 let activeMembershipId = null;
@@ -189,12 +190,16 @@ async function loadDetail() {
 
     renderRenewalWhatsApp(s, d);
 
-    if (d.activeMembership) {
-      activeMembershipId = d.activeMembership._id;
-      activeMembershipShiftIds = (d.activeMembership.shifts || []).map((sh) => sh._id);
-      document.getElementById("dc-seat").textContent = "#" + d.activeMembership.seatNumber;
-      document.getElementById("dc-status").textContent = d.activeMembership.status;
-      document.getElementById("dc-expiry").textContent = `Expires: ${new Date(d.activeMembership.expiryDate).toLocaleDateString()} (${d.daysLeft} days left)`;
+    const lastM = d.activeMembership || (d.memberships || []).slice().sort((a, b) => new Date(b.expiryDate) - new Date(a.expiryDate))[0];
+    if (lastM) {
+      const day0 = (x) => { const t = new Date(x); t.setHours(0, 0, 0, 0); return t; };
+      const left = Math.round((day0(lastM.expiryDate) - day0(new Date())) / 864e5);   // auto-calculated every time the page opens
+      if (d.activeMembership) { activeMembershipId = lastM._id; activeMembershipShiftIds = (lastM.shifts || []).map((sh) => sh._id); }
+      else { activeMembershipId = lastM._id; activeMembershipShiftIds = (lastM.shifts || []).map((sh) => sh._id); }
+      document.getElementById("dc-seat").textContent = "#" + lastM.seatNumber;
+      document.getElementById("dc-status").textContent = left < 0 ? "expired" : lastM.status;
+      document.getElementById("dc-expiry").innerHTML = `${left < 0 ? "Expired" : "Expires"}: ${new Date(lastM.expiryDate).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })} — <strong>${typeof daysLeftText === "function" ? daysLeftText(left) : left + " days"}</strong>` +
+        `<div class="mt-1 text-xs">Joined: ${new Date(lastM.startDate).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })} · Shift: ${(lastM.shifts || []).map((sh) => sh.name).join(", ") || "–"} · Paid: ₹${lastM.totalAmountPaid ?? "–"}</div>`;
       updateRenewFeePreview();
     } else {
       document.getElementById("dc-seat").textContent = "No membership";
@@ -267,6 +272,11 @@ async function loadResetPasswordStatus() {
     }
   } catch (e) { /* status is a nice-to-have — don't block the page on it */ }
 }
+if (location.hash === "#renew") setTimeout(() => { const b = document.getElementById("btn-renew"); if (b) b.scrollIntoView({ block: "center" }); }, 900);
+document.getElementById("btn-left").addEventListener("click", () => {
+  const nm = (document.getElementById("dc-name") || {}).textContent || "this student";
+  DeleteUI.adminLeft(nm.trim(), studentId, () => { window.location.href = "/admin/students.html"; });
+});
 document.getElementById("btn-delete").addEventListener("click", () => {
   const nm = (document.getElementById("dc-name") || {}).textContent || "this student";
   DeleteUI.adminDelete(nm.trim(), studentId, () => { window.location.href = "/admin/students.html"; });
@@ -313,7 +323,7 @@ document.getElementById("btn-renew").addEventListener("click", async () => {
   loadResetPasswordStatus();
 })();
 </script>
-<script src="/assets/delete-ui.js?v=1"></script>
+<script src="/assets/delete-ui.js?v=2"></script>
 <script src="/assets/platform-widget.js?v=2" defer></script>
 </body>
 </html>

@@ -588,6 +588,7 @@
 
   /* "What's new" from the developer: shown in Settings, and once as a notification after each update */
   var NEWS = [
+    { v: "2.6.0", date: "Dec 2026", title: "Study Space 2.6 is here", items: ["Dashboard now lists every expiring and overdue student, with no day limit and full details", "New \"Student left\" option that moves the profile to the recycle bin", "Student photo camera opens the back camera first, with a switch-camera button beside the shutter and a flashlight at the top right", "Crop and resize photos from every corner and side", "Built-in update check in Settings"] },
     { v: "2.3.0", date: "Oct 2026", title: "Study Space 2.3 is here", items: ["Messages from the developer arrive as notifications, with a full details popup and an Inbox", "A brand-new Clock: alarms with schedules and wake-up tasks, many timers, stopwatch laps, and a keypad to type any time", "Alarm, timer and stopwatch show on the lock screen", "Clock works fully offline", "Admission photo camera: pick any camera, flip front/back, round face guide", "Search inside Settings"] },
     { v: "2.2.0", date: "Oct 2026", title: "Study Space 2.2 is here", items: ["Calmer, cleaner alarms & a new Focus timer with a draggable dial", "Compact student list with colour-coded renewal status", "Better dark mode, offline mode with saved data", "Push alerts even when the app is closed", "Passcode can now be turned on or off in Settings"] }
   ];

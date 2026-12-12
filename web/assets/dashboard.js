@@ -409,3 +409,36 @@ function buildRenewalMessage(d, tone) {
   L.push("", sig);
   return L.join("\n");
 }
+
+
+/* ---------- v2.6: colour by days left / overdue (used on the dashboard list and the Students list) ---------- */
+function ssDaysUntil(expiry) {
+  const e = new Date(String(expiry || "").replace(" ", "T")); if (isNaN(e)) return null;
+  const t = new Date(); e.setHours(0, 0, 0, 0); t.setHours(0, 0, 0, 0);
+  return Math.round((e - t) / 864e5);
+}
+/** One colour per urgency band: darker red = longer overdue, green = safe. */
+function expiryTone(days) {
+  days = Number(days);
+  if (days < -30) return { pill: "#7f1d1d", fg: "#fff", row: "#fef2f2", bar: "#7f1d1d", name: "Overdue 30+ days" };
+  if (days < -7)  return { pill: "#dc2626", fg: "#fff", row: "#fef2f2", bar: "#dc2626", name: "Overdue 8–30 days" };
+  if (days < 0)   return { pill: "#f97316", fg: "#fff", row: "#fff7ed", bar: "#f97316", name: "Overdue 1–7 days" };
+  if (days === 0) return { pill: "#d97706", fg: "#fff", row: "#fffbeb", bar: "#d97706", name: "Expires today" };
+  if (days <= 3)  return { pill: "#facc15", fg: "#713f12", row: "#fefce8", bar: "#facc15", name: "1–3 days left" };
+  if (days <= 7)  return { pill: "#a3e635", fg: "#1a2e05", row: "#f7fee7", bar: "#84cc16", name: "4–7 days left" };
+  return { pill: "#22c55e", fg: "#fff", row: "#f0fdf4", bar: "#22c55e", name: "More than 7 days left" };
+}
+function expiryPillHtml(days) {
+  if (days == null || isNaN(days)) return "";
+  const t = expiryTone(days);
+  return `<span style="background:${t.pill};color:${t.fg};display:inline-block;white-space:nowrap;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:700">${daysLeftText(days)}</span>`;
+}
+function expiryRowStyle(days) {
+  if (days == null || isNaN(days)) return "";
+  const t = expiryTone(days);
+  return `background:${t.row};box-shadow:inset 4px 0 0 ${t.bar}`;
+}
+function expiryLegendHtml() {
+  return [-40, -20, -3, 0, 2, 5, 20].map((d) => { const t = expiryTone(d);
+    return `<span style="display:inline-flex;align-items:center;gap:5px;font-size:11px;color:#475569"><i style="width:10px;height:10px;border-radius:50%;background:${t.pill};display:inline-block"></i>${t.name}</span>`; }).join("");
+}

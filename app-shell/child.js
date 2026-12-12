@@ -309,7 +309,7 @@
     var t = e.target; if (!t || !t.closest) return;
     var cam = t.closest("#btn-open-camera");
     var inp = document.getElementById("photo-file-input");
-    if (cam && inp) { e.preventDefault(); e.stopImmediatePropagation(); if (typeof window.confirmReplaceIfNeeded === "function" && !window.confirmReplaceIfNeeded()) return; run(inp, "camera", true); return; }
+    if (cam && inp) { e.preventDefault(); e.stopImmediatePropagation(); if (typeof window.confirmReplaceIfNeeded === "function" && !window.confirmReplaceIfNeeded()) return; run(inp, "camera", false); return; }
     var ch = t.closest("#btn-choose-file");
     if (ch && inp && native) { e.preventDefault(); e.stopImmediatePropagation(); if (typeof window.confirmReplaceIfNeeded === "function" && !window.confirmReplaceIfNeeded()) return; run(inp, "photos", false); return; }
     var g = t.closest("input[type=file]");
