@@ -683,20 +683,26 @@ document.getElementById("btn-use-photo").addEventListener("click", () => {
 function blobToBase64(blob) {
   return new Promise((ok, bad) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(",")[1] || ""); r.onerror = () => bad(new Error("Could not read the photo")); r.readAsDataURL(blob); });
 }
-// Sent as plain text (base64) instead of a multipart file: this works the same in the browser and inside the Android app.
-async function uploadPhotoToImgbb(blob) {
+// Sent as plain text (base64) instead of a multipart file. Inside the Android app it goes through the phone's own
+// network layer (AppCore.extPost) which has real timeouts - the WebView's fetch can hang forever on uploads.
+async function uploadPhotoToImgbb(blob, onTick) {
   const image = await blobToBase64(blob);
-  const body = new URLSearchParams({ key: IMGBB_API_KEY, image }).toString();
+  const ext = (window.parent && window.parent !== window && window.parent.AppCore && window.parent.AppCore.extPost) || null;
   let lastErr = null;
   for (let tries = 0; tries < 2; tries++) {
-    const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 40000);
     try {
-      const res = await fetch("https://api.imgbb.com/1/upload", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body, signal: ctl.signal });
-      const json = await res.json();
-      if (json && json.success) return json.data.url;
-      lastErr = new Error((json && json.error && json.error.message) || "Photo upload failed");
+      let status, text;
+      if (ext) { const r = await ext("https://api.imgbb.com/1/upload", { key: IMGBB_API_KEY, image }, 60000); status = r.status; text = r.data; }
+      else {
+        const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 60000);
+        try { const res = await fetch("https://api.imgbb.com/1/upload", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ key: IMGBB_API_KEY, image }).toString(), signal: ctl.signal }); status = res.status; text = await res.text(); }
+        finally { clearTimeout(timer); }
+      }
+      let json = null; try { json = JSON.parse(text); } catch (e) {}
+      if (json && json.success && json.data && json.data.url) return json.data.url;
+      lastErr = new Error((json && json.error && json.error.message) || `Photo host answered ${status || "with an error"}`);
     } catch (e) { lastErr = e.name === "AbortError" ? new Error("Photo upload timed out") : e; }
-    finally { clearTimeout(timer); }
+    if (tries === 0 && onTick) onTick("Retrying photo…");
   }
   throw lastErr || new Error("Photo upload failed");
 }
@@ -797,15 +803,25 @@ document.getElementById("admit-form").addEventListener("submit", async (e) => {
   btn.disabled = true;
 
   let profilePhotoUrl = "", photoFailed = "";
+  document.getElementById("photo-fail")?.remove();
   if (selectedPhotoBlob) {
-    btn.textContent = "Uploading photo...";
+    const t0 = Date.now(), tick = setInterval(() => { btn.textContent = `Uploading photo… ${Math.round((Date.now() - t0) / 1000)}s`; }, 500);
+    btn.textContent = "Uploading photo…";
     try {
-      profilePhotoUrl = await uploadPhotoToImgbb(selectedPhotoBlob);
+      profilePhotoUrl = await uploadPhotoToImgbb(selectedPhotoBlob, (t) => { btn.textContent = t; });
     } catch (err) {
-      // Never block the admission because of the photo: create the account now, tell the admin clearly.
+      clearInterval(tick);
       photoFailed = err.message || "Photo upload failed";
-      toast(`Photo could not be uploaded (${photoFailed}). Admitting without a photo…`, "info");
+      // Stop here and let the admin choose: try again, or admit without a photo. Nothing is created yet.
+      btn.disabled = false; btn.textContent = "Try photo upload again";
+      const box = document.createElement("div"); box.id = "photo-fail";
+      box.style.cssText = "margin-top:12px;padding:12px 14px;border-radius:14px;background:#fef2f2;border:1px solid #fecaca;color:#991b1b;font-size:13px;line-height:1.45";
+      box.innerHTML = `<b>The photo could not be uploaded.</b><br>${photoFailed.replace(/[<>&]/g, "")}<br>Check the internet, then tap <b>Try photo upload again</b> — or admit the student now and skip the photo.<br><button type="button" id="skip-photo" style="margin-top:10px;padding:9px 14px;border-radius:12px;border:0;background:#991b1b;color:#fff;font-weight:700;font-size:13px">Admit without photo</button>`;
+      btn.parentNode.appendChild(box);
+      document.getElementById("skip-photo").onclick = () => { selectedPhotoBlob = null; box.remove(); btn.textContent = "Admit Student"; document.getElementById("admit-form").requestSubmit(); };
+      return;
     }
+    clearInterval(tick);
   }
 
   const payload = {

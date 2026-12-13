@@ -111,6 +111,23 @@
   }
   var realFetch = window.fetch.bind(window);
   Core.nativeFetch = nativeFetch;
+  // POST form fields to ANOTHER website (e.g. the photo host). Uses the phone's native HTTP client with real
+  // timeouts. The WebView's own fetch can hang forever on file uploads, which is what froze "Uploading photo...".
+  Core.extPost = async function (url, fields, timeoutMs) {
+    var ms = timeoutMs || 60000;
+    if (!isNative) {
+      var ctl = new AbortController(), tm = setTimeout(function () { ctl.abort(); }, ms);
+      try {
+        var res = await realFetch(url, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams(fields).toString(), signal: ctl.signal });
+        return { status: res.status, data: await res.text() };
+      } finally { clearTimeout(tm); }
+    }
+    var r = await Promise.race([
+      N.Http.request({ url: url, method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded", "Accept": "application/json" }, data: fields, responseType: "text", connectTimeout: 20000, readTimeout: ms }),
+      new Promise(function (_, rej) { setTimeout(function () { rej(new Error("timed out")); }, ms + 5000); })
+    ]);
+    return { status: r.status, data: typeof r.data === "string" ? r.data : JSON.stringify(r.data) };
+  };
   var wentOffline = false;
   function netState(ok) {
     if (ok && wentOffline) { wentOffline = false; try { window.dispatchEvent(new Event("ss:online")); } catch (e) {} }
@@ -236,8 +253,11 @@
     }).observe(doc.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ["src"] });
     scan(doc.documentElement);
   };
-  Core.openExternal = function (url) {
-    try { return N.Browser.open({ url: url }); } catch (e) { window.open(url, "_blank"); }
+  // WhatsApp / phone / UPI links are handed straight to that app; everything else opens in the browser sheet.
+  Core.openExternal = async function (url) {
+    var direct = /^(https?:\/\/(wa\.me|api\.whatsapp\.com|chat\.whatsapp\.com)\/|whatsapp:|tel:|mailto:|sms:|upi:|intent:|market:)/i.test(String(url));
+    if (direct) { try { if (N.AppLauncher) { await N.AppLauncher.openUrl({ url: url }); return true; } } catch (e) {} }
+    try { return await N.Browser.open({ url: url }); } catch (e) { window.open(url, "_blank"); }
   };
 
   /* ------------------------------------------------------------------ shared UI bits (glass sheet) */
@@ -589,6 +609,7 @@
 
   /* "What's new" from the developer: shown in Settings, and once as a notification after each update */
   var NEWS = [
+    { v: "2.7.1", date: "Dec 2026", title: "Study Space 2.7.1: photo upload fixed", items: ["Admitting a student with a photo no longer freezes on \"Uploading photo...\"; it uses the phone's own network with a real timeout and one automatic retry", "If the photo host is down you can try again or admit without a photo, nothing is half-created", "WhatsApp buttons open the WhatsApp app directly"] },
     { v: "2.7.0", date: "Dec 2026", title: "Study Space 2.7 is here", items: ["Colour-coded renewal list: white is safe, then yellow, amber, orange and red. More than 7 days overdue is dark red, 30+ days is deepest maroon", "Fixed the \"20,000 days left\" bug that made every student look green", "Compact student cards with fee paid, seat, shift, phone and parent phone", "Students screen: Deleted accounts on the left, Admit New Account on the right, smart search with instant suggestions, status and sort side by side", "Deleted accounts no longer appear in the Students list", "Admitting a student with a photo no longer fails; the account is always created", "Study Buddy, the AI helper from the website, now works inside the app","Smooth animations on every screen", "Smarter updates: a pop-up with what's new, and a required-update screen for very old versions"] },
     { v: "2.6.0", date: "Dec 2026", title: "Study Space 2.6 is here", items: ["Dashboard now lists every expiring and overdue student, with no day limit and full details", "New \"Student left\" option that moves the profile to the recycle bin", "Student photo camera opens the back camera first, with a switch-camera button beside the shutter and a flashlight at the top right", "Crop and resize photos from every corner and side", "Built-in update check in Settings"] },
     { v: "2.3.0", date: "Oct 2026", title: "Study Space 2.3 is here", items: ["Messages from the developer arrive as notifications, with a full details popup and an Inbox", "A brand-new Clock: alarms with schedules and wake-up tasks, many timers, stopwatch laps, and a keypad to type any time", "Alarm, timer and stopwatch show on the lock screen", "Clock works fully offline", "Admission photo camera: pick any camera, flip front/back, round face guide", "Search inside Settings"] },

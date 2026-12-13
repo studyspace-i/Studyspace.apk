@@ -1,8 +1,8 @@
-STUDY SPACE APP v2.7.0 — APK banana (Android Studio ki zaroorat nahi)
+STUDY SPACE APP v2.7.1 — APK banana (Android Studio ki zaroorat nahi)
 1. GitHub repository mein is zip ka sab kuch upload karo (".github" folder bhi). Purani files replace karo.
 2. Repository -> Actions tab -> "Build Android APK" -> green tick ka wait karo (~10 min).
 3. Releases / Artifacts se StudySpace.apk download karke purane app ke upar install karo.
-4. Settings mein version v2.7.0 dikhna chahiye.
+4. Settings mein version v2.7.1 dikhna chahiye.
 
 Website: alag zip (2_INFINITYFREE_update) — usko htdocs mein upload karo. config.php mein APP_LATEST_VERSION / APP_MIN_VERSION daalo
 (purane app ko "Please update" screen dikhane ke liye).
