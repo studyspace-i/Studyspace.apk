@@ -1,5 +1,8 @@
-STUDY SPACE APP v2.5.1 — APK banana (Android Studio ki zaroorat nahi)
-1. GitHub par repository banao. Is zip ka sab kuch upload karo (".github" folder bhi).
-2. Repository -> Actions tab -> "Build Android APK" -> wait ~10 minute.
-3. Artifacts / Releases se StudySpace.apk download karke install karo (purane app ke upar install ho jata hai).
-v2.5.1: Permissions ab ek-ek karke maangta hai (Notifications, Camera, Location). App ka apna camera + face detection.
+STUDY SPACE APP v2.7.0 — APK banana (Android Studio ki zaroorat nahi)
+1. GitHub repository mein is zip ka sab kuch upload karo (".github" folder bhi). Purani files replace karo.
+2. Repository -> Actions tab -> "Build Android APK" -> green tick ka wait karo (~10 min).
+3. Releases / Artifacts se StudySpace.apk download karke purane app ke upar install karo.
+4. Settings mein version v2.7.0 dikhna chahiye.
+
+Website: alag zip (2_INFINITYFREE_update) — usko htdocs mein upload karo. config.php mein APP_LATEST_VERSION / APP_MIN_VERSION daalo
+(purane app ko "Please update" screen dikhane ke liye).

@@ -80,18 +80,9 @@
         <option value="seat">Sort: Seat number</option>
       </select>
     </div>
-    <div id="expiring-chips" class="mb-2 flex flex-wrap gap-2 text-xs"></div>
+    <div id="expiring-chips" class="mb-2 flex gap-2 text-xs" style="overflow-x:auto;white-space:nowrap;padding-bottom:4px;scrollbar-width:none"></div>
     <div id="expiring-legend" class="mb-3 flex flex-wrap gap-x-4 gap-y-1"></div>
-    <div class="overflow-x-auto">
-      <table class="w-full text-left text-sm">
-        <thead class="border-b border-gray-200 text-xs uppercase text-gray-500">
-          <tr><th class="py-2 pr-4">Student</th><th class="py-2 pr-4">Phone</th><th class="py-2 pr-4">Seat / Shift</th><th class="py-2 pr-4">Joined → Expiry</th><th class="py-2 pr-4">Days Left / Overdue</th><th class="py-2 pr-4">Last paid</th><th class="py-2 pr-4">Message</th><th class="py-2 pr-4">Send</th><th class="py-2">Actions</th></tr>
-        </thead>
-        <tbody id="expiring-body" class="divide-y divide-gray-100">
-          <tr><td colspan="9" class="py-4 text-center text-gray-400">Loading...</td></tr>
-        </tbody>
-      </table>
-    </div>
+    <div id="expiring-body"><div class="py-4 text-center text-gray-400">Loading...</div></div>
     <p class="mt-3 text-xs text-gray-400">Every student whose membership is ending within 7 days or has already ended is listed here, with no time limit; days are calculated automatically from the expiry date. “Auto” picks the wording from the days left and greets by time of day. Pick another message to override it for that student.</p>
   </div>
 </main>
@@ -105,7 +96,7 @@ let EXPIRING_FILTER = "all";
 let EXPIRING_USER = null;
 
 const DAY_MS = 864e5;
-function dayStart(v) { const d = new Date(String(v || "").replace(" ", "T")); if (isNaN(d)) return null; d.setHours(0, 0, 0, 0); return d; }
+function dayStart(v) { const d = v instanceof Date ? new Date(v) : new Date(String(v || "").replace(" ", "T")); if (isNaN(d)) return null; d.setHours(0, 0, 0, 0); return d; }
 /** Days from today to the expiry day (negative = already expired). Calculated here so it is always right. */
 function calcDays(expiry) { const e = dayStart(expiry), t = dayStart(new Date()); return e ? Math.round((e - t) / DAY_MS) : null; }
 /** 45 → "1 mo 15 d", 400 → "1 yr 1 mo" */
@@ -174,47 +165,35 @@ function renderExpiring(user) {
   const chips = [["all", "All"], ["overdue", "All overdue"], ["o1", "Overdue 1–7 d"], ["o2", "Overdue 8–30 d"], ["o3", "Overdue 30+ d"], ["today", "Today"], ["soon", "1–3 days"], ["week", "4–7 days"]];
   document.getElementById("expiring-chips").innerHTML = chips.map(([k, label]) => {
     const on = EXPIRING_FILTER === k;
-    return `<button type="button" data-f="${k}" class="rounded-full border px-3 py-1 font-medium ${on ? "border-primary bg-primary text-white" : "border-gray-300 text-gray-600 hover:bg-gray-50"}">${label} (${c[k]})</button>`;
+    return `<button type="button" data-f="${k}" style="border-radius:999px;border:1px solid ${on ? "#4f46e5" : "#e2e8f0"};background:${on ? "#4f46e5" : "#fff"};color:${on ? "#fff" : "#475569"};padding:5px 12px;font-weight:700;font-size:12px;transition:.2s">${label} (${c[k]})</button>`;
   }).join("");
   document.querySelectorAll("#expiring-chips button").forEach((b) => b.addEventListener("click", () => { EXPIRING_FILTER = b.dataset.f; renderExpiring(user); }));
 
   const rows = currentRows();
   document.getElementById("btn-notify-all").classList.toggle("hidden", !EXPIRING_ROWS.length);
+  const box = document.getElementById("expiring-body");
   if (!rows.length) {
-    tbody.innerHTML = `<tr><td colspan="9" class="py-4 text-center text-gray-400">${EXPIRING_ROWS.length ? "Nobody matches this filter." : "No memberships expiring soon or overdue. 🎉"}</td></tr>`;
+    box.innerHTML = `<div class="py-6 text-center text-gray-400">${EXPIRING_ROWS.length ? "Nobody matches this filter." : "No memberships expiring soon or overdue. 🎉"}</div>`;
     return;
   }
-  tbody.innerHTML = rows.map((m) => {
+  box.innerHTML = rows.map((m, i) => {
     const opts = RENEWAL_TONES.map(([k, l]) => `<option value="${k}">${l}</option>`).join("");
-    const avatar = m.photo ? `<img src="${esc(m.photo)}" alt="" class="h-9 w-9 flex-none rounded-full object-cover" />` : `<div class="grid h-9 w-9 flex-none place-items-center rounded-full bg-gray-100 text-sm">👤</div>`;
-    const ovr = m.days < 0 ? `<div class="mt-0.5 text-[11px] text-red-500">${spanText(m.days)} after expiry</div>` : "";
-    return `
-      <tr data-sid="${esc(m.sid)}" style="${expiryRowStyle(m.days)}">
-        <td class="py-2 pr-4"><div class="flex items-center gap-2">${avatar}<div><div class="font-medium text-gray-800">${esc(m.name)}</div><div class="text-[11px] text-gray-400">Card ${esc(m.card || "–")}</div></div></div></td>
-        <td class="py-2 pr-4 whitespace-nowrap">${esc(m.phone)}${m.parentPhone ? `<div class="text-[11px] text-gray-400">Parent: ${esc(m.parentPhone)}</div>` : ""}</td>
-        <td class="py-2 pr-4 whitespace-nowrap">${m.seat != null && m.seat !== "" ? "#" + esc(m.seat) : "–"}<div class="text-[11px] text-gray-400">${esc((m.shifts || []).join(", ") || "–")}</div></td>
-        <td class="py-2 pr-4 whitespace-nowrap text-xs text-gray-600">${shortDate(m.start)}<span class="mx-1 text-gray-300">→</span><b>${shortDate(m.expiry)}</b></td>
-        <td class="py-2 pr-4">${expiryPillHtml(m.days)}${ovr}</td>
-        <td class="py-2 pr-4 whitespace-nowrap text-xs text-gray-600">${m.paid != null && m.paid !== "" ? "₹" + Number(m.paid).toLocaleString("en-IN") : "–"}</td>
-        <td class="py-2 pr-4"><select class="tone-select rounded-md border border-gray-300 px-2 py-1 text-xs">${opts}</select></td>
-        <td class="py-2 pr-4 wa-cell"></td>
-        <td class="py-2"><div class="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <a href="/admin/student-detail.html?id=${esc(m.sid)}" class="text-sm font-medium text-primary hover:underline">View</a>
-          <a href="/admin/student-detail.html?id=${esc(m.sid)}#renew" class="text-sm font-medium text-emerald-700 hover:underline">Renew</a>
-          <button type="button" class="btn-left text-sm font-medium text-amber-700 hover:underline">Left</button></div></td>
-      </tr>`;
+    return ssStudentCard(Object.assign({}, m, { idx: i, extra: `<div class="sx-act">
+        <a class="v" href="/admin/student-detail.html?id=${esc(m.sid)}">View</a>
+        <a class="r" href="/admin/student-detail.html?id=${esc(m.sid)}#renew">Renew</a>
+        <button type="button" class="l btn-left">Left</button>
+        <select class="tone-select" aria-label="Message style">${opts}</select><span class="wa-cell"></span></div>` }));
   }).join("");
-
   const byId = Object.fromEntries(rows.map((m) => [m.sid, m]));
-  tbody.querySelectorAll("tr[data-sid]").forEach((tr) => {
-    const m = byId[tr.dataset.sid], sel = tr.querySelector(".tone-select");
+  box.querySelectorAll(".sx[data-sid]").forEach((card) => {
+    const m = byId[card.dataset.sid], sel = card.querySelector(".tone-select");
     const paint = () => {
       const msg = buildRenewalMessage({ name: m.first, libraryName: user.libraryName, daysLeft: m.days, expiryDate: fmtLongDate(m.expiry), seat: m.seat }, sel.value);
-      tr.querySelector(".wa-cell").innerHTML = waButtonHtml(m.phone, msg, m.days < 0 ? "Chase" : "Remind");
+      card.querySelector(".wa-cell").innerHTML = waButtonHtml(m.phone, msg, m.days < 0 ? "Chase" : "Remind");
     };
     sel.addEventListener("change", paint);
     paint();
-    tr.querySelector(".btn-left").addEventListener("click", () => DeleteUI.adminLeft(m.name, m.sid, () => loadExpiring(user)));
+    card.querySelector(".btn-left").addEventListener("click", () => DeleteUI.adminLeft(m.name, m.sid, () => loadExpiring(user)));
   });
 }
 

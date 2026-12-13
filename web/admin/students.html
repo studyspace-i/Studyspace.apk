@@ -19,131 +19,134 @@
 <div id="dashboard-nav"></div>
 
 <main class="mx-auto max-w-7xl px-4 py-8 sm:px-6">
-  <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
-    <div class="flex items-center gap-3">
-      <h1 class="text-2xl font-bold text-gray-900">Students</h1>
-      <span id="student-count-badge" class="rounded-full bg-blue-100 px-3 py-1 text-sm font-semibold text-blue-800">–</span>
-    </div>
-    <div class="flex flex-wrap gap-2"><a href="/admin/deleted-accounts.html" class="rounded-md border border-red-200 bg-white px-4 py-2 text-sm font-medium text-red-600 hover:bg-red-50">🗑 Deleted accounts <span id="deleted-count-badge" class="ml-1 hidden rounded-full bg-red-600 px-1.5 py-0.5 text-[10px] font-bold text-white"></span></a>
-    <a href="/admin/add-student.html" id="btn-admit-link" class="rounded-md bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-blue-700">+ Admit New Student</a></div>
+  <style>
+    html.in-shell .st-head h1{display:none}.st-head{display:flex;align-items:center;gap:10px;margin-bottom:12px}.st-head h1{font-size:24px;font-weight:800;color:#0f172a}
+    .st-bar{display:flex;gap:10px;margin-bottom:14px}
+    .st-btn{flex:1;display:flex;align-items:center;justify-content:center;gap:7px;height:46px;border-radius:16px;font-size:14px;font-weight:800;text-decoration:none;transition:transform .15s,box-shadow .2s;font-family:inherit}
+    .st-btn:active{transform:scale(.96)}
+    .st-btn.del{background:#fff;color:#dc2626;border:1px solid #fecaca}
+    .st-btn.add{background:linear-gradient(135deg,#4f46e5,#7c3aed);color:#fff;border:0;box-shadow:0 10px 20px -10px #4f46e5}
+    .st-cnt{display:none;min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:#dc2626;color:#fff;font-size:11px;font-weight:800;align-items:center;justify-content:center}
+    .st-search{position:relative;z-index:60;margin-bottom:10px}.st-search input::-webkit-search-cancel-button,.st-search input::-webkit-search-decoration{-webkit-appearance:none;display:none}
+    .st-search>svg{position:absolute;left:14px;top:14px;width:20px;height:20px;stroke:#94a3b8;fill:none;stroke-width:2;stroke-linecap:round}
+    .st-search input{width:100%;height:48px;border-radius:16px;border:1.5px solid #e2e8f0;background:#fff;padding:0 42px 0 44px;font-size:15px;outline:none;transition:border-color .2s,box-shadow .2s;font-family:inherit}
+    .st-search input:focus{border-color:#6366f1;box-shadow:0 0 0 4px rgba(99,102,241,.14)}
+    .st-x{position:absolute;right:8px;top:8px;width:32px;height:32px;border-radius:50%;border:0;background:#f1f5f9;color:#64748b;font-size:16px;display:none;cursor:pointer}
+    .st-sg{position:absolute;left:0;right:0;top:54px;z-index:30;background:#fff;border-radius:18px;box-shadow:0 22px 44px -16px rgba(15,23,42,.45);border:1px solid #e2e8f0;overflow:hidden;display:none;animation:sgIn .2s ease both}
+    @keyframes sgIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+    .st-sg a{display:flex;align-items:center;gap:10px;padding:10px 12px;border-bottom:1px solid #f1f5f9;text-decoration:none;color:inherit}.st-sg a:last-child{border:0}.st-sg a:active,.st-sg a.on{background:#eef2ff}
+    .st-sg img,.st-sg .ph{width:38px;height:38px;border-radius:50%;object-fit:cover;background:#e2e8f0;display:grid;place-items:center;flex:none}
+    .st-sg b{display:block;font-size:14px;color:#0f172a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.st-sg small{display:block;font-size:11.5px;color:#64748b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .st-sg mark{background:#fde68a;border-radius:3px;color:inherit}.st-sg .m{flex:1;min-width:0}.st-sg .more{padding:9px 12px;font-size:12px;color:#6366f1;font-weight:700;text-align:center;background:#f8fafc}
+    .st-filters{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+    .st-filters select{height:44px;border-radius:14px;border:1.5px solid #e2e8f0;background:#fff;padding:0 12px;font-size:13.5px;font-weight:600;color:#334155;outline:none;font-family:inherit;min-width:0}
+    .st-filters select:focus{border-color:#6366f1}
+    .st-leg{display:flex;gap:6px 14px;overflow-x:auto;white-space:nowrap;margin-bottom:12px;padding:0 2px 4px;scrollbar-width:none}
+  </style>
+  <div class="st-head"><h1>Students</h1><span id="student-count-badge" class="rounded-full bg-blue-100 px-3 py-1 text-sm font-semibold text-blue-800">–</span></div>
+  <div class="st-bar">
+    <a href="/admin/deleted-accounts.html" class="st-btn del">🗑 Deleted accounts <span id="deleted-count-badge" class="st-cnt"></span></a>
+    <a href="/admin/add-student.html" id="btn-admit-link" class="st-btn add">＋ Admit New Account</a>
   </div>
-
-  <div class="mb-4 rounded-xl bg-white p-4 shadow-sm">
-    <div class="grid gap-2 sm:grid-cols-4">
-      <input id="search" placeholder="Start typing a name, phone or card no. — results update live" class="rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-primary focus:outline-none sm:col-span-2" />
-      <select id="status-filter" class="rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-primary focus:outline-none">
-        <option value="">All statuses</option>
-        <option value="active">Active</option>
-        <option value="expired">Expired</option>
-        <option value="blocked">Blocked</option>
-        <option value="deleted">Deleted (30-day window)</option>
-      </select>
-      <select id="sort-by" class="rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-primary focus:outline-none">
-        <option value="admissionDate">Sort: Admission Date</option>
-        <option value="name">Sort: Name</option>
-        <option value="daysLeft">Sort: Days Left</option>
-        <option value="seatNumber">Sort: Seat Number</option>
-      </select>
-    </div>
+  <div class="st-search">
+    <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+    <input id="search" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Search name, phone, card or seat" />
+    <button type="button" class="st-x" id="search-x" aria-label="Clear">✕</button>
+    <div class="st-sg" id="suggest"></div>
   </div>
-
-  <div id="students-legend" class="mb-2 flex flex-wrap gap-x-4 gap-y-1 px-1"></div>
-  <div class="rounded-xl bg-white p-4 shadow-sm">
-    <div class="overflow-x-auto">
-      <table class="w-full text-left text-sm">
-        <thead class="border-b border-gray-200 text-xs uppercase text-gray-500">
-          <tr><th class="py-2 pr-4">Card No.</th><th class="py-2 pr-4">Name</th><th class="py-2 pr-4">Phone</th><th class="py-2 pr-4">Seat</th><th class="py-2 pr-4">Shift(s)</th><th class="py-2 pr-4">Expiry</th><th class="py-2 pr-4">Status</th><th class="py-2 pr-4">WhatsApp</th><th class="py-2"></th></tr>
-        </thead>
-        <tbody id="students-body" class="divide-y divide-gray-100">
-          <tr><td colspan="9" class="py-4 text-center text-gray-400">Loading...</td></tr>
-        </tbody>
-      </table>
-    </div>
+  <div class="st-filters">
+    <select id="status-filter" aria-label="Status"><option value="">All statuses</option><option value="active">Active</option><option value="expired">Expired</option><option value="blocked">Blocked</option></select>
+    <select id="sort-by" aria-label="Sort by"><option value="admissionDate">Sort: Newest</option><option value="name">Sort: Name</option><option value="daysLeft">Sort: Days left</option><option value="seatNumber">Sort: Seat no.</option></select>
   </div>
+  <div id="students-legend" class="st-leg"></div>
+  <div id="students-body"><div class="py-6 text-center text-gray-400">Loading...</div></div>
 </main>
 
 <script src="/assets/main.js?v=10"></script>
 <script src="/assets/dashboard.js?v=12"></script>
 <script src="/assets/delete-ui.js?v=2"></script>
 <script>
-const STATUS_BADGE = { deleted: "bg-red-600 text-white", active: "bg-emerald-100 text-emerald-700", expired: "bg-gray-200 text-gray-600", blocked: "bg-red-100 text-red-700" };
+let adminUser = null, ALL = [];
+const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const go = (path) => { try { if (window.parent && window.parent.AppShell) return window.parent.AppShell.go(path); } catch (e) {} location.href = path; };
+const norm = (v) => String(v ?? "").toLowerCase();
+function hl(text, q) {
+  const t = String(text ?? ""); if (!q) return esc(t);
+  const i = t.toLowerCase().indexOf(q); if (i < 0) return esc(t);
+  return esc(t.slice(0, i)) + "<mark>" + esc(t.slice(i, i + q.length)) + "</mark>" + esc(t.slice(i + q.length));
+}
+const nameOf = (s) => `${s.userId.firstName || ""} ${s.userId.lastName || ""}`.trim();
+function hay(s) { const m = s.membership || {}; return norm([nameOf(s), s.userId.phone, s.parentPhone, s.libraryCardNumber, m.seatNumber != null ? "#" + m.seatNumber + " " + m.seatNumber : "", s.userId.email].join(" ")); }
+function matches(q) { return !q ? ALL : ALL.filter((s) => hay(s).includes(q)); }
 
-let adminUser = null;
-// Renewal reminder button — only for students whose membership has <= 7 days left or has expired.
+// ---- smart search: instant suggestions, tap one to open that student's profile
+function drawSuggest() {
+  const q = norm(document.getElementById("search").value.trim()), box = document.getElementById("suggest");
+  document.getElementById("search-x").style.display = q ? "block" : "none";
+  if (!q) { box.style.display = "none"; return; }
+  const hits = matches(q), top = hits.slice(0, 6);
+  box.innerHTML = top.length ? top.map((s) => {
+    const m = s.membership || {}, d = ssDaysUntil(m.expiryDate), t = d == null ? null : expiryTone(d);
+    const pic = s.userId.profilePhotoUrl ? `<img src="${esc(s.userId.profilePhotoUrl)}" alt="">` : `<div class="ph">👤</div>`;
+    return `<a href="/admin/student-detail.html?id=${esc(s._id)}" data-id="${esc(s._id)}">${pic}<div class="m"><b>${hl(nameOf(s), q)}</b><small>${hl(s.libraryCardNumber || "", q)} · ${m.seatNumber != null ? "Seat #" + hl(m.seatNumber, q) : "No seat"} · ${hl(s.userId.phone || "", q)}</small></div>${t ? `<span class="sx-pill" style="background:${t.pill};color:${t.fg}">${daysLeftText(d)}</span>` : ""}</a>`;
+  }).join("") + (hits.length > 6 ? `<div class="more">+ ${hits.length - 6} more shown in the list below</div>` : "")
+    : `<div class="more" style="color:#94a3b8">No student matches “${esc(document.getElementById("search").value.trim())}”</div>`;
+  box.style.display = "block";
+}
+
+function renderList() {
+  const q = norm(document.getElementById("search").value.trim()), rows = matches(q);
+  const box = document.getElementById("students-body");
+  document.getElementById("students-legend").innerHTML = expiryLegendHtml();
+  if (!rows.length) { box.innerHTML = `<div class="py-8 text-center text-gray-400">${ALL.length ? "No student matches your search." : "No students yet."}</div>`; return; }
+  box.innerHTML = rows.map((s, i) => {
+    const m = s.membership || {}, d = ssDaysUntil(m.expiryDate);
+    return ssStudentCard({ sid: s._id, name: nameOf(s), hl: hl(nameOf(s), q), photo: s.userId.profilePhotoUrl, card: s.libraryCardNumber, seat: m.seatNumber, shifts: m.shifts || [], phone: s.userId.phone, parentPhone: s.parentPhone, start: m.startDate, expiry: m.expiryDate, paid: m.totalAmountPaid, days: s.status === "blocked" ? null : d, status: s.status, idx: i,
+      extra: `<div class="sx-act"><a class="v" href="/admin/student-detail.html?id=${esc(s._id)}">View</a>${d != null && d <= 7 ? `<a class="r" href="/admin/student-detail.html?id=${esc(s._id)}#renew">Renew</a>` : ""}<button type="button" class="l btn-left" data-sid="${esc(s._id)}" data-name="${esc(nameOf(s))}">Left</button><span class="wa-cell">${renewCell(s)}</span></div>` });
+  }).join("");
+  box.querySelectorAll(".btn-left").forEach((b) => b.addEventListener("click", () => DeleteUI.adminLeft(b.dataset.name, b.dataset.sid, loadStudents)));
+}
+
 function renewCell(s) {
   const m = s.membership;
-  if (!m || m.daysLeft === null || m.daysLeft === undefined || m.daysLeft > 7 || s.status === "blocked") return `<span class="text-gray-300">–</span>`;
-  const msg = buildRenewalMessage({
-    name: s.userId.firstName, libraryName: adminUser && adminUser.libraryName, daysLeft: m.daysLeft, seat: m.seatNumber,
-    expiryDate: new Date(String(m.expiryDate).replace(" ", "T")).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }),
-  });
-  return waButtonHtml(s.userId.phone, msg, m.daysLeft < 0 ? "Expired" : "Remind");
+  if (!m || m.daysLeft === null || m.daysLeft === undefined || ssDaysUntil(m.expiryDate) > 7 || s.status === "blocked") return "";
+  const dl = ssDaysUntil(m.expiryDate);
+  const msg = buildRenewalMessage({ name: s.userId.firstName, libraryName: adminUser && adminUser.libraryName, daysLeft: dl, seat: m.seatNumber,
+    expiryDate: new Date(String(m.expiryDate).replace(" ", "T")).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) });
+  return waButtonHtml(s.userId.phone, msg, dl < 0 ? "Chase" : "Remind");
 }
 
 async function loadStudents() {
-  const lg = document.getElementById("students-legend"); if (lg) lg.innerHTML = expiryLegendHtml();
-  const params = new URLSearchParams({
-    search: document.getElementById("search").value.trim(),
-    status: document.getElementById("status-filter").value,
-    sortBy: document.getElementById("sort-by").value,
-  });
-  const tbody = document.getElementById("students-body");
-  tbody.innerHTML = `<tr><td colspan="9" class="py-4 text-center text-gray-400">Searching...</td></tr>`;
+  const params = new URLSearchParams({ search: "", status: document.getElementById("status-filter").value, sortBy: document.getElementById("sort-by").value });
   try {
     const { data: rows } = await api(`/admin/students?${params.toString()}`);
-    const live = rows.filter((x) => !x.deleted).length, gone = rows.length - live;
-    document.getElementById("student-count-badge").textContent = `${live} ${live === 1 ? "student" : "students"}`;
-    const db = document.getElementById("deleted-count-badge"); db.textContent = gone; db.classList.toggle("hidden", !gone);
-    if (!rows.length) {
-      tbody.innerHTML = `<tr><td colspan="9" class="py-4 text-center text-gray-400">No students found.</td></tr>`;
-      return;
-    }
-    const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-    tbody.innerHTML = rows.map((s) => s.deleted ? `
-      <tr class="border-l-4 border-red-500 bg-red-50">
-        <td class="py-2 pr-4 text-red-700 line-through">${esc(s.libraryCardNumber)}</td>
-        <td class="py-2 pr-4 font-medium text-red-700">${esc(s.userId.firstName)} ${esc(s.userId.lastName || "")}<div class="text-xs font-normal text-red-500">${s.deleted.by === "self" ? "Deleted by the student" : s.deleted.by === "owner" ? "Deleted by the platform owner" : "Deleted by your center"}${s.deleted.reason ? " — " + esc(s.deleted.reason) : ""}</div></td>
-        <td class="py-2 pr-4 text-red-700">${esc(s.userId.phone)}</td>
-        <td class="py-2 pr-4 text-red-300">–</td><td class="py-2 pr-4 text-red-300">–</td><td class="py-2 pr-4 text-red-300">–</td>
-        <td class="py-2 pr-4"><span class="rounded-full bg-red-600 px-2 py-0.5 text-xs font-semibold text-white">Deleted</span></td>
-        <td class="py-2 pr-4" colspan="1"><span class="rounded-md bg-white px-2 py-1 text-xs font-bold text-red-600 ring-1 ring-red-200">⏳ ${DeleteUI.left(s.deleted.secondsLeft)}</span><div class="mt-0.5 text-[10px] text-red-400">then → recycle bin</div></td>
-        <td class="py-2">${s.deleted.restorableByAdmin ? `<button class="btn-restore rounded-md bg-emerald-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-emerald-700" data-uid="${esc(s.deleted.userId)}" data-name="${esc(s.userId.firstName)}">Restore</button>` : `<span class="text-[11px] text-red-400">Only the developer can restore</span>`}</td>
-      </tr>` : `
-      <tr style="${expiryRowStyle(ssDaysUntil(s.membership && s.membership.expiryDate))}">
-        <td class="py-2 pr-4">${s.libraryCardNumber}</td>
-        <td class="py-2 pr-4">${s.userId.firstName} ${s.userId.lastName || ""}</td>
-        <td class="py-2 pr-4">${s.userId.phone}</td>
-        <td class="py-2 pr-4">${s.membership ? "#" + s.membership.seatNumber : "–"}</td>
-        <td class="py-2 pr-4">${s.membership ? s.membership.shifts.join(", ") : "–"}</td>
-        <td class="py-2 pr-4">${s.membership ? `<div class="whitespace-nowrap text-xs text-gray-600">${new Date(s.membership.expiryDate).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}</div>${expiryPillHtml(ssDaysUntil(s.membership.expiryDate))}` : "–"}</td>
-        <td class="py-2 pr-4"><span class="rounded-full px-2 py-0.5 text-xs font-medium ${STATUS_BADGE[s.status] || "bg-gray-100 text-gray-600"}">${s.status}</span></td>
-        <td class="py-2 pr-4">${renewCell(s)}</td>
-        <td class="py-2"><a href="/admin/student-detail.html?id=${s._id}" class="text-sm font-medium text-primary hover:underline">View</a>
-          <button type="button" class="btn-left ml-2 text-sm font-medium text-amber-700 hover:underline" data-sid="${s._id}" data-name="${esc(s.userId.firstName)} ${esc(s.userId.lastName || "")}">Left</button></td>
-      </tr>`).join("");
-    tbody.querySelectorAll(".btn-left").forEach((b) => b.addEventListener("click", () => DeleteUI.adminLeft(b.dataset.name.trim(), b.dataset.sid, loadStudents)));
-    tbody.querySelectorAll(".btn-restore").forEach((b) => b.addEventListener("click", () => DeleteUI.adminRestore(b.dataset.name, b.dataset.uid, loadStudents)));
+    // Deleted accounts live on their own page — never in this list
+    ALL = (rows || []).filter((x) => !x.deleted && x.status !== "deleted");
+    const gone = (rows || []).length - ALL.length;
+    document.getElementById("student-count-badge").textContent = `${ALL.length} ${ALL.length === 1 ? "student" : "students"}`;
+    const db = document.getElementById("deleted-count-badge"); db.textContent = gone; db.style.display = gone ? "inline-flex" : "none";
+    renderList(); drawSuggest();
   } catch (e) {
-    tbody.innerHTML = `<tr><td colspan="9" class="py-4 text-center text-red-600">${e.message}</td></tr>`;
+    document.getElementById("students-body").innerHTML = `<div class="py-6 text-center text-red-600">${esc(e.message)}</div>`;
   }
 }
-
-const loadStudentsDebounced = debounce(loadStudents, 300);
 
 (async () => {
   const user = await guardRole(["admin", "staff"]);
   if (!user) return;
   adminUser = user;
   renderAdminNav("/admin/students.html", user);
-  if (!(user.role === "admin" || (user.permissions || []).includes("students"))) {
-    document.getElementById("btn-admit-link").remove();
-  }
+  if (!(user.role === "admin" || (user.permissions || []).includes("students"))) document.getElementById("btn-admit-link").remove();
   loadStudents();
+  const input = document.getElementById("search");
   document.getElementById("status-filter").addEventListener("change", loadStudents);
   document.getElementById("sort-by").addEventListener("change", loadStudents);
-  // Live search: fires as you type (debounced 300ms so it doesn't hit the
-  // API on every single keystroke), no need to press Enter anymore.
-  document.getElementById("search").addEventListener("input", loadStudentsDebounced);
+  input.addEventListener("input", () => { drawSuggest(); renderList(); });
+  input.addEventListener("focus", drawSuggest);
+  input.addEventListener("keydown", (e) => { if (e.key === "Enter") { const a = document.querySelector("#suggest a"); if (a) { e.preventDefault(); go(a.getAttribute("href")); } } });
+  document.getElementById("search-x").addEventListener("click", () => { input.value = ""; drawSuggest(); renderList(); input.focus(); });
+  document.getElementById("suggest").addEventListener("click", (e) => { const a = e.target.closest("a[data-id]"); if (a) { e.preventDefault(); e.stopPropagation(); go(a.getAttribute("href")); } }, true);
+  document.addEventListener("click", (e) => { if (!e.target.closest(".st-search")) document.getElementById("suggest").style.display = "none"; });
 })();
 </script>
 <script src="/assets/platform-widget.js?v=2" defer></script>

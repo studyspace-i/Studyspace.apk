@@ -680,14 +680,25 @@ document.getElementById("btn-use-photo").addEventListener("click", () => {
 });
 
 // ---------- upload to imgbb (only called once, right at submit time) ----------
+function blobToBase64(blob) {
+  return new Promise((ok, bad) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(",")[1] || ""); r.onerror = () => bad(new Error("Could not read the photo")); r.readAsDataURL(blob); });
+}
+// Sent as plain text (base64) instead of a multipart file: this works the same in the browser and inside the Android app.
 async function uploadPhotoToImgbb(blob) {
-  const form = new FormData();
-  form.append("key", IMGBB_API_KEY);
-  form.append("image", blob, "photo.jpg");
-  const res = await fetch("https://api.imgbb.com/1/upload", { method: "POST", body: form });
-  const json = await res.json();
-  if (!json.success) throw new Error((json.error && json.error.message) || "Photo upload failed");
-  return json.data.url;
+  const image = await blobToBase64(blob);
+  const body = new URLSearchParams({ key: IMGBB_API_KEY, image }).toString();
+  let lastErr = null;
+  for (let tries = 0; tries < 2; tries++) {
+    const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 40000);
+    try {
+      const res = await fetch("https://api.imgbb.com/1/upload", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body, signal: ctl.signal });
+      const json = await res.json();
+      if (json && json.success) return json.data.url;
+      lastErr = new Error((json && json.error && json.error.message) || "Photo upload failed");
+    } catch (e) { lastErr = e.name === "AbortError" ? new Error("Photo upload timed out") : e; }
+    finally { clearTimeout(timer); }
+  }
+  throw lastErr || new Error("Photo upload failed");
 }
 
 // ---------- success screen: welcome card + manual WhatsApp message ----------
@@ -785,14 +796,15 @@ document.getElementById("admit-form").addEventListener("submit", async (e) => {
   const btn = document.getElementById("submit-btn");
   btn.disabled = true;
 
-  let profilePhotoUrl = "";
+  let profilePhotoUrl = "", photoFailed = "";
   if (selectedPhotoBlob) {
     btn.textContent = "Uploading photo...";
     try {
       profilePhotoUrl = await uploadPhotoToImgbb(selectedPhotoBlob);
     } catch (err) {
-      const proceed = confirm(`Photo upload failed (${err.message}). Continue admitting the student without a photo?`);
-      if (!proceed) { btn.disabled = false; btn.textContent = "Admit Student"; return; }
+      // Never block the admission because of the photo: create the account now, tell the admin clearly.
+      photoFailed = err.message || "Photo upload failed";
+      toast(`Photo could not be uploaded (${photoFailed}). Admitting without a photo…`, "info");
     }
   }
 
@@ -823,7 +835,7 @@ document.getElementById("admit-form").addEventListener("submit", async (e) => {
     const { data } = await api("/admin/students/register", { method: "POST", body: payload });
     document.getElementById("admit-form").classList.add("hidden");
     showAdmissionSuccess(data, payload, shiftIds);
-    toast("Student admitted successfully");
+    toast(photoFailed ? "Student admitted — the photo was not saved" : "Student admitted successfully", photoFailed ? "info" : undefined);
   } catch (err) {
     toast(err.message, "error");
     btn.disabled = false; btn.textContent = "Admit Student";

@@ -57,6 +57,15 @@ const css = `
 .psw-empty{text-align:center;color:#94a3b8;padding:22px 8px}
 .psw-status{padding:8px 12px;font-size:12px;background:#fff;border-bottom:1px solid #e2e8f0;color:#475569}
 .psw-ok{background:#ecfdf5;border:1px solid #a7f3d0;border-radius:12px;padding:16px;text-align:center}.psw-ok .big{font:700 22px ui-monospace,monospace;color:#065f46;margin:6px 0}
+.psw-btn::before{content:"";position:absolute;inset:-5px;border-radius:50%;border:2px solid rgba(99,102,241,.5);animation:pswRing 2.6s ease-out infinite}
+@keyframes pswRing{0%{transform:scale(.9);opacity:.9}100%{transform:scale(1.35);opacity:0}}
+.psw-trow{align-self:flex-start;display:flex;align-items:center;gap:8px;animation:pswIn .25s both}
+.psw-dots{display:inline-flex;gap:4px;padding:11px 14px;background:#e2e8f0;border-radius:14px;border-bottom-left-radius:4px}
+.psw-dots i{width:7px;height:7px;border-radius:50%;background:#64748b;animation:pswDot 1.2s infinite ease-in-out}.psw-dots i:nth-child(2){animation-delay:.18s}.psw-dots i:nth-child(3){animation-delay:.36s}
+.psw-tl{font-size:11px;color:#94a3b8}
+@keyframes pswDot{0%,60%,100%{transform:translateY(0);opacity:.45}30%{transform:translateY(-5px);opacity:1}}
+@keyframes pswIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.psw-msg{animation:pswIn .25s both}
 .psw-banner{position:relative;z-index:9980;padding:8px 40px 8px 14px;text-align:center;font:600 13px/1.4 system-ui,sans-serif}
 .psw-banner.info{background:#e0f2fe;color:#075985}.psw-banner.success{background:#d1fae5;color:#065f46}.psw-banner.warning{background:#fef3c7;color:#92400e}.psw-banner.danger{background:#fee2e2;color:#991b1b}
 .psw-banner a{color:inherit;text-decoration:underline}.psw-banner button{position:absolute;right:10px;top:4px;background:none;border:0;font-size:18px;cursor:pointer;color:inherit}
@@ -171,10 +180,18 @@ function Panel(root, opts = {}) {
     mine.forEach((x) => { const sm = x.querySelector('small'); if (sm) sm.textContent = sm.textContent.replace(/ · ✓✓ Seen| · ✓ Sent/, ''); });
     const lm = mine[mine.length - 1]; if (lm) lm.querySelector('small').textContent += seenFlag ? ' · ✓✓ Seen' : ' · ✓ Sent';
   }
-  function composer(onSend, ph) {
+  // "Developer is typing…" bubble (animated dots) shown at the end of the conversation
+  function showTyping(container, on) {
+    let r = container.querySelector(':scope > .psw-trow');
+    if (!on) { if (r) r.remove(); return; }
+    if (!r) { r = el('div', 'psw-trow'); const d = el('div', 'psw-dots'); d.append(el('i'), el('i'), el('i')); r.append(d, el('span', 'psw-tl', 'Developer is typing…')); }
+    container.appendChild(r); container.scrollTop = container.scrollHeight;
+  }
+  function composer(onSend, ph, onTyping) {
     foot.textContent = ''; const row = el('div', 'psw-row'); const ta = el('textarea'); ta.rows = 1; ta.placeholder = ph || 'Type your message…'; ta.maxLength = 2000;
     const b = el('button', 'psw-b', 'Send'); const sendIt = async () => { const t = ta.value.trim(); if (!t) return; b.disabled = true; try { await onSend(t); ta.value = ''; ta.style.height = ''; } catch (e) { alert(e.message); } finally { b.disabled = false; ta.focus(); } };
-    b.onclick = sendIt; ta.addEventListener('input', () => { ta.style.height = 'auto'; ta.style.height = Math.min(120, ta.scrollHeight) + 'px'; });
+    let lastPing = 0; b.onclick = sendIt;
+    ta.addEventListener('input', () => { ta.style.height = 'auto'; ta.style.height = Math.min(120, ta.scrollHeight) + 'px'; if (onTyping && ta.value && Date.now() - lastPing > 2500) { lastPing = Date.now(); onTyping(); } });
     ta.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendIt(); } }); row.append(ta, b); foot.appendChild(row); ta.focus();
   }
 
@@ -187,13 +204,13 @@ function Panel(root, opts = {}) {
       const load = async () => {
         const d = await call('/support/threads/' + chat.id + '?after=' + lastMsg);
         d.messages.forEach((m) => { lastMsg = Math.max(lastMsg, m.id); body.appendChild(bubble(m)); });
-        markReceipt(body, d.thread.seen);
+        markReceipt(body, d.thread.seen); showTyping(body, d.thread.typing);
         if (d.messages.length) body.scrollTop = body.scrollHeight;
       };
       await load();
       if (!body.querySelector('.psw-msg')) body.appendChild(el('div', 'psw-empty', 'Say hello 👋 — the developer replies here.'));
-      composer(async (t) => { await call('/support/threads/' + chat.id + '/messages', 'POST', { body: t }); body.querySelectorAll('.psw-empty').forEach((x) => x.remove()); await load(); refresh(); }, 'Message the developer…');
-      chatTimer = setInterval(() => { if (!document.hidden) load().catch(() => {}); }, 4000);
+      composer(async (t) => { await call('/support/threads/' + chat.id + '/messages', 'POST', { body: t }); body.querySelectorAll('.psw-empty').forEach((x) => x.remove()); await load(); refresh(); }, 'Message the developer…', () => call('/support/threads/' + chat.id + '/typing', 'POST').catch(() => {}));
+      chatTimer = setInterval(() => { if (!document.hidden) load().catch(() => {}); }, 2500);
     } catch (e) { body.textContent = ''; body.appendChild(el('div', 'psw-empty', e.message + ' ' + contactLine())); }
   }
 
@@ -253,15 +270,15 @@ function Panel(root, opts = {}) {
       if (t.status === 'closed' || t.status === 'resolved') {
         const w = el('div', 'psw-row'); const rb = el('button', 'psw-b', '↺ Reopen this ticket'); rb.onclick = async () => { rb.disabled = true; try { await call('/support/threads/' + id + '/reopen', 'POST'); draw(); refresh(); } catch (e) { alert(e.message); rb.disabled = false; } }; w.appendChild(rb); foot.appendChild(w); return;
       }
-      composer(async (tx) => { await call('/support/threads/' + id + '/messages', 'POST', { body: tx }); await load(); refresh(); }, 'Write a reply…');
+      composer(async (tx) => { await call('/support/threads/' + id + '/messages', 'POST', { body: tx }); await load(); refresh(); }, 'Write a reply…', () => call('/support/threads/' + id + '/typing', 'POST').catch(() => {}));
       const cl = el('button', 'psw-b ghost sm', 'Close this ticket'); cl.style.margin = '0 10px 10px'; cl.onclick = async () => { if (!confirm('Close this ticket?')) return; await call('/support/threads/' + id + '/close', 'POST'); threadOpen = null; draw(); }; foot.appendChild(cl);
     };
     const load = async () => {
       const d = await call('/support/threads/' + id + '?after=' + last); d.messages.forEach((m) => { last = Math.max(last, m.id); msgs.appendChild(bubble(m)); });
-      markReceipt(msgs, d.thread.seen); paintHead(d.thread); if (d.thread.status !== lastStatus) { lastStatus = d.thread.status; footFor(d.thread); }
+      markReceipt(msgs, d.thread.seen); showTyping(body, d.thread.typing); paintHead(d.thread); if (d.thread.status !== lastStatus) { lastStatus = d.thread.status; footFor(d.thread); }
       if (d.messages.length) body.scrollTop = body.scrollHeight;
     };
-    try { await load(); thrTimer = setInterval(() => { if (!document.hidden) load().catch(() => {}); }, 8000); } catch (e) { body.appendChild(el('div', 'psw-empty', e.message)); }
+    try { await load(); thrTimer = setInterval(() => { if (!document.hidden) load().catch(() => {}); }, 4000); } catch (e) { body.appendChild(el('div', 'psw-empty', e.message)); }
   }
 
   // ---- inbox
@@ -285,16 +302,38 @@ function Panel(root, opts = {}) {
 // ---------------------------------------------------------------- floating button
 let panelRoot = null, panelApi = null;
 function build() {
-  btn = el('button', 'psw-btn', '💬'); btn.title = 'Contact the developer'; btn.setAttribute('aria-label', 'Contact the developer'); badge = el('span', 'psw-badge', '0'); badge.style.display = 'none'; btn.appendChild(badge);
+  btn = el('button', 'psw-btn', '🤖'); btn.title = 'Ask Study Buddy'; btn.setAttribute('aria-label', 'Ask Study Buddy, the assistant'); badge = el('span', 'psw-badge', '0'); badge.style.display = 'none'; btn.appendChild(badge);
   btn.onclick = () => (panelRoot ? closePanel() : openPanel()); document.body.appendChild(btn); applyBadges();
 }
 function closePanel() { if (panelApi) panelApi.destroy(); if (panelRoot) panelRoot.remove(); panelRoot = panelApi = null; }
+function loadAI() {
+  return new Promise((res) => {
+    if (window.PSW_AI) return res(true);
+    const sc = document.createElement('script'); sc.src = '/assets/assistant.js?v=1'; sc.onload = () => res(!!window.PSW_AI); sc.onerror = () => res(false); document.head.appendChild(sc);
+  });
+}
 function openPanel() {
-  panelRoot = el('div', 'psw-panel'); const head = el('div', 'psw-head'); head.appendChild(el('span', '', '💬 Contact the developer'));
-  const full = el('a', 'psw-x', '⤢'); full.href = contactPath(); full.title = 'Open full page'; full.style.textDecoration = 'none'; full.style.marginLeft = 'auto'; full.style.marginRight = '10px';
-  const x = el('button', 'psw-x', '×'); x.onclick = closePanel; head.append(full, x); panelRoot.appendChild(head); document.body.appendChild(panelRoot);
-  const inner = el('div'); inner.style.display = 'flex'; inner.style.flexDirection = 'column'; inner.style.flex = '1'; inner.style.minHeight = '0'; panelRoot.appendChild(inner);
-  panelApi = Panel(inner);
+  panelRoot = el('div', 'psw-panel'); panelRoot.style.width = 'min(400px,calc(100vw - 24px))'; panelRoot.style.height = 'min(640px,calc(100vh - 170px))';
+  const inner = el('div'); inner.style.cssText = 'display:flex;flex-direction:column;flex:1;min-height:0'; panelRoot.appendChild(inner); document.body.appendChild(panelRoot);
+  showAssistant(inner);
+}
+async function showAssistant(inner) {
+  if (panelApi) { try { panelApi.destroy(); } catch (e) {} panelApi = null; }
+  inner.textContent = ''; const ok = await loadAI();
+  if (!ok) return showDeveloper(inner, true);
+  const ai = window.PSW_AI.mount(inner, { onDeveloper: () => showDeveloper(inner), onClose: closePanel });
+  panelApi = { destroy: () => ai.destroy() };
+}
+function showDeveloper(inner, noBack) {
+  if (panelApi) { try { panelApi.destroy(); } catch (e) {} panelApi = null; }
+  inner.textContent = '';
+  const head = el('div', 'psw-head');
+  if (!noBack) { const back = el('button', 'psw-x', '←'); back.title = 'Back to Study Buddy'; back.onclick = () => showAssistant(inner); head.appendChild(back); }
+  head.appendChild(el('span', '', '👨‍💻 Developer'));
+  const full = el('a', 'psw-x', '⤢'); full.href = contactPath(); full.title = 'Open full Contact page'; full.style.cssText = 'text-decoration:none;margin-left:auto;margin-right:10px';
+  const x = el('button', 'psw-x', '×'); x.onclick = closePanel; head.append(full, x);
+  const host = el('div'); host.style.cssText = 'display:flex;flex-direction:column;flex:1;min-height:0'; inner.append(head, host);
+  panelApi = Panel(host);
 }
 
 // ---------------------------------------------------------------- full Contact page

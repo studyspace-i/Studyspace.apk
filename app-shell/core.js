@@ -463,6 +463,7 @@
       await N.LocalNotifications.schedule({ notifications: items.map(function (i) { return { id: i.id, title: i.title, body: i.body, channelId: "general", smallIcon: "ic_stat_notify", extra: { path: i.path } }; }) });
     } catch (e) {}
   }
+  Core.notifyLocal = function (o) { return show([o]); };
   Core.testNotification = function () { return show([{ id: Math.floor(Math.random() * 1e6), title: "Study Space", body: "Alerts are working on this phone.", path: "/" }]); };
 
   /* ---- messages from the developer: stored on the server, polled here, shown as notification + popup */
@@ -588,6 +589,7 @@
 
   /* "What's new" from the developer: shown in Settings, and once as a notification after each update */
   var NEWS = [
+    { v: "2.7.0", date: "Dec 2026", title: "Study Space 2.7 is here", items: ["Colour-coded renewal list: white is safe, then yellow, amber, orange and red. More than 7 days overdue is dark red, 30+ days is deepest maroon", "Fixed the \"20,000 days left\" bug that made every student look green", "Compact student cards with fee paid, seat, shift, phone and parent phone", "Students screen: Deleted accounts on the left, Admit New Account on the right, smart search with instant suggestions, status and sort side by side", "Deleted accounts no longer appear in the Students list", "Admitting a student with a photo no longer fails; the account is always created", "Study Buddy, the AI helper from the website, now works inside the app","Smooth animations on every screen", "Smarter updates: a pop-up with what's new, and a required-update screen for very old versions"] },
     { v: "2.6.0", date: "Dec 2026", title: "Study Space 2.6 is here", items: ["Dashboard now lists every expiring and overdue student, with no day limit and full details", "New \"Student left\" option that moves the profile to the recycle bin", "Student photo camera opens the back camera first, with a switch-camera button beside the shutter and a flashlight at the top right", "Crop and resize photos from every corner and side", "Built-in update check in Settings"] },
     { v: "2.3.0", date: "Oct 2026", title: "Study Space 2.3 is here", items: ["Messages from the developer arrive as notifications, with a full details popup and an Inbox", "A brand-new Clock: alarms with schedules and wake-up tasks, many timers, stopwatch laps, and a keypad to type any time", "Alarm, timer and stopwatch show on the lock screen", "Clock works fully offline", "Admission photo camera: pick any camera, flip front/back, round face guide", "Search inside Settings"] },
     { v: "2.2.0", date: "Oct 2026", title: "Study Space 2.2 is here", items: ["Calmer, cleaner alarms & a new Focus timer with a draggable dial", "Compact student list with colour-coded renewal status", "Better dark mode, offline mode with saved data", "Push alerts even when the app is closed", "Passcode can now be turned on or off in Settings"] }

@@ -1,0 +1,546 @@
+[
+ {
+  "id": "faq1",
+  "cat": "start",
+  "roles": [
+   "student"
+  ],
+  "q": "How do I create my account?",
+  "a": "Tap **Sign up**, choose *Student*, enter your name, email and a password, then confirm the 6-digit code we email you. After that you can edit your profile, find a study center and send a join request. 🎓",
+  "k": [
+   "create",
+   "account",
+   "sign",
+   "up",
+   "register",
+   "new",
+   "account",
+   "join",
+   "start"
+  ]
+ },
+ {
+  "id": "faq2",
+  "cat": "start",
+  "roles": [
+   "student",
+   "admin"
+  ],
+  "q": "I forgot my password",
+  "a": "Go to **Sign in → Forgot password**, enter your email or phone number and we will email you a code. If there is no account with those details we will tell you so you can sign up instead. 🔑",
+  "k": [
+   "forgot",
+   "password",
+   "reset",
+   "lost",
+   "cant",
+   "login",
+   "cannot",
+   "login",
+   "recover"
+  ]
+ },
+ {
+  "id": "faq3",
+  "cat": "start",
+  "roles": [
+   "student",
+   "admin"
+  ],
+  "q": "Which email or phone should I use to sign in?",
+  "a": "Sign in with the **email** you registered with. If you are not sure which one, use *Forgot password* — we will tell you whether an account exists for an email or phone.",
+  "k": [
+   "email",
+   "phone",
+   "login",
+   "username",
+   "identity"
+  ]
+ },
+ {
+  "id": "faq4",
+  "cat": "start",
+  "roles": [
+   "student",
+   "admin"
+  ],
+  "q": "How does the 8-digit recovery code work?",
+  "a": "When an account was deleted in the last 30 days, sign in and tap **Restore my account**. We email an 8-digit code; type it and your account (and all its data) comes back. ♻️",
+  "k": [
+   "8",
+   "digit",
+   "code",
+   "recovery",
+   "restore",
+   "otp",
+   "verify",
+   "email",
+   "code"
+  ]
+ },
+ {
+  "id": "faq5",
+  "cat": "student",
+  "roles": [
+   "student"
+  ],
+  "q": "How do I join a study center?",
+  "a": "Open **My Center → Find a center**, pick a center and tap **Request to join**. The center admin reviews it and, once approved, you become a member. You can also accept an **invitation** if a center added you. 🏫",
+  "k": [
+   "join",
+   "center",
+   "admission",
+   "request",
+   "find",
+   "center",
+   "apply",
+   "enroll"
+  ]
+ },
+ {
+  "id": "faq6",
+  "cat": "student",
+  "roles": [
+   "student"
+  ],
+  "q": "A center added me — how do I accept?",
+  "a": "If a center invites your existing account you will see the invitation in **My Center** (and get a notification). Tap **Accept** to join or **Decline**. ✅",
+  "k": [
+   "invitation",
+   "invite",
+   "accept",
+   "decline",
+   "added",
+   "center"
+  ]
+ },
+ {
+  "id": "faq7",
+  "cat": "student",
+  "roles": [
+   "student"
+  ],
+  "q": "Can I change my profile?",
+  "a": "While you are **not in any center** you can edit your full profile in *My Center → My profile*. After you join a center, your details are managed by the center — send a **profile change request** and the admin approves it. ✏️",
+  "k": [
+   "edit",
+   "profile",
+   "change",
+   "details",
+   "update",
+   "name",
+   "phone",
+   "address"
+  ]
+ },
+ {
+  "id": "faq8",
+  "cat": "student",
+  "roles": [
+   "student"
+  ],
+  "q": "How do I leave a center or switch to another?",
+  "a": "Open **My Center → Leave this center**. You can choose to **delete your data from that center**. The admin approves, you become a free account again and can send a join request to another center. 🔄",
+  "k": [
+   "leave",
+   "center",
+   "switch",
+   "change",
+   "center",
+   "another",
+   "center",
+   "remove",
+   "data",
+   "transfer",
+   "quit"
+  ]
+ },
+ {
+  "id": "faq9",
+  "cat": "student",
+  "roles": [
+   "student"
+  ],
+  "q": "How do I delete my account?",
+  "a": "Go to **My Profile → Danger zone → Delete my account**. Your data is kept for **30 days** — sign in again and confirm with an 8-digit email code to restore it. After 30 days it is permanently removed. 🗑️",
+  "k": [
+   "delete",
+   "account",
+   "remove",
+   "close",
+   "account",
+   "deactivate"
+  ]
+ },
+ {
+  "id": "faq10",
+  "cat": "student",
+  "roles": [
+   "student"
+  ],
+  "q": "How do I see my seat and membership?",
+  "a": "Ask me *“my membership”* or open **Dashboard** — it shows your seat, shift, start and expiry date and days left. 💺",
+  "k": [
+   "seat",
+   "membership",
+   "expiry",
+   "days",
+   "left",
+   "validity",
+   "shift",
+   "plan"
+  ]
+ },
+ {
+  "id": "faq11",
+  "cat": "student",
+  "roles": [
+   "student"
+  ],
+  "q": "How does the study timer and streak work?",
+  "a": "Start the **Study Timer** on your dashboard, then *Stop & Save*. Studying on consecutive days builds your 🔥 streak. Sessions stop automatically after 4 hours.",
+  "k": [
+   "timer",
+   "streak",
+   "study",
+   "track",
+   "hours",
+   "minutes",
+   "todo"
+  ]
+ },
+ {
+  "id": "faq12",
+  "cat": "student",
+  "roles": [
+   "student"
+  ],
+  "q": "How can I see my payments?",
+  "a": "Ask me *“my payments”* or open **My Profile → Payment history**. Every payment has a receipt number. 🧾",
+  "k": [
+   "payment",
+   "receipt",
+   "fees",
+   "paid",
+   "history",
+   "invoice"
+  ]
+ },
+ {
+  "id": "faq13",
+  "cat": "admin",
+  "roles": [
+   "admin"
+  ],
+  "q": "How do I admit a new student?",
+  "a": "Open **Admit Student**, fill the details, choose seat and shift and the payment. If the person **already has a Study Space account**, we will send them an invitation instead of creating a duplicate. 🧑‍🎓",
+  "k": [
+   "admit",
+   "add",
+   "new",
+   "student",
+   "admission",
+   "register",
+   "enroll",
+   "invite",
+   "existing",
+   "account"
+  ]
+ },
+ {
+  "id": "faq14",
+  "cat": "admin",
+  "roles": [
+   "admin"
+  ],
+  "q": "How do I handle join requests?",
+  "a": "Open **Students → Requests**. Approve to admit the student (then assign a seat and membership) or reject with a note. The student is notified. 📨",
+  "k": [
+   "join",
+   "request",
+   "approve",
+   "reject",
+   "admission",
+   "pending",
+   "requests"
+  ]
+ },
+ {
+  "id": "faq15",
+  "cat": "admin",
+  "roles": [
+   "admin"
+  ],
+  "q": "How do I remove a student or let them leave?",
+  "a": "Open the student → **Delete / Release**. *Release* lets the student leave and join another center. *Delete* keeps the account in **Deleted accounts** for 30 days, then moves it to the **Recycle bin**. 🗂️",
+  "k": [
+   "remove",
+   "delete",
+   "release",
+   "leave",
+   "student",
+   "recycle",
+   "bin",
+   "restore"
+  ]
+ },
+ {
+  "id": "faq16",
+  "cat": "admin",
+  "roles": [
+   "admin"
+  ],
+  "q": "How do I renew a membership?",
+  "a": "Open the student's page and tap **Renew**, choose months, shift and amount. A receipt is created automatically. 🔁",
+  "k": [
+   "renew",
+   "membership",
+   "extend",
+   "payment",
+   "months",
+   "receipt"
+  ]
+ },
+ {
+  "id": "faq17",
+  "cat": "admin",
+  "roles": [
+   "admin"
+  ],
+  "q": "How do I send a notification to students?",
+  "a": "Open **Notifications → New**, pick the audience (all, expiring, one student) and write your message. You can also ask me: *“remind expiring students”*. 🔔",
+  "k": [
+   "send",
+   "notification",
+   "message",
+   "announce",
+   "remind",
+   "alert",
+   "students"
+  ]
+ },
+ {
+  "id": "faq18",
+  "cat": "admin",
+  "roles": [
+   "admin"
+  ],
+  "q": "How do I manage seats and shifts?",
+  "a": "Use **Seats** to block/unblock seats and see who sits where, and **Shifts** to create or edit time slots and prices. 💺",
+  "k": [
+   "seats",
+   "shifts",
+   "block",
+   "unblock",
+   "capacity",
+   "timing",
+   "price"
+  ]
+ },
+ {
+  "id": "faq19",
+  "cat": "admin",
+  "roles": [
+   "admin"
+  ],
+  "q": "How do I change Wi-Fi, opening hours or contact details?",
+  "a": "Open **Settings** — the tabs there cover seat capacity, Wi-Fi networks, opening hours and contact details. ⚙️",
+  "k": [
+   "wifi",
+   "opening",
+   "hours",
+   "contact",
+   "settings",
+   "capacity",
+   "address"
+  ]
+ },
+ {
+  "id": "faq20",
+  "cat": "admin",
+  "roles": [
+   "admin"
+  ],
+  "q": "Why can't I add more students?",
+  "a": "Your plan may have a **student limit**. Ask me *“my plan”* to see it, or contact the developer to increase it. 📈",
+  "k": [
+   "limit",
+   "cannot",
+   "add",
+   "student",
+   "plan",
+   "max",
+   "students",
+   "capacity",
+   "full"
+  ]
+ },
+ {
+  "id": "faq21",
+  "cat": "admin",
+  "roles": [
+   "admin"
+  ],
+  "q": "How do I export or back up my data?",
+  "a": "Ask the developer from **Contact** for a full backup of your center. Student lists can be printed from the Students page. 💾",
+  "k": [
+   "backup",
+   "export",
+   "download",
+   "data",
+   "csv",
+   "excel"
+  ]
+ },
+ {
+  "id": "faq22",
+  "cat": "account",
+  "roles": [
+   "student",
+   "admin"
+  ],
+  "q": "How do I contact the developer?",
+  "a": "Open **Contact** (menu) for live chat, tickets and requests — each ticket gets an ID like **TKT-000123**. Or just tell me *“talk to the developer”* and I will connect you. 💬",
+  "k": [
+   "contact",
+   "developer",
+   "support",
+   "help",
+   "chat",
+   "ticket",
+   "complaint",
+   "human"
+  ]
+ },
+ {
+  "id": "faq23",
+  "cat": "account",
+  "roles": [
+   "student",
+   "admin"
+  ],
+  "q": "How do I raise a ticket?",
+  "a": "Say *“raise a ticket”* and I will ask a few questions, or use **Contact → Tickets → New**. You can follow its status and reopen it if it is not fixed. 🎫",
+  "k": [
+   "ticket",
+   "raise",
+   "create",
+   "complaint",
+   "issue",
+   "problem",
+   "report",
+   "bug"
+  ]
+ },
+ {
+  "id": "faq24",
+  "cat": "account",
+  "roles": [
+   "student",
+   "admin"
+  ],
+  "q": "What happens to my data when I delete my account?",
+  "a": "For 30 days nothing is erased — you can restore it. After that your full record is moved to a secure recycle bin kept by the platform and your account no longer exists; you can sign up again any time. 🔒",
+  "k": [
+   "data",
+   "privacy",
+   "delete",
+   "30",
+   "days",
+   "recycle",
+   "bin",
+   "erase"
+  ]
+ },
+ {
+  "id": "faq25",
+  "cat": "account",
+  "roles": [
+   "student",
+   "admin"
+  ],
+  "q": "Is my data private?",
+  "a": "Yes. Students only see their own data, center admins only see their own center, and nobody can read another center's records. 🔐",
+  "k": [
+   "privacy",
+   "secure",
+   "safe",
+   "data",
+   "security",
+   "who",
+   "can",
+   "see"
+  ]
+ },
+ {
+  "id": "faq26",
+  "cat": "account",
+  "roles": [
+   "student",
+   "admin"
+  ],
+  "q": "What is Study Space?",
+  "a": "Study Space is a platform for study centers and libraries: seat booking, memberships, attendance, payments and a student dashboard with a study timer and streaks. 📚",
+  "k": [
+   "about",
+   "what",
+   "is",
+   "study",
+   "space",
+   "platform",
+   "app"
+  ]
+ },
+ {
+  "id": "faq27",
+  "cat": "account",
+  "roles": [
+   "student",
+   "admin"
+  ],
+  "q": "Is there a mobile app?",
+  "a": "Yes — tap **Get App** on the home page for the Android app. Push notifications reach you there too. 📱",
+  "k": [
+   "app",
+   "android",
+   "mobile",
+   "download",
+   "install",
+   "push"
+  ]
+ },
+ {
+  "id": "faq28",
+  "cat": "account",
+  "roles": [
+   "student",
+   "admin"
+  ],
+  "q": "Why was my account suspended or blocked?",
+  "a": "Your center or the platform owner may have suspended access. The sign-in page shows the reason and how to contact the owner — you can also send an appeal message from that page. ⛔",
+  "k": [
+   "suspended",
+   "blocked",
+   "suspension",
+   "appeal",
+   "banned",
+   "locked"
+  ]
+ },
+ {
+  "id": "faq29",
+  "cat": "account",
+  "roles": [
+   "student",
+   "admin"
+  ],
+  "q": "How do I change my password?",
+  "a": "Open **My Profile → Security** (or *Forgot password* on the sign-in page). Choose a long password with letters, numbers and a symbol. 🔑",
+  "k": [
+   "change",
+   "password",
+   "security",
+   "update"
+  ]
+ }
+]

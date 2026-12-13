@@ -15,7 +15,7 @@
     ["seats", "💺", "Seats", "Capacity, usage & blocking", () => can("settings") || can("seats")],
     ["location", "📍", "Center Location", "Map pin & address", () => isOwner()],
     ["billing", "🧾", "Transactions", "Payments & invoices", () => true],
-    ["help", "🛟", "Support / Help", "Coming soon", () => true],
+    ["help", "🛟", "Support / Help", "Guides, FAQs & direct support", () => true],
   ];
 
   function buildNav() {
@@ -31,11 +31,12 @@
     const sec = SECTIONS.find((x) => x[0] === id), head = $("sec-head");
     if (sec && head) head.innerHTML = `<span class="ic">${sec[1]}</span><span><b>${esc(sec[2])}</b><span class="sub">${esc(sec[3])}</span></span>`;
     if (!noHash) history.replaceState(null, "", "#" + id);
-    const lazy = { staff: loadStaff, seats: loadSeats, location: loadLocation, billing: loadBilling };
+    const lazy = { staff: loadStaff, seats: loadSeats, location: loadLocation, billing: loadBilling, help: loadHelp };
     if (lazy[id] && !loaded[id]) { loaded[id] = true; lazy[id](); }
     const on = document.querySelector(`[data-go="${id}"]`);
     if (on && on.scrollIntoView) on.scrollIntoView({ block: "nearest", inline: "center" });
   }
+  function loadHelp() { if (window.HelpCenter) window.HelpCenter.mount($("help-root"), "admin"); }
   async function guarded(btn, fn) {
     if (btn) btn.disabled = true;
     try { await fn(); } catch (e) { toast(e.message, "error"); } finally { if (btn) btn.disabled = false; }
