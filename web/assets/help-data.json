@@ -162,7 +162,7 @@
    "student"
   ],
   "q": "How do I delete my account?",
-  "a": "Go to **My Profile → Danger zone → Delete my account**. Your data is kept for **30 days** — sign in again and confirm with an 8-digit email code to restore it. After 30 days it is permanently removed. 🗑️",
+  "a": "Go to **My Profile → Support / Help → Delete account**. Your data is kept for **30 days** — sign in again and confirm with an 8-digit email code to restore it. After 30 days it is permanently removed. 🗑️",
   "k": [
    "delete",
    "account",
@@ -541,6 +541,25 @@
    "password",
    "security",
    "update"
+  ]
+ },
+ {
+  "id": "faq_close_center",
+  "cat": "account",
+  "roles": [
+   "admin"
+  ],
+  "q": "How do I close my study center?",
+  "a": "Open **Settings → Support / Help → Close center** and tap **Request center closure**. The developer confirms the details with you, saves a backup and then closes the center. Closing is permanent. The center owner sends this request.",
+  "k": [
+   "close",
+   "delete",
+   "remove",
+   "center",
+   "study",
+   "closure",
+   "shut",
+   "account"
   ]
  }
 ]

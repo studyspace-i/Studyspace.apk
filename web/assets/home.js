@@ -52,7 +52,7 @@
     $("#uh-actions").innerHTML = act("/admin/dashboard.html", "📊", "Admin Dashboard", "Overview of your center") + (perm("students") ? act("/admin/students.html", "🎓", "Students", "Search & manage students") + act("/admin/add-student.html", "➕", "Add Student", "New admission in seconds") : "") + (perm("seats") ? act("/admin/seats.html", "💺", "Seats", "Live seat layout") : "") + (perm("shifts") ? act("/admin/shifts.html", "⏰", "Shifts", "Timings & capacity") : "") + act("/admin/settings.html", "⚙️", "Settings", "Center & account settings");
     try {
       const { data: d } = await api("/admin/dashboard-stats");
-      $("#uh-stats").innerHTML = stat("Students", d.totalStudents, d.activeStudents + " active") + stat("Seats in use", d.occupiedSeatsCount + " / " + d.totalSeats) + stat("Revenue today", inr(d.revenueToday)) + stat("Total revenue", inr(d.totalRevenue));
+      $("#uh-stats").innerHTML = stat("Students", d.totalStudents, d.activeStudents + " active") + stat("Seat slots booked", d.occupiedSeatSlots + " / " + d.totalSeatSlots, d.totalSeats + " seats × " + d.totalActiveShifts + " shifts") + stat("Revenue today", inr(d.revenueToday)) + stat("Total revenue", inr(d.totalRevenue));
     } catch (e) { $("#uh-stats").innerHTML = fail("We couldn't load your center stats."); }
   }
 

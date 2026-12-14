@@ -40,7 +40,8 @@
           <span>Seat: <strong id="dc-seat">–</strong></span>
           <span>Status: <strong id="dc-status">–</strong></span>
         </div>
-        <div class="mt-2 text-sm text-blue-100" id="dc-expiry">–</div>
+        <div class="mt-2 text-sm font-semibold text-white" id="dc-expiry">–</div>
+        <div class="mt-3 space-y-1 border-t border-white/20 pt-3 text-sm text-blue-100" id="dc-extra"></div>
       </div>
 
       <div class="mt-4 rounded-xl bg-white p-5 shadow-sm text-sm">
@@ -71,27 +72,7 @@
     </div>
 
     <div class="md:col-span-2">
-      <div class="mb-4 rounded-xl bg-white p-6 shadow-sm">
-        <h3 class="mb-3 text-sm font-semibold text-gray-700">Renew Membership</h3>
-        <div class="grid grid-cols-3 gap-2">
-          <div><label class="mb-1 block text-xs text-gray-500">Months</label><input type="number" min="1" max="12" value="1" id="renew-months" class="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-primary focus:outline-none" /></div>
-          <div>
-            <label class="mb-1 block text-xs text-gray-500">Payment Method</label>
-            <select id="renew-payment" class="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-primary focus:outline-none">
-              <option value="cash">Cash</option>
-              <option value="online">Online</option>
-            </select>
-          </div>
-          <div class="flex items-end"><button id="btn-renew" class="w-full rounded-md bg-primary px-3 py-2 text-sm font-medium text-white hover:bg-blue-700">Renew</button></div>
-        </div>
-        <div class="mt-3 grid grid-cols-2 gap-3">
-          <div class="flex items-center rounded-md bg-blue-50 px-3 py-2 text-sm text-blue-800">Estimated Fee: ₹<span id="renew-fee-preview">–</span></div>
-          <div>
-            <label class="mb-1 block text-xs text-gray-500">Amount Actually Paid (₹) <span class="text-gray-400">— editable</span></label>
-            <input type="number" min="0" step="1" id="renew-amount-paid" placeholder="Defaults to estimate" class="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-primary focus:outline-none" />
-          </div>
-        </div>
-      </div>
+      <div id="billing-panel" class="mb-4 rounded-xl bg-white p-6 shadow-sm text-sm text-gray-400">No membership to bill</div>
 
       <div class="mb-4 rounded-xl bg-white p-6 shadow-sm">
         <h3 class="mb-3 text-sm font-semibold text-gray-700">Membership History</h3>
@@ -128,25 +109,17 @@
 
 <script src="/assets/main.js?v=10"></script>
 <script src="/assets/dashboard.js?v=12"></script>
+<script src="/assets/student-actions.js?v=1"></script>
+<script src="/assets/billing.js?v=1"></script>
+<script src="/assets/app-student.js?v=1"></script>
 <script>
 const studentId = new URLSearchParams(window.location.search).get("id");
 let activeMembershipId = null;
+let activeMembershipStatus = null;
 let activeMembershipShiftIds = [];
 let allShifts = [];
 let renewAmountManuallyEdited = false;
 let canManageStudents = true; // permission gate set once the logged-in user is known (below)
-
-async function updateRenewFeePreview() {
-  const months = Number(document.getElementById("renew-months").value) || 1;
-  const monthly = allShifts.filter((s) => activeMembershipShiftIds.includes(s._id)).reduce((sum, s) => sum + Number(s.price), 0);
-  const estimate = monthly * months;
-  document.getElementById("renew-fee-preview").textContent = estimate.toLocaleString("en-IN");
-  if (!renewAmountManuallyEdited) {
-    document.getElementById("renew-amount-paid").value = estimate || "";
-  }
-}
-document.getElementById("renew-months").addEventListener("input", updateRenewFeePreview);
-document.getElementById("renew-amount-paid").addEventListener("input", () => { renewAmountManuallyEdited = true; });
 
 let adminUser = null;
 function nEscSafe(v) { return String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
@@ -190,19 +163,32 @@ async function loadDetail() {
 
     renderRenewalWhatsApp(s, d);
 
-    const lastM = d.activeMembership || (d.memberships || []).slice().sort((a, b) => new Date(b.expiryDate) - new Date(a.expiryDate))[0];
-    if (lastM) {
-      const day0 = (x) => { const t = new Date(x); t.setHours(0, 0, 0, 0); return t; };
-      const left = Math.round((day0(lastM.expiryDate) - day0(new Date())) / 864e5);   // auto-calculated every time the page opens
-      if (d.activeMembership) { activeMembershipId = lastM._id; activeMembershipShiftIds = (lastM.shifts || []).map((sh) => sh._id); }
-      else { activeMembershipId = lastM._id; activeMembershipShiftIds = (lastM.shifts || []).map((sh) => sh._id); }
-      document.getElementById("dc-seat").textContent = "#" + lastM.seatNumber;
-      document.getElementById("dc-status").textContent = left < 0 ? "expired" : lastM.status;
-      document.getElementById("dc-expiry").innerHTML = `${left < 0 ? "Expired" : "Expires"}: ${new Date(lastM.expiryDate).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })} — <strong>${typeof daysLeftText === "function" ? daysLeftText(left) : left + " days"}</strong>` +
-        `<div class="mt-1 text-xs">Joined: ${new Date(lastM.startDate).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })} · Shift: ${(lastM.shifts || []).map((sh) => sh.name).join(", ") || "–"} · Paid: ₹${lastM.totalAmountPaid ?? "–"}</div>`;
-      updateRenewFeePreview();
+    if (d.activeMembership) {
+      const am = d.activeMembership;
+      activeMembershipId = am._id;
+      activeMembershipStatus = am.status;
+      activeMembershipShiftIds = (am.shifts || []).map((sh) => sh._id);
+      const dl = d.daysLeft;
+      const expLong = fmtLongDate(am.expiryDate);
+      const left = am.status === "cancelled";
+      document.getElementById("dc-seat").textContent = "#" + am.seatNumber;
+      document.getElementById("dc-status").textContent = left ? "Left" : (dl < 0 ? "Expired" : am.status);
+      // Expired students keep showing their LAST membership: "Expired … Overdue by X days"
+      document.getElementById("dc-expiry").textContent = left ? `Left · paid until ${expLong}`
+        : dl < 0 ? `Expired ${expLong} · ${daysLeftText(dl)}`
+        : dl === 0 ? `Expires today (${expLong})`
+        : `Expires ${expLong} · ${daysLeftText(dl)}`;
+      const shiftNames = (am.shifts || []).map((sh) => nEscSafe(sh.name)).join(", ") || "–";
+      document.getElementById("dc-extra").innerHTML =
+        `<div>📅 Joined: <b class="text-white">${fmtLongDate(am.startDate) || "–"}</b></div>`
+        + `<div>⏰ Shift: <b class="text-white">${shiftNames}</b></div>`
+        + `<div>💰 Amount paid: <b class="text-white">${rupee(am.totalAmountPaid)}</b></div>`;
+      Billing.load(activeMembershipId, loadDetail);
+      if (window.AppBill) AppBill.panel(document.getElementById("dc-extra").closest(".rounded-xl"), studentId);
     } else {
+      activeMembershipId = null; activeMembershipStatus = null;
       document.getElementById("dc-seat").textContent = "No membership";
+      document.getElementById("dc-extra").innerHTML = "";
     }
 
     document.getElementById("memberships-body").innerHTML = d.memberships.length
@@ -272,32 +258,18 @@ async function loadResetPasswordStatus() {
     }
   } catch (e) { /* status is a nice-to-have — don't block the page on it */ }
 }
-if (location.hash === "#renew") setTimeout(() => { const b = document.getElementById("btn-renew"); if (b) b.scrollIntoView({ block: "center" }); }, 900);
 document.getElementById("btn-left").addEventListener("click", () => {
-  const nm = (document.getElementById("dc-name") || {}).textContent || "this student";
-  DeleteUI.adminLeft(nm.trim(), studentId, () => { window.location.href = "/admin/students.html"; });
+  const nm = ((document.getElementById("dc-name") || {}).textContent || "this student").trim();
+  StudentActions.left({
+    name: nm, studentId, membershipId: activeMembershipId, closed: activeMembershipStatus === "cancelled",
+    removeAccount: true,
+    onDone: (removed) => { if (removed) window.location.href = "/admin/students.html"; else loadDetail(); },
+  });
 });
 document.getElementById("btn-delete").addEventListener("click", () => {
   const nm = (document.getElementById("dc-name") || {}).textContent || "this student";
   DeleteUI.adminDelete(nm.trim(), studentId, () => { window.location.href = "/admin/students.html"; });
 });
-document.getElementById("btn-renew").addEventListener("click", async () => {
-  if (!activeMembershipId) { toast("No active membership to renew", "error"); return; }
-  try {
-    const { data } = await api(`/admin/memberships/${activeMembershipId}/renew`, {
-      method: "POST",
-      body: {
-        months: Number(document.getElementById("renew-months").value) || 1,
-        paymentMethod: document.getElementById("renew-payment").value,
-        amountPaid: document.getElementById("renew-amount-paid").value.trim(),
-      },
-    });
-    toast(`Renewed. New expiry: ${new Date(data.membership.expiryDate).toLocaleDateString()}, Paid: ₹${data.amountPaid}`);
-    renewAmountManuallyEdited = false;
-    loadDetail();
-  } catch (e) { toast(e.message, "error"); }
-});
-
 (async () => {
   const user = await guardRole(["admin", "staff"]);
   if (!user) return;
@@ -308,7 +280,7 @@ document.getElementById("btn-renew").addEventListener("click", async () => {
   const canManage = user.role === "admin" || (user.permissions || []).includes("students");
   canManageStudents = canManage;
   if (!canManage) {
-    ["btn-checkin", "btn-checkout", "btn-reset-pw", "btn-delete", "btn-renew"].forEach((id) => {
+    ["btn-checkin", "btn-checkout", "btn-reset-pw", "btn-left", "btn-delete"].forEach((id) => {
       const el = document.getElementById(id);
       if (el) el.disabled = true, el.classList.add("opacity-40", "cursor-not-allowed");
     });
@@ -323,7 +295,7 @@ document.getElementById("btn-renew").addEventListener("click", async () => {
   loadResetPasswordStatus();
 })();
 </script>
-<script src="/assets/delete-ui.js?v=2"></script>
+<script src="/assets/delete-ui.js?v=1"></script>
 <script src="/assets/platform-widget.js?v=2" defer></script>
 </body>
 </html>

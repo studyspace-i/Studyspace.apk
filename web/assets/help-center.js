@@ -16,7 +16,7 @@
   function norm(s) { return String(s).toLowerCase().replace(/[^a-z0-9\s]/g, " "); }
 
   window.HelpCenter = {
-    mount: function (root, role) {
+    mount: function (root, role, account) {
       var contactHref = role === "student" ? "/student/contact.html" : "/admin/contact.html";
       root.textContent = "";
       var hero = el("div", "rounded-2xl p-5 text-white shadow"); hero.style.background = "linear-gradient(135deg,#4338ca,#6366f1 60%,#38bdf8)";
@@ -39,6 +39,13 @@
       var chips = el("div", "mt-5 flex flex-wrap gap-2"), list = el("div", "mt-3 grid gap-2"), empty = el("div", "mt-4 rounded-2xl bg-white p-8 text-center text-sm text-slate-500 shadow-sm");
       empty.textContent = "No answer found. Try other words — or ask Study Buddy or the developer 💬"; empty.style.display = "none";
       root.appendChild(chips); root.appendChild(list); root.appendChild(empty);
+      // Close center / delete account: sits right after "Account & support" (chip and section).
+      var zone = null, zoneLabel = account && account.role === "admin" ? "🗑️ Close center" : "🗑️ Delete account";
+      if (account && window.AccountClosure) {
+        zone = el("div", "mt-6"); zone.id = "account-closure";
+        zone.appendChild(el("h3", "mb-3 text-xs font-extrabold uppercase tracking-wide text-slate-400", account.role === "admin" ? "Center closure" : "Account deletion"));
+        root.appendChild(zone); window.AccountClosure.mount(zone, account);
+      }
       var foot = el("p", "mt-6 text-center text-xs text-slate-400", "Answers are written for " + (role === "student" ? "students" : "study-center admins") + " · Still stuck? Open the 🤖 assistant at the bottom-right.");
       root.appendChild(foot);
 
@@ -56,7 +63,7 @@
         var q = norm(search.value).trim().split(/\s+/).filter(Boolean), rows = [];
         list.textContent = "";
         all.forEach(function (f) {
-          if (cat !== "all" && f.cat !== cat) return;
+          if (cat === "closure" || (cat !== "all" && f.cat !== cat)) return;
           var hay = norm(f.q + " " + f.a + " " + f.k.join(" ")), toks = hay.split(/\s+/).filter(Boolean), score = 0;
           if (q.length) { q.forEach(function (w) { if (wordHit(w, hay, toks)) score++; }); if (score < Math.max(1, Math.ceil(q.length / 2))) return; }
           rows.push({ f: f, score: score });
@@ -73,18 +80,21 @@
           ["👍", "👎"].forEach(function (e, i) { var x = el("button", "rounded-md px-2 py-1 hover:bg-slate-100", e); x.type = "button"; x.addEventListener("click", function () { fb.textContent = i === 0 ? "Thanks! 💜" : "Sorry about that — ask Study Buddy or the developer 🙏"; }); fb.appendChild(x); });
           b.appendChild(fb); d.appendChild(b); list.appendChild(d);
         });
-        empty.style.display = shown ? "none" : "";
+        var zoneHit = !q.length || q.some(function (w) { return /^(delet|clos|remov|cancel|danger|deactivat)/.test(w); });
+        var zoneOn = !!zone && (cat === "closure" || ((cat === "all" || cat === "account") && zoneHit));
+        if (zone) zone.style.display = zoneOn ? "" : "none";
+        empty.style.display = shown || cat === "closure" || (q.length && zoneOn) ? "none" : "";
       }
       function drawChips() {
         chips.textContent = "";
-        [["all", "✨ All"]].concat(Object.keys(CATS).map(function (k) { return [k, CATS[k]]; })).forEach(function (c) {
-          if (c[0] !== "all" && !all.some(function (f) { return f.cat === c[0]; })) return;
+        [["all", "✨ All"]].concat(Object.keys(CATS).map(function (k) { return [k, CATS[k]]; }), zone ? [["closure", zoneLabel]] : []).forEach(function (c) {
+          if (c[0] !== "all" && c[0] !== "closure" && !all.some(function (f) { return f.cat === c[0]; })) return;
           var b = el("button", "rounded-full border px-3 py-1.5 text-xs font-bold " + (cat === c[0] ? "border-indigo-600 bg-indigo-600 text-white" : "border-slate-200 bg-white text-slate-600 hover:border-indigo-300"), c[1]); b.type = "button";
-          b.addEventListener("click", function () { cat = c[0]; drawChips(); render(); }); chips.appendChild(b);
+          b.addEventListener("click", function () { cat = c[0]; if (cat === "closure") search.value = ""; drawChips(); render(); }); chips.appendChild(b);
         });
       }
-      search.addEventListener("input", render);
-      fetch("/assets/help-data.json?v=1", { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (data) {
+      search.addEventListener("input", function () { if (cat === "closure") { cat = "all"; drawChips(); } render(); });
+      fetch("/assets/help-data.json?v=3", { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (data) {
         var want = role === "student" ? "student" : "admin";
         all = data.filter(function (f) { return f.roles.indexOf(want) >= 0; }); drawChips(); render();
       }).catch(function () { list.appendChild(el("div", "rounded-2xl bg-white p-6 text-center text-sm text-slate-500", "Could not load the help articles. Please refresh.")); });

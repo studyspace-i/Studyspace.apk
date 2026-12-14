@@ -8,6 +8,18 @@
   if (P === window || !P.AppCore) { de.classList.add("standalone"); return; }
   var core = P.AppCore, shell = P.AppShell, CFG = core.cfg;
   de.classList.add("in-shell");
+  // pop-ups from the website (Renew, Left, confirmations…) must never sit behind the bottom bar:
+  // hide the bar while one is open
+  (function () {
+    function check() {
+      var open = !!document.querySelector("body > .fixed.inset-0");
+      try { parent.document.documentElement.classList.toggle("kb", open); } catch (e) {}
+    }
+    function start() { try { new MutationObserver(check).observe(document.body, { childList: true }); } catch (e) {} }
+    if (document.body) start(); else document.addEventListener("DOMContentLoaded", start);
+    window.addEventListener("pagehide", function () { try { parent.document.documentElement.classList.remove("kb"); } catch (e) {} });
+  })();
+
   var path = location.pathname;
   de.classList.add(document.getElementById("dashboard-nav") || document.querySelector("#dashboard-nav") ? "pg-dash" : "pg-pub");
   if (path === "/public.html") de.classList.add("pg-home");

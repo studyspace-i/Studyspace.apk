@@ -190,6 +190,11 @@
         <p class="mt-1 text-xs text-gray-400">Defaults to today — pick an earlier date if this student joined before being entered into the system.</p>
       </div>
       <div class="mb-3">
+        <label class="mb-1 block text-xs font-medium text-gray-600">Shift(s) * <span class="text-gray-400">(select 1 or more — choose these first)</span></label>
+        <div id="shifts-checkboxes" class="rounded-md border border-gray-300 p-2 text-sm"><em class="text-gray-400">Loading shifts...</em></div>
+            <p class="mt-1 text-[11px] text-gray-400">Picking 1 shift only takes that 1 shift of the seat — its other shifts stay free for other students.</p>
+      </div>
+      <div class="mb-3">
         <label class="mb-1 block text-xs font-medium text-gray-600">Seat Number *</label>
         <div class="relative">
           <input type="number" min="1" id="seatNumber" required class="w-full rounded-md border border-gray-300 px-3 py-2 pr-8 text-sm focus:border-primary focus:outline-none" />
@@ -198,10 +203,18 @@
           </span>
         </div>
         <p id="seat-check-msg" class="mt-1 text-xs"></p>
-      </div>
-      <div class="mb-3">
-        <label class="mb-1 block text-xs font-medium text-gray-600">Shift(s) * <span class="text-gray-400">(select 1 or more)</span></label>
-        <div id="shifts-checkboxes" class="rounded-md border border-gray-300 p-2 text-sm"><em class="text-gray-400">Loading shifts...</em></div>
+        <div class="mt-2 rounded-lg border border-gray-200 bg-gray-50 p-3">
+          <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
+            <span class="text-xs font-semibold text-gray-700">🪑 Seat map <span id="seatmap-sub" class="font-normal text-gray-400"></span></span>
+            <span class="flex flex-wrap gap-3 text-[11px] text-gray-500">
+              <span><i class="mr-1 inline-block h-2.5 w-2.5 rounded-sm" style="background:#10b981"></i>fits</span>
+              <span><i class="mr-1 inline-block h-2.5 w-2.5 rounded-sm" style="background:#ef4444"></i>taken</span>
+              <span><i class="mr-1 inline-block h-2.5 w-2.5 rounded-sm" style="background:#9ca3af"></i>blocked</span>
+            </span>
+          </div>
+          <div id="seatmap-grid" class="grid max-h-64 gap-1.5 overflow-y-auto pr-1" style="grid-template-columns: repeat(auto-fill, minmax(58px, 1fr));"><span class="text-xs text-gray-400">Loading seats…</span></div>
+          <p id="seatmap-hint" class="mt-2 text-[11px] text-gray-500"></p>
+        </div>
       </div>
       <div class="mb-3 grid grid-cols-2 gap-3">
         <div><label class="mb-1 block text-xs font-medium text-gray-600">Months Paid Upfront</label><input type="number" min="1" max="12" value="1" id="months" class="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-primary focus:outline-none" /></div>
@@ -333,6 +346,73 @@ emailInput.addEventListener("input", () => {
 });
 emailInput.addEventListener("blur", () => { if (emailInput.value.trim()) checkEmailAvailability(emailInput.value); });
 
+// ---------- seat map: visual picker, per shift (never locks a whole seat) ----------
+const SEAT_COLORS = { free: "#10b981", booked: "#ef4444", blocked: "#9ca3af" };
+let seatMapKey = "";
+let seatMapData = null;
+function checkedShiftIds() { return Array.from(document.querySelectorAll(".shift-check:checked")).map((c) => c.value); }
+
+function paintSeatMap() {
+  const grid = document.getElementById("seatmap-grid");
+  const hint = document.getElementById("seatmap-hint");
+  const sub = document.getElementById("seatmap-sub");
+  if (!seatMapData) return;
+  const want = checkedShiftIds();
+  const chosen = Number(seatInput.value) || 0;
+  const order = seatMapData.shifts.map((s) => String(s.id));
+  let fitCount = 0;
+  grid.innerHTML = seatMapData.seats.map((s) => {
+    const fits = want.length ? s.fits : null;
+    if (fits) fitCount++;
+    const dis = want.length ? !fits : s.counts.free === 0;
+    const bars = order.map((sid) => {
+      const taken = (s.takenBy || []).find((t) => String(t.shiftId) === sid);
+      const free = (s.freeShiftIds || []).includes(sid);
+      const st = free ? "free" : taken ? "booked" : "blocked";
+      const mine = want.includes(sid) ? "outline:1px solid #2563eb;" : "";
+      return `<i style="background:${SEAT_COLORS[st]};${mine}" title="${escHtml((seatMapData.shifts.find((x) => String(x.id) === sid) || {}).name)}: ${st}${taken ? " — " + escHtml(taken.studentName) : ""}"></i>`;
+    }).join("");
+    const border = s.seatNumber === chosen ? "border-color:#2563eb;box-shadow:0 0 0 2px #bfdbfe;" : "";
+    const bg = want.length ? (fits ? "#ecfdf5" : "#f3f4f6") : "#fff";
+    return `<button type="button" data-seat="${s.seatNumber}" ${dis ? "disabled" : ""} style="background:${bg};${border}${dis ? "opacity:.55;cursor:not-allowed;" : ""}"
+      class="seatmap-tile flex flex-col items-center rounded-md border border-gray-200 px-1 py-1 text-xs font-bold text-gray-700"
+      title="Seat #${s.seatNumber} — ${s.counts.free}/${s.counts.total} shifts free">
+      <span>${s.seatNumber}</span>
+      <span class="my-0.5 flex h-1.5 w-full gap-px overflow-hidden rounded-full [&>i]:h-full [&>i]:flex-1">${bars}</span>
+      <span class="text-[9px] font-medium opacity-70">${s.counts.free}/${s.counts.total} free</span>
+    </button>`;
+  }).join("") || '<span class="text-xs text-gray-400">No seats yet — set the seat count in Settings.</span>';
+
+  grid.querySelectorAll(".seatmap-tile:not(:disabled)").forEach((b) => b.addEventListener("click", () => {
+    seatInput.value = b.dataset.seat;
+    triggerSeatCheck();
+    paintSeatMap();
+  }));
+  if (!want.length) {
+    sub.textContent = "— tick the shift(s) above to see which seats fit";
+    hint.textContent = "Small bars = that seat's shifts. Tick shift(s) first; seats that are free for ALL of them turn green.";
+  } else {
+    sub.textContent = `— ${fitCount} of ${seatMapData.seats.length} seats are free for the selected shift(s) on ${seatMapData.date}`;
+    hint.textContent = fitCount ? "Tap a green seat to choose it." : "No single seat is free for all the selected shifts on this date — try fewer shifts or another date.";
+  }
+}
+
+async function loadSeatMap(force) {
+  const ids = checkedShiftIds();
+  const key = ids.join(",") + "|" + toISODate(selectedAdmissionDate);
+  if (!force && key === seatMapKey && seatMapData) { paintSeatMap(); return; }
+  seatMapKey = key;
+  try {
+    const { data } = await api(`/admin/seats/map?shiftIds=${ids.join(",")}&date=${toISODate(selectedAdmissionDate)}`);
+    if (key !== seatMapKey) return; // stale
+    seatMapData = data;
+    paintSeatMap();
+  } catch (e) {
+    document.getElementById("seatmap-grid").innerHTML = `<span class="text-xs text-red-500">${escHtml(e.message)}</span>`;
+  }
+}
+const loadSeatMapDebounced = debounce(() => loadSeatMap(false), 250);
+
 // ---------- seat: check availability as soon as seat / shift(s) / admission date are known ----------
 // Checked for the SELECTED admission date, not just "right now" — a seat
 // can be free today but was already occupied on a back-dated join date.
@@ -374,10 +454,10 @@ const runSeatCheck = debounce(async () => {
       setSeatMsg(`Seat #${seatNumber} is currently blocked for maintenance`, "text-red-600");
     } else if (data.available) {
       seatIsAvailable = true;
-      setSeatMsg(`✓ Seat #${seatNumber} is free on ${dateLabel} for the selected shift(s)`, "text-emerald-600");
+      setSeatMsg(`✓ Seat #${seatNumber} is free on ${dateLabel} for the selected shift(s) — its other shifts stay open for other students`, "text-emerald-600");
     } else {
       seatIsAvailable = false;
-      setSeatMsg(`✗ Seat #${seatNumber} is already occupied on ${dateLabel} (${data.conflictingShifts.join(", ")}) — pick another seat or shift`, "text-red-600");
+      setSeatMsg(`✗ Seat #${seatNumber} is not free on ${dateLabel} for: ${data.conflictingShifts.join(", ")}. Its other shifts may still be free — use the seat map below.`, "text-red-600");
     }
   } catch (err) {
     seatSpinnerEl.classList.add("hidden");
@@ -389,6 +469,7 @@ function triggerSeatCheck() {
   const seatNumber = Number(seatInput.value);
   const shiftIds = Array.from(document.querySelectorAll(".shift-check:checked")).map((c) => c.value);
   seatIsAvailable = null;
+  loadSeatMapDebounced();
   if (seatNumber > 0 && shiftIds.length) { seatSpinnerEl.classList.remove("hidden"); setSeatMsg("", ""); }
   else { seatSpinnerEl.classList.add("hidden"); setSeatMsg("", ""); }
   runSeatCheck();
@@ -523,6 +604,12 @@ async function loadShifts() {
       </label>`).join("")
     : `<em class="text-gray-400">No shifts configured yet — add one in Shifts first.</em>`;
   document.querySelectorAll(".shift-check").forEach((c) => c.addEventListener("change", updateFeePreview));
+  const preShift = new URLSearchParams(window.location.search).get("shift");
+  if (preShift) {
+    const cb = Array.from(document.querySelectorAll(".shift-check")).find((c) => c.value === preShift);
+    if (cb) { cb.checked = true; updateFeePreview(); }
+  }
+  triggerSeatCheck();
 }
 document.getElementById("months").addEventListener("input", updateFeePreview);
 
@@ -851,7 +938,7 @@ document.getElementById("admit-form").addEventListener("submit", async (e) => {
     const { data } = await api("/admin/students/register", { method: "POST", body: payload });
     document.getElementById("admit-form").classList.add("hidden");
     showAdmissionSuccess(data, payload, shiftIds);
-    toast(photoFailed ? "Student admitted — the photo was not saved" : "Student admitted successfully", photoFailed ? "info" : undefined);
+    toast("Student admitted successfully");
   } catch (err) {
     toast(err.message, "error");
     btn.disabled = false; btn.textContent = "Admit Student";
@@ -865,7 +952,7 @@ document.getElementById("admit-form").addEventListener("submit", async (e) => {
   renderAdminNav("/admin/add-student.html", user);
   if (!requirePagePermission(user, "students", "Add Student")) return;
   startLiveClock("live-clock");
-  loadShifts();
+  await loadShifts();
 
   const preselectSeat = new URLSearchParams(window.location.search).get("seat");
   if (preselectSeat) { document.getElementById("seatNumber").value = preselectSeat; triggerSeatCheck(); }

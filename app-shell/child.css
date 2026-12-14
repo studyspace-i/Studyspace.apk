@@ -191,3 +191,10 @@ html.in-shell .sx-act button,html.in-shell .sx-act a{min-height:30px;height:30px
 html.in-shell .sx-act select{font-size:12px!important;border-radius:15px!important;min-height:32px;height:32px;padding:0 10px;flex:1 1 100%;order:9}
 html.in-shell .sx{padding-bottom:11px}
 @media (prefers-reduced-motion:reduce){html.in-shell *,html.in-shell *::before,html.in-shell *::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+
+/* ===== v2.9: Students screen layout in the app ===== */
+html.in-shell #stu-actions{display:grid!important;grid-template-columns:1fr 1fr;gap:10px;width:100%}
+html.in-shell #stu-actions a{display:flex!important;align-items:center;justify-content:center;gap:6px;height:46px;border-radius:16px!important;font-weight:800;text-align:center;padding:0 10px!important;white-space:nowrap}
+html.in-shell #stu-actions a[href*="add-student"]{background:linear-gradient(135deg,#4f46e5,#7c3aed)!important;color:#fff!important;box-shadow:0 10px 20px -10px #4f46e5}
+html.in-shell main .grid.sm\:grid-cols-4{grid-template-columns:1fr 1fr!important}
+html.in-shell #search{grid-column:1/-1;height:48px;border-radius:16px!important}

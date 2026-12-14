@@ -311,15 +311,83 @@ function daysLeftText(days) {
 /** Tailwind badge classes for a signed daysLeft (green → amber → red → dark red). */
 function daysLeftBadgeClass(days) {
   days = Number(days);
-  if (days < 0) return "bg-red-600 text-white";
-  if (days <= 1) return "bg-red-100 text-red-700";
-  if (days <= 3) return "bg-orange-100 text-orange-700";
-  return "bg-amber-100 text-amber-700";
+  if (days < -30) return "bg-[#7F0000] text-white";      // Maximum  30+ days overdue
+  if (days < -14) return "bg-[#DC2626] text-white";      // Critical 15–30
+  if (days < -7)  return "bg-[#EF4444] text-white";      // High     8–14
+  if (days < 0)   return "bg-[#FCA5A5] text-[#7F1D1D]";  // Moderate 1–7
+  if (days <= 3)  return "bg-orange-100 text-orange-700"; // about to expire
+  if (days <= 7)  return "bg-amber-100 text-amber-700";
+  return "bg-gray-100 text-gray-600";                    // still active — no flag colour
 }
+
+/** Severity word for an overdue count (null when not overdue). */
+function overdueSeverity(days) {
+  days = Number(days);
+  if (days < -30) return "Maximum";
+  if (days < -14) return "Critical";
+  if (days < -7) return "High";
+  if (days < 0) return "Moderate";
+  return null;
+}
+
+/** Left-border / row tint for a signed daysLeft (same colours as the badge, used for row colour coding). */
+function daysRowClass(days) {
+  days = Number(days);
+  if (days < -30) return "border-l-4 border-[#7F0000] bg-red-50/70";
+  if (days < -14) return "border-l-4 border-[#DC2626] bg-red-50/50";
+  if (days < -7)  return "border-l-4 border-[#EF4444] bg-red-50/30";
+  if (days < 0)   return "border-l-4 border-[#FCA5A5]";
+  if (days <= 3)  return "border-l-4 border-orange-400";
+  if (days <= 7)  return "border-l-4 border-amber-400";
+  return "border-l-4 border-transparent";
+}
+
+/** Small colour legend explaining the badges / row colours. */
+function daysLegendHtml() {
+  const dot = (hex, label) => `<span class="inline-flex items-center gap-1.5"><span class="inline-block h-3 w-3 rounded-sm" style="background:${hex}"></span>${label}</span>`;
+  return `<div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-gray-600"><b>Overdue severity:</b>`
+    + dot("#FCA5A5", "Moderate · 1–7 days") + dot("#EF4444", "High · 8–14 days") + dot("#DC2626", "Critical · 15–30 days") + dot("#7F0000", "Maximum · 30+ days")
+    + `<span class="text-gray-400">|</span>` + dot("#FDBA74", "Expiring in 1–3 days") + dot("#FCD34D", "4–7 days") + `</div>`;
+}
+
+/** Rupees, Indian grouping: 1500 → "₹1,500". */
+function rupee(n) { return "₹" + Math.round(Number(n) || 0).toLocaleString("en-IN"); }
+
+/** Short date like "5 Oct 2026". */
+function fmtShortDate(v) {
+  if (!v) return "–";
+  const d = new Date(String(v).replace(" ", "T"));
+  return isNaN(d) ? "–" : d.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+}
+
+/** "Fee ₹800/mo · Paid ₹1,600 · Due ₹800" as a small 3-line block (Due red when owing, green when clear). */
+function feePaidDueHtml(fee, paid, due, extraDays, ifLeft) {
+  const dueCls = Number(due) > 0 ? "text-red-600" : "text-emerald-600";
+  const extra = Number(extraDays) > 0 && Number(ifLeft) > 0
+    ? `<div class="mt-0.5 rounded bg-amber-50 px-1.5 py-0.5 text-[11px] font-medium text-amber-800" title="Day-wise: monthly fee ÷ days in month × extra days">If left today: <b>${rupee(ifLeft)}</b> (${extraDays} extra day${extraDays == 1 ? "" : "s"})</div>` : "";
+  return `<div class="whitespace-nowrap text-xs leading-5">
+    <div><span class="text-gray-400">Fee</span> <b class="text-gray-700">${rupee(fee)}</b><span class="text-gray-400">/mo</span></div>
+    <div><span class="text-gray-400">Paid</span> <b class="text-emerald-700">${rupee(paid)}</b></div>
+    <div><span class="text-gray-400">Due</span> <b class="${dueCls}">${Number(due) > 0 ? rupee(due) : "Nil"}</b></div>${extra}
+  </div>`;
+}
+
+/** Round photo, or an initial letter when the student has no photo. */
+function avatarHtml(user, size) {
+  const px = size || 40;
+  const name = String((user && user.firstName) || "?");
+  const letter = name.charAt(0).toUpperCase().replace(/[&<>"']/g, "?");
+  const st = `width:${px}px;height:${px}px;min-width:${px}px`;
+  const fallback = `<span style="${st}" class="grid place-items-center rounded-full bg-blue-100 text-sm font-bold text-blue-700">${letter}</span>`;
+  const url = user && user.profilePhotoUrl;
+  if (!url) return fallback;
+  return `<span class="relative inline-block" style="${st}">${fallback.replace('class="grid', 'class="absolute inset-0 grid')}<img src="${String(url).replace(/"/g, "&quot;")}" alt="" loading="lazy" style="${st}" class="relative rounded-full border border-gray-200 bg-white object-cover" onerror="this.remove()" /></span>`;
+}
+
 
 /** <span> badge showing days left / overdue. */
 function daysLeftBadgeHtml(days) {
-  return `<span class="whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-semibold ${daysLeftBadgeClass(days)}">${daysLeftText(days)}</span>`;
+  return `<span class="whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-semibold ${daysLeftBadgeClass(days)}">${daysLeftText(days)}</span>${overdueSeverity(days) ? `<div class="mt-0.5 text-[10px] font-bold uppercase tracking-wide" style="color:${Number(days) < -30 ? "#7F0000" : Number(days) < -14 ? "#DC2626" : Number(days) < -7 ? "#EF4444" : "#B91C1C"}">${overdueSeverity(days)}</div>` : ""}`;
 }
 
 /** Date like "Mon, 5 Oct 2026" from a "YYYY-MM-DD HH:MM:SS" or ISO string. */
@@ -408,82 +476,4 @@ function buildRenewalMessage(d, tone) {
   if (tone === "gentle" || tone === "overdue") L.push("", "Reply here or visit the desk to renew. 🙏");
   L.push("", sig);
   return L.join("\n");
-}
-
-
-/* ---------- v2.7: colour by days left / overdue + compact student cards (dashboard list and Students list) ---------- */
-function ssDaysUntil(expiry) {
-  if (expiry == null || expiry === "") return null;
-  const e = expiry instanceof Date ? new Date(expiry) : new Date(String(expiry).replace(" ", "T")); if (isNaN(e)) return null;
-  const t = new Date(); e.setHours(0, 0, 0, 0); t.setHours(0, 0, 0, 0);
-  return Math.round((e - t) / 864e5);
-}
-/** Colour = how risky. More than 7 days left = calm white. Then yellow -> amber -> orange -> red.
- *  Overdue more than 7 days = DARK red, more than 30 days = deepest maroon (and it gently pulses). */
-function expiryTone(days) {
-  days = Number(days);
-  if (days < -30) return { pill: "#7f1d1d", fg: "#fff", row: "#fde8e8", bar: "#7f1d1d", name: "Overdue 30+ days", lvl: 6 };
-  if (days < -7)  return { pill: "#b91c1c", fg: "#fff", row: "#fee2e2", bar: "#b91c1c", name: "Overdue 8–30 days", lvl: 5 };
-  if (days < 0)   return { pill: "#ef4444", fg: "#fff", row: "#fef2f2", bar: "#ef4444", name: "Overdue 1–7 days", lvl: 4 };
-  if (days === 0) return { pill: "#f97316", fg: "#fff", row: "#fff3e8", bar: "#f97316", name: "Expires today", lvl: 3 };
-  if (days <= 3)  return { pill: "#f59e0b", fg: "#fff", row: "#fff8eb", bar: "#f59e0b", name: "1–3 days left", lvl: 2 };
-  if (days <= 7)  return { pill: "#fde047", fg: "#713f12", row: "#fffdeb", bar: "#eab308", name: "4–7 days left", lvl: 1 };
-  return { pill: "#e2e8f0", fg: "#334155", row: "#ffffff", bar: "#cbd5e1", name: "More than 7 days left", lvl: 0 };
-}
-function expiryPillHtml(days) {
-  if (days == null || isNaN(days)) return "";
-  const t = expiryTone(days);
-  return `<span class="sx-pill${t.lvl >= 6 ? " sx-pulse" : ""}" style="background:${t.pill};color:${t.fg}">${daysLeftText(days)}</span>`;
-}
-function expiryRowStyle(days) {
-  if (days == null || isNaN(days)) return "";
-  const t = expiryTone(days);
-  return `background:${t.row};box-shadow:inset 4px 0 0 ${t.bar}`;
-}
-function expiryLegendHtml() {
-  return [-40, -20, -3, 0, 2, 5, 20].map((d) => { const t = expiryTone(d);
-    return `<span style="display:inline-flex;align-items:center;gap:5px;font-size:11px;color:#475569"><i style="width:10px;height:10px;border-radius:50%;background:${t.pill};box-shadow:0 0 0 1px #0002 inset;display:inline-block"></i>${t.name}</span>`; }).join("");
-}
-
-const SX_CSS = `
-.sx{position:relative;margin-bottom:10px;padding:12px 13px 11px 16px;border-radius:18px;border:1px solid rgba(15,23,42,.06);box-shadow:inset 5px 0 0 var(--bar),0 8px 18px -14px rgba(30,27,75,.35);animation:sxIn .42s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0) * 35ms);transition:transform .15s,box-shadow .2s}
-.sx:active{transform:scale(.985)}
-@keyframes sxIn{from{opacity:0;transform:translateY(14px) scale(.98)}to{opacity:1;transform:none}}
-.sx-top{display:flex;align-items:center;gap:10px}
-.sx-av{width:40px;height:40px;flex:none;border-radius:50%;object-fit:cover;background:#e2e8f0;display:grid;place-items:center;font-size:17px;box-shadow:0 0 0 2px #fff}
-.sx-id{flex:1;min-width:0}.sx-id b{display:block;font-size:15px;font-weight:800;color:#0f172a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.sx-id small{display:block;margin-top:1px;font-size:11.5px;color:#64748b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.sx-pill{display:inline-block;flex:none;white-space:nowrap;border-radius:999px;padding:4px 10px;font-size:11.5px;font-weight:800}
-.sx-pulse{animation:sxPulse 1.8s ease-in-out infinite}
-@keyframes sxPulse{0%,100%{box-shadow:0 0 0 0 rgba(127,29,29,.5)}50%{box-shadow:0 0 0 6px rgba(127,29,29,0)}}
-.sx-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 10px;margin-top:10px;padding:9px 10px;border-radius:13px;background:rgba(255,255,255,.7)}
-.sx-grid div{min-width:0}.sx-grid i{display:block;font-style:normal;font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;font-weight:700}
-.sx-grid b{display:block;font-size:12.5px;font-weight:700;color:#1e293b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.sx-act{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:9px}
-.sx-act a,.sx-act button{display:inline-flex;align-items:center;gap:5px;height:30px;padding:0 11px;border-radius:15px;font-size:12px;font-weight:700;border:0;cursor:pointer;text-decoration:none;font-family:inherit}
-.sx-act .v{background:#eef2ff;color:#4338ca}.sx-act .r{background:#dcfce7;color:#166534}.sx-act .l{background:#fef3c7;color:#92400e}
-.sx-act select{height:30px;border:1px solid #e2e8f0;border-radius:15px;padding:0 8px;font-size:11.5px;background:#fff;color:#475569}
-.sx-act select{order:9;flex:1 1 100%;min-width:0;max-width:none}
-.sx-act .wa-cell{flex:none}
-.sx-act .wa-cell a,.sx-act .wa-cell span{display:inline-flex!important;align-items:center;gap:5px;height:30px;padding:0 13px!important;border-radius:15px!important;background:#22c55e!important;color:#fff!important;font-size:12px!important;font-weight:800!important;white-space:nowrap;text-decoration:none}
-.sx-act .wa-cell span{background:#e2e8f0!important;color:#94a3b8!important}
-.sx-act .wa-cell svg{width:15px;height:15px;flex:none}
-.sx mark{background:#fde68a;color:inherit;border-radius:3px;padding:0 1px}
-.sx-tag{display:inline-block;margin-left:5px;padding:1px 7px;border-radius:9px;font-size:10px;font-weight:800;text-transform:capitalize;vertical-align:1px}
-`;
-(function () { if (typeof document === "undefined" || document.getElementById("sx-css")) return; const st = document.createElement("style"); st.id = "sx-css"; st.textContent = SX_CSS; document.head.appendChild(st); })();
-
-/** One compact card. o = {sid,name,photo,card,seat,shifts[],phone,parentPhone,start,expiry,paid,days,status,idx,hl(html name),extra(html)} */
-function ssStudentCard(o) {
-  const t = expiryTone(o.days == null ? 99 : o.days), E = (v) => String(v == null ? "" : v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  const fmt = (v) => { const d = new Date(String(v || "").replace(" ", "T")); return isNaN(d) ? "–" : d.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }); };
-  const av = o.photo ? `<img class="sx-av" src="${E(o.photo)}" alt="" loading="lazy">` : `<div class="sx-av">👤</div>`;
-  const shift = (o.shifts || []).join(", ").replace(/\s*\(.*?\)/g, "") || "–";
-  const sub = [o.seat != null && o.seat !== "" ? "Seat #" + o.seat : "No seat", shift].filter(Boolean).join(" · ");
-  const paid = o.paid != null && o.paid !== "" ? "₹" + Number(o.paid).toLocaleString("en-IN") : "–";
-  const stat = o.status && o.status !== "active" ? `<span class="sx-tag" style="background:#e2e8f0;color:#475569">${E(o.status)}</span>` : "";
-  return `<div class="sx" data-sid="${E(o.sid)}" style="--bar:${t.bar};--i:${Math.min(o.idx || 0, 12)};background:${t.row}">
-    <div class="sx-top">${av}<div class="sx-id"><b>${o.hl || E(o.name)}${stat}</b><small>${E(sub)}</small></div>${o.days == null ? "" : expiryPillHtml(o.days)}</div>
-    <div class="sx-grid"><div><i>Valid till</i><b>${fmt(o.expiry)}</b></div><div><i>Last paid</i><b>${paid}</b></div><div><i>Phone</i><b>${E(o.phone || "–")}</b></div><div><i>Card no.</i><b>${E(o.card || "–")}</b></div>${o.parentPhone ? `<div><i>Parent</i><b>${E(o.parentPhone)}</b></div>` : ""}${o.start ? `<div><i>Joined</i><b>${fmt(o.start)}</b></div>` : ""}</div>
-    ${o.extra || ""}</div>`;
 }

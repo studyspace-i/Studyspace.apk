@@ -19,136 +19,130 @@
 <div id="dashboard-nav"></div>
 
 <main class="mx-auto max-w-7xl px-4 py-8 sm:px-6">
-  <style>
-    html.in-shell .st-head h1{display:none}.st-head{display:flex;align-items:center;gap:10px;margin-bottom:12px}.st-head h1{font-size:24px;font-weight:800;color:#0f172a}
-    .st-bar{display:flex;gap:10px;margin-bottom:14px}
-    .st-btn{flex:1;display:flex;align-items:center;justify-content:center;gap:7px;height:46px;border-radius:16px;font-size:14px;font-weight:800;text-decoration:none;transition:transform .15s,box-shadow .2s;font-family:inherit}
-    .st-btn:active{transform:scale(.96)}
-    .st-btn.del{background:#fff;color:#dc2626;border:1px solid #fecaca}
-    .st-btn.add{background:linear-gradient(135deg,#4f46e5,#7c3aed);color:#fff;border:0;box-shadow:0 10px 20px -10px #4f46e5}
-    .st-cnt{display:none;min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:#dc2626;color:#fff;font-size:11px;font-weight:800;align-items:center;justify-content:center}
-    .st-search{position:relative;z-index:60;margin-bottom:10px}.st-search input::-webkit-search-cancel-button,.st-search input::-webkit-search-decoration{-webkit-appearance:none;display:none}
-    .st-search>svg{position:absolute;left:14px;top:14px;width:20px;height:20px;stroke:#94a3b8;fill:none;stroke-width:2;stroke-linecap:round}
-    .st-search input{width:100%;height:48px;border-radius:16px;border:1.5px solid #e2e8f0;background:#fff;padding:0 42px 0 44px;font-size:15px;outline:none;transition:border-color .2s,box-shadow .2s;font-family:inherit}
-    .st-search input:focus{border-color:#6366f1;box-shadow:0 0 0 4px rgba(99,102,241,.14)}
-    .st-x{position:absolute;right:8px;top:8px;width:32px;height:32px;border-radius:50%;border:0;background:#f1f5f9;color:#64748b;font-size:16px;display:none;cursor:pointer}
-    .st-sg{position:absolute;left:0;right:0;top:54px;z-index:30;background:#fff;border-radius:18px;box-shadow:0 22px 44px -16px rgba(15,23,42,.45);border:1px solid #e2e8f0;overflow:hidden;display:none;animation:sgIn .2s ease both}
-    @keyframes sgIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
-    .st-sg a{display:flex;align-items:center;gap:10px;padding:10px 12px;border-bottom:1px solid #f1f5f9;text-decoration:none;color:inherit}.st-sg a:last-child{border:0}.st-sg a:active,.st-sg a.on{background:#eef2ff}
-    .st-sg img,.st-sg .ph{width:38px;height:38px;border-radius:50%;object-fit:cover;background:#e2e8f0;display:grid;place-items:center;flex:none}
-    .st-sg b{display:block;font-size:14px;color:#0f172a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.st-sg small{display:block;font-size:11.5px;color:#64748b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-    .st-sg mark{background:#fde68a;border-radius:3px;color:inherit}.st-sg .m{flex:1;min-width:0}.st-sg .more{padding:9px 12px;font-size:12px;color:#6366f1;font-weight:700;text-align:center;background:#f8fafc}
-    .st-filters{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
-    .st-filters select{height:44px;border-radius:14px;border:1.5px solid #e2e8f0;background:#fff;padding:0 12px;font-size:13.5px;font-weight:600;color:#334155;outline:none;font-family:inherit;min-width:0}
-    .st-filters select:focus{border-color:#6366f1}
-    .st-leg{display:flex;gap:6px 14px;overflow-x:auto;white-space:nowrap;margin-bottom:12px;padding:0 2px 4px;scrollbar-width:none}
-  </style>
-  <div class="st-head"><h1>Students</h1><span id="student-count-badge" class="rounded-full bg-blue-100 px-3 py-1 text-sm font-semibold text-blue-800">–</span></div>
-  <div class="st-bar">
-    <a href="/admin/deleted-accounts.html" class="st-btn del">🗑 Deleted accounts <span id="deleted-count-badge" class="st-cnt"></span></a>
-    <a href="/admin/add-student.html" id="btn-admit-link" class="st-btn add">＋ Admit New Account</a>
+  <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+    <div class="flex items-center gap-3">
+      <h1 class="text-2xl font-bold text-gray-900">Students</h1>
+      <span id="student-count-badge" class="rounded-full bg-blue-100 px-3 py-1 text-sm font-semibold text-blue-800">–</span>
+    </div>
+    <div id="stu-actions" class="flex flex-wrap gap-2"><a href="/admin/deleted-accounts.html" class="rounded-md border border-red-200 bg-white px-4 py-2 text-sm font-medium text-red-600 hover:bg-red-50">🗑 Deleted accounts <span id="deleted-count-badge" class="ml-1 hidden rounded-full bg-red-600 px-1.5 py-0.5 text-[10px] font-bold text-white"></span></a>
+    <a href="/admin/add-student.html" id="btn-admit-link" class="rounded-md bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-blue-700">+ Admit New Account</a></div>
   </div>
-  <div class="st-search">
-    <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
-    <input id="search" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Search name, phone, card or seat" />
-    <button type="button" class="st-x" id="search-x" aria-label="Clear">✕</button>
-    <div class="st-sg" id="suggest"></div>
+
+  <div class="mb-4 rounded-xl bg-white p-4 shadow-sm">
+    <div class="grid gap-2 sm:grid-cols-4">
+      <input id="search" placeholder="Search name, phone, card or seat" class="rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-primary focus:outline-none sm:col-span-2" />
+      <select id="status-filter" class="rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-primary focus:outline-none">
+        <option value="">All statuses</option>
+        <option value="active">Active</option>
+        <option value="expired">Expired</option>
+        <option value="blocked">Blocked</option>
+      </select>
+      <select id="sort-by" class="rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-primary focus:outline-none">
+        <option value="admissionDate">Admission Date</option>
+        <option value="name">Name</option>
+        <option value="daysLeft">Days Left</option>
+        <option value="seatNumber">Seat Number</option>
+      </select>
+    </div>
   </div>
-  <div class="st-filters">
-    <select id="status-filter" aria-label="Status"><option value="">All statuses</option><option value="active">Active</option><option value="expired">Expired</option><option value="blocked">Blocked</option></select>
-    <select id="sort-by" aria-label="Sort by"><option value="admissionDate">Sort: Newest</option><option value="name">Sort: Name</option><option value="daysLeft">Sort: Days left</option><option value="seatNumber">Sort: Seat no.</option></select>
+
+  <div class="rounded-xl bg-white p-4 shadow-sm">
+    <div id="students-legend" class="mb-3"></div>
+    <div id="students-body"><div class="py-4 text-center text-gray-400">Loading...</div></div>
   </div>
-  <div id="students-legend" class="st-leg"></div>
-  <div id="students-body"><div class="py-6 text-center text-gray-400">Loading...</div></div>
 </main>
 
 <script src="/assets/main.js?v=10"></script>
 <script src="/assets/dashboard.js?v=12"></script>
-<script src="/assets/delete-ui.js?v=2"></script>
+<script src="/assets/student-actions.js?v=1"></script>
+<script src="/assets/app-cards.js?v=1"></script>
+<script src="/assets/app-student.js?v=1"></script>
+<script src="/assets/delete-ui.js?v=1"></script>
 <script>
-let adminUser = null, ALL = [];
-const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const go = (path) => { try { if (window.parent && window.parent.AppShell) return window.parent.AppShell.go(path); } catch (e) {} location.href = path; };
-const norm = (v) => String(v ?? "").toLowerCase();
-function hl(text, q) {
-  const t = String(text ?? ""); if (!q) return esc(t);
-  const i = t.toLowerCase().indexOf(q); if (i < 0) return esc(t);
-  return esc(t.slice(0, i)) + "<mark>" + esc(t.slice(i, i + q.length)) + "</mark>" + esc(t.slice(i + q.length));
-}
-const nameOf = (s) => `${s.userId.firstName || ""} ${s.userId.lastName || ""}`.trim();
-function hay(s) { const m = s.membership || {}; return norm([nameOf(s), s.userId.phone, s.parentPhone, s.libraryCardNumber, m.seatNumber != null ? "#" + m.seatNumber + " " + m.seatNumber : "", s.userId.email].join(" ")); }
-function matches(q) { return !q ? ALL : ALL.filter((s) => hay(s).includes(q)); }
+const STATUS_BADGE = { deleted: "bg-red-600 text-white", active: "bg-emerald-100 text-emerald-700", expired: "bg-gray-200 text-gray-600", blocked: "bg-red-100 text-red-700" };
 
-// ---- smart search: instant suggestions, tap one to open that student's profile
-function drawSuggest() {
-  const q = norm(document.getElementById("search").value.trim()), box = document.getElementById("suggest");
-  document.getElementById("search-x").style.display = q ? "block" : "none";
-  if (!q) { box.style.display = "none"; return; }
-  const hits = matches(q), top = hits.slice(0, 6);
-  box.innerHTML = top.length ? top.map((s) => {
-    const m = s.membership || {}, d = ssDaysUntil(m.expiryDate), t = d == null ? null : expiryTone(d);
-    const pic = s.userId.profilePhotoUrl ? `<img src="${esc(s.userId.profilePhotoUrl)}" alt="">` : `<div class="ph">👤</div>`;
-    return `<a href="/admin/student-detail.html?id=${esc(s._id)}" data-id="${esc(s._id)}">${pic}<div class="m"><b>${hl(nameOf(s), q)}</b><small>${hl(s.libraryCardNumber || "", q)} · ${m.seatNumber != null ? "Seat #" + hl(m.seatNumber, q) : "No seat"} · ${hl(s.userId.phone || "", q)}</small></div>${t ? `<span class="sx-pill" style="background:${t.pill};color:${t.fg}">${daysLeftText(d)}</span>` : ""}</a>`;
-  }).join("") + (hits.length > 6 ? `<div class="more">+ ${hits.length - 6} more shown in the list below</div>` : "")
-    : `<div class="more" style="color:#94a3b8">No student matches “${esc(document.getElementById("search").value.trim())}”</div>`;
-  box.style.display = "block";
-}
-
-function renderList() {
-  const q = norm(document.getElementById("search").value.trim()), rows = matches(q);
-  const box = document.getElementById("students-body");
-  document.getElementById("students-legend").innerHTML = expiryLegendHtml();
-  if (!rows.length) { box.innerHTML = `<div class="py-8 text-center text-gray-400">${ALL.length ? "No student matches your search." : "No students yet."}</div>`; return; }
-  box.innerHTML = rows.map((s, i) => {
-    const m = s.membership || {}, d = ssDaysUntil(m.expiryDate);
-    return ssStudentCard({ sid: s._id, name: nameOf(s), hl: hl(nameOf(s), q), photo: s.userId.profilePhotoUrl, card: s.libraryCardNumber, seat: m.seatNumber, shifts: m.shifts || [], phone: s.userId.phone, parentPhone: s.parentPhone, start: m.startDate, expiry: m.expiryDate, paid: m.totalAmountPaid, days: s.status === "blocked" ? null : d, status: s.status, idx: i,
-      extra: `<div class="sx-act"><a class="v" href="/admin/student-detail.html?id=${esc(s._id)}">View</a>${d != null && d <= 7 ? `<a class="r" href="/admin/student-detail.html?id=${esc(s._id)}#renew">Renew</a>` : ""}<button type="button" class="l btn-left" data-sid="${esc(s._id)}" data-name="${esc(nameOf(s))}">Left</button><span class="wa-cell">${renewCell(s)}</span></div>` });
-  }).join("");
-  box.querySelectorAll(".btn-left").forEach((b) => b.addEventListener("click", () => DeleteUI.adminLeft(b.dataset.name, b.dataset.sid, loadStudents)));
-}
-
+let adminUser = null;
+// Renewal reminder button — only for students whose membership has <= 7 days left or has expired.
 function renewCell(s) {
   const m = s.membership;
-  if (!m || m.daysLeft === null || m.daysLeft === undefined || ssDaysUntil(m.expiryDate) > 7 || s.status === "blocked") return "";
-  const dl = ssDaysUntil(m.expiryDate);
-  const msg = buildRenewalMessage({ name: s.userId.firstName, libraryName: adminUser && adminUser.libraryName, daysLeft: dl, seat: m.seatNumber,
-    expiryDate: new Date(String(m.expiryDate).replace(" ", "T")).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) });
-  return waButtonHtml(s.userId.phone, msg, dl < 0 ? "Chase" : "Remind");
+  if (!m || m.daysLeft === null || m.daysLeft === undefined || m.daysLeft > 7 || s.status === "blocked") return `<span class="text-gray-300">–</span>`;
+  const msg = buildRenewalMessage({
+    name: s.userId.firstName, libraryName: adminUser && adminUser.libraryName, daysLeft: m.daysLeft, seat: m.seatNumber,
+    expiryDate: new Date(String(m.expiryDate).replace(" ", "T")).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }),
+  });
+  return waButtonHtml(s.userId.phone, msg, m.daysLeft < 0 ? "Expired" : "Remind");
+}
+
+function expiryCell(s) {
+  const m = s.membership;
+  if (!m) return "–";
+  if (m.left) return `<div class="text-xs text-gray-500">Ended ${fmtShortDate(m.expiryDate)}</div>`;
+  return `<div class="whitespace-nowrap text-xs text-gray-600">${fmtShortDate(m.expiryDate)}</div>${m.daysLeft !== null && m.daysLeft !== undefined ? daysLeftBadgeHtml(m.daysLeft) : ""}`;
+}
+function statusCell(s) {
+  if (s.membership && s.membership.left) return `<span class="rounded-full bg-gray-800 px-2 py-0.5 text-xs font-medium text-white">Left</span>`;
+  return `<span class="rounded-full px-2 py-0.5 text-xs font-medium ${STATUS_BADGE[s.status] || "bg-gray-100 text-gray-600"}">${s.status}</span>`;
 }
 
 async function loadStudents() {
-  const params = new URLSearchParams({ search: "", status: document.getElementById("status-filter").value, sortBy: document.getElementById("sort-by").value });
+  const params = new URLSearchParams({
+    search: document.getElementById("search").value.trim(),
+    status: document.getElementById("status-filter").value,
+    sortBy: document.getElementById("sort-by").value,
+  });
+  const tbody = document.getElementById("students-body");
+  tbody.innerHTML = `<div class="py-4 text-center text-gray-400">Searching...</div>`;
   try {
-    const { data: rows } = await api(`/admin/students?${params.toString()}`);
-    // Deleted accounts live on their own page — never in this list
-    ALL = (rows || []).filter((x) => !x.deleted && x.status !== "deleted");
-    const gone = (rows || []).length - ALL.length;
-    document.getElementById("student-count-badge").textContent = `${ALL.length} ${ALL.length === 1 ? "student" : "students"}`;
-    const db = document.getElementById("deleted-count-badge"); db.textContent = gone; db.style.display = gone ? "inline-flex" : "none";
-    renderList(); drawSuggest();
+    let { data: rows } = await api(`/admin/students?${params.toString()}`);
+    const live = rows.filter((x) => !x.deleted).length, gone = rows.length - live;
+    document.getElementById("student-count-badge").textContent = `${live} ${live === 1 ? "student" : "students"}`;
+    const db = document.getElementById("deleted-count-badge"); db.textContent = gone; db.classList.toggle("hidden", !gone);
+    const gone0 = gone; rows = rows.filter((x) => !x.deleted);   // deleted accounts have their own page
+    if (!rows.length) {
+      tbody.innerHTML = `<div class="py-6 text-center text-gray-400">No students found.</div>`;
+      return;
+    }
+    const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    tbody.innerHTML = rows.map((s, idx) => {
+      const m = s.membership, u = s.userId, name = `${u.firstName || ""} ${u.lastName || ""}`.trim();
+      const wa = m && !m.left && m.daysLeft != null && m.daysLeft <= 7 && s.status !== "blocked" ? renewCell(s) : "";
+      return XC.card({ mid: m && !m.left ? m._id : "", sid: s._id, name, user: u, card: s.libraryCardNumber, seat: m ? m.seatNumber : null, shifts: m ? (m.shifts || []).join(", ") : "",
+        start: m && m.startDate, expiry: m && m.expiryDate, days: m && !m.left && s.status !== "blocked" ? m.daysLeft : null, fee: m ? m.monthlyFee : null, paid: m ? m.totalAmountPaid : null,
+        due: m ? m.totalDue : null, extraDays: m && m.extraDays, ifLeft: m && m.ifLeftToday, phone: u.phone, parentPhone: s.parentPhone, idx, left: !m || m.left, waHtml: wa });
+    }).join("");
+    tbody.querySelectorAll(".xc").forEach((c) => {
+      const s = rows.find((x) => x._id === c.dataset.sid), m = s.membership, nm = `${s.userId.firstName || ""} ${s.userId.lastName || ""}`.trim();
+      const info = { name: nm, studentId: s._id, membershipId: m && m._id, onDone: loadStudents };
+      const on = (sel, fn) => { const b = c.querySelector(sel); if (b) b.addEventListener("click", fn); };
+      on('[data-act="renew"]', () => StudentActions.renew(info));
+      on('[data-act="left"]', () => StudentActions.left(info));
+      on('[data-act="bill"]', () => AppBill.share(s._id, "student", adminUser && adminUser.libraryName));
+    });
   } catch (e) {
-    document.getElementById("students-body").innerHTML = `<div class="py-6 text-center text-red-600">${esc(e.message)}</div>`;
+    tbody.innerHTML = `<div class="py-4 text-center text-red-600">${e.message}</div>`;
   }
 }
+
+const loadStudentsDebounced = debounce(loadStudents, 300);
 
 (async () => {
   const user = await guardRole(["admin", "staff"]);
   if (!user) return;
   adminUser = user;
   renderAdminNav("/admin/students.html", user);
-  if (!(user.role === "admin" || (user.permissions || []).includes("students"))) document.getElementById("btn-admit-link").remove();
+  if (!(user.role === "admin" || (user.permissions || []).includes("students"))) {
+    document.getElementById("btn-admit-link").remove();
+  }
+  document.getElementById("students-legend").innerHTML = daysLegendHtml();
   loadStudents();
-  const input = document.getElementById("search");
   document.getElementById("status-filter").addEventListener("change", loadStudents);
   document.getElementById("sort-by").addEventListener("change", loadStudents);
-  input.addEventListener("input", () => { drawSuggest(); renderList(); });
-  input.addEventListener("focus", drawSuggest);
-  input.addEventListener("keydown", (e) => { if (e.key === "Enter") { const a = document.querySelector("#suggest a"); if (a) { e.preventDefault(); go(a.getAttribute("href")); } } });
-  document.getElementById("search-x").addEventListener("click", () => { input.value = ""; drawSuggest(); renderList(); input.focus(); });
-  document.getElementById("suggest").addEventListener("click", (e) => { const a = e.target.closest("a[data-id]"); if (a) { e.preventDefault(); e.stopPropagation(); go(a.getAttribute("href")); } }, true);
-  document.addEventListener("click", (e) => { if (!e.target.closest(".st-search")) document.getElementById("suggest").style.display = "none"; });
+  // Live search: fires as you type (debounced 300ms so it doesn't hit the
+  // API on every single keystroke), no need to press Enter anymore.
+  document.getElementById("search").addEventListener("input", loadStudentsDebounced);
 })();
 </script>
+<script src="/assets/student-suggest.js?v=1"></script>
 <script src="/assets/platform-widget.js?v=2" defer></script>
 </body>
 </html>

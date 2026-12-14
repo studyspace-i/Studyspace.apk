@@ -2,7 +2,6 @@
 (function () {
   "use strict";
   var CFG = window.STUDY_APP || {};
-  var APK = CFG.APK_URL || "";
   var UA = navigator.userAgent || "";
   var IS_ANDROID = /Android/i.test(UA);
   function $(s, r) { return (r || document).querySelector(s); }
@@ -17,7 +16,9 @@
 
   /* ---------- QR code (rounded dots, gradient, round eyes, logo in the middle, level H) ---------- */
   function pageUrl() {
-    try { return new URL(CFG.PAGE_PATH || "/download-app.html", location.origin).href; } catch (e) { return location.origin + "/download-app.html"; }
+    var u; try { u = new URL(CFG.PAGE_PATH || "/download-app.html", location.origin); } catch (e) { u = new URL("/download-app.html", location.origin); }
+    if (CFG.VERSION) u.searchParams.set("v", CFG.VERSION); /* QR changes with every release; old printed QR codes still work */
+    return u.href;
   }
   function qrSvg(url) {
     if (!window.SSQR) return "";
@@ -52,8 +53,9 @@
     toastEl.textContent = msg; toastEl.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(function () { toastEl.classList.remove("on"); }, 4500);
   }
   function startDownload() {
+    var APK = CFG.APK_URL || "";
     if (!APK) { toast("The download link is not available yet. Please check back soon."); return; }
-    var a = document.createElement("a"); a.href = APK; a.setAttribute("download", "StudySpace.apk"); a.rel = "noopener"; a.style.display = "none";
+    var a = document.createElement("a"); a.href = APK; a.setAttribute("download", "StudySpace" + (CFG.VERSION ? "-" + CFG.VERSION : "") + ".apk"); a.rel = "noopener"; a.style.display = "none";
     document.body.appendChild(a); a.click(); a.remove();
     toast(IS_ANDROID ? "Download started. Open StudySpace.apk when it finishes, then tap Install." : "Download started. Send the APK to your Android phone to install it.");
   }
@@ -90,14 +92,30 @@
     var k = t.getAttribute("data-sa");
     if (k === "dl") startDownload(); else if (k === "saveqr") saveQr();
   });
-  window.StudyAppInstall = { download: startDownload };
+  window.StudyAppInstall = { download: startDownload, ready: Promise.resolve() };
 
-  function init() {
-    if (!APK || CFG.ENABLED === false) return;
+  function render() {
     var host = $("[data-app-section]");
-    if (host) { host.classList.add("sa-host"); host.innerHTML = card(); }
+    if (!host || !CFG.APK_URL || CFG.ENABLED === false) return;
+    host.classList.add("sa-host"); host.innerHTML = card();
     var nav = $(".ds-home-nav");
-    if (host && nav && !$(".sa-nav", nav)) { var a = document.createElement("a"); a.href = "#get-app"; a.className = "sa-nav"; a.textContent = "Get App"; nav.appendChild(a); }
+    if (nav && !$(".sa-nav", nav)) { var a = document.createElement("a"); a.href = "#get-app"; a.className = "sa-nav"; a.textContent = "Get App"; nav.appendChild(a); }
+  }
+  /* The owner publishes versions in the Owner panel -> App releases. This reads the live one;
+     if the server is unreachable or nothing is published yet, assets/app-config.js is used as a fallback. */
+  function load() {
+    return fetch("/api/app/latest", { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (j) {
+      var d = j && j.data;
+      if (d && d.available) {
+        CFG.APK_URL = d.downloadUrl; CFG.VERSION = d.version; CFG.SIZE = d.sizeText || ""; CFG.NOTES = d.notes || "";
+      }
+    }).catch(function () {});
+  }
+  var ready = null;
+  function init() {
+    if (CFG.APK_URL) render();           /* instant paint from the fallback file */
+    ready = load().then(render);         /* then switch to the live version */
+    window.StudyAppInstall.ready = ready;
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
 })();

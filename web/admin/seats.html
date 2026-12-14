@@ -20,9 +20,20 @@
 
 <main class="mx-auto max-w-7xl px-4 py-8 sm:px-6">
   <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
-    <h1 class="text-2xl font-bold text-gray-900">Seat Layout</h1>
+    <div>
+      <h1 class="text-2xl font-bold text-gray-900">Seat Layout</h1>
+      <p class="text-xs text-gray-500">Every seat can be shared by different students in different shifts — capacity = seats × shifts.</p>
+    </div>
     <a href="/admin/add-student.html" class="rounded-md bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-blue-700">+ Admit Student</a>
   </div>
+
+  <!-- Capacity hero -->
+  <div id="capacity-hero" class="mb-4 overflow-hidden rounded-2xl bg-gradient-to-br from-slate-900 via-blue-900 to-blue-700 p-5 text-white shadow-lg">
+    <p class="text-slate-300">Loading capacity…</p>
+  </div>
+
+  <!-- Per shift cards -->
+  <div id="shift-cards" class="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3"></div>
 
   <div class="mb-4 rounded-xl bg-white p-4 shadow-sm">
     <div class="grid gap-3 sm:grid-cols-3">
@@ -33,7 +44,7 @@
         </select>
       </div>
       <div class="flex items-end gap-2">
-        <label class="flex items-center gap-2 text-sm text-gray-600"><input type="checkbox" id="only-available" class="h-4 w-4"> Only show free seats</label>
+        <label class="flex items-center gap-2 text-sm text-gray-600"><input type="checkbox" id="only-available" class="h-4 w-4"> Only seats with a free shift</label>
       </div>
     </div>
     <p class="mt-2 text-xs text-gray-500" id="context-hint"></p>
@@ -44,7 +55,7 @@
   <div class="mb-4 flex flex-wrap gap-4 text-sm" id="legend"></div>
 
   <div class="mb-6 rounded-xl bg-white p-4 shadow-sm">
-    <div class="grid gap-2" style="grid-template-columns: repeat(auto-fill, minmax(56px, 1fr));" id="seat-grid">
+    <div class="grid gap-2" style="grid-template-columns: repeat(auto-fill, minmax(78px, 1fr));" id="seat-grid">
       <p class="text-gray-400">Loading...</p>
     </div>
   </div>
@@ -67,7 +78,7 @@
 
 <!-- Seat modal -->
 <div id="seat-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/40 p-4">
-  <div class="w-full max-w-md rounded-xl bg-white p-6 shadow-xl">
+  <div class="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-xl bg-white p-6 shadow-xl">
     <div class="mb-4 flex items-center justify-between">
       <h3 id="seat-modal-title" class="text-lg font-bold text-gray-900">Seat Details</h3>
       <button id="close-seat-modal" class="text-gray-400 hover:text-gray-700">✕</button>
@@ -80,15 +91,20 @@
 <script src="/assets/dashboard.js?v=11"></script>
 <script>
 const STATUS_META = {
-  free:               { label: "Free",              chip: "bg-emerald-100 text-emerald-800", box: "border-emerald-300 bg-emerald-50 text-emerald-700" },
+  free:               { label: "Free",               chip: "bg-emerald-100 text-emerald-800", box: "border-emerald-300 bg-emerald-50 text-emerald-700" },
   occupied:           { label: "Occupied",           chip: "bg-red-100 text-red-800",         box: "border-red-300 bg-red-50 text-red-700" },
   fully_occupied:     { label: "Fully Occupied",     chip: "bg-red-100 text-red-800",         box: "border-red-400 bg-red-100 text-red-800" },
-  partially_occupied: { label: "Partially Occupied", chip: "bg-amber-100 text-amber-800",     box: "border-amber-300 bg-amber-50 text-amber-700" },
-  blocked:            { label: "Blocked",            chip: "bg-gray-200 text-gray-600",       box: "border-gray-300 bg-gray-100 text-gray-500 line-through cursor-not-allowed" },
+  partially_occupied: { label: "Partly Free",        chip: "bg-amber-100 text-amber-800",     box: "border-amber-300 bg-amber-50 text-amber-700" },
+  blocked:            { label: "Blocked",            chip: "bg-gray-200 text-gray-600",       box: "border-gray-300 bg-gray-100 text-gray-500" },
 };
+const SLOT_COLOR = { free: "#10b981", booked: "#ef4444", blocked: "#9ca3af" };
 
 let lastSeats = [];
+let lastData = null;
 let activeShiftId = "";
+
+const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const fmtDate = (d) => { try { return new Date(String(d).replace(" ", "T")).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }); } catch { return d; } };
 
 async function loadShiftOptions() {
   const { data } = await api("/admin/shifts");
@@ -100,21 +116,74 @@ async function loadShiftOptions() {
   });
 }
 
+function renderHero(slots, shiftCount) {
+  const cap = slots.capacity || 0;
+  const pct = (n) => cap ? (n * 100 / cap) : 0;
+  document.getElementById("capacity-hero").innerHTML = `
+    <div class="flex flex-wrap items-end justify-between gap-3">
+      <div>
+        <p class="text-xs font-semibold uppercase tracking-wider text-blue-200">Total seat capacity</p>
+        <p class="mt-1 text-3xl font-extrabold sm:text-4xl">${slots.seats} <span class="text-blue-300">seats</span> × ${slots.shifts} <span class="text-blue-300">shifts</span> = ${cap} <span class="text-blue-300">slots</span></p>
+        <p class="mt-1 text-xs text-blue-200">One student with 2 shifts uses 2 slots, with 5 shifts uses 5 slots — the rest of that seat stays open for others.</p>
+      </div>
+      <div class="text-right">
+        <p class="text-4xl font-extrabold">${slots.free}</p>
+        <p class="text-xs text-blue-200">slots free right now</p>
+      </div>
+    </div>
+    <div class="mt-4 flex h-3 w-full overflow-hidden rounded-full bg-white/15">
+      <div style="width:${pct(slots.booked)}%;background:#f87171" title="Booked ${slots.booked}"></div>
+      <div style="width:${pct(slots.blocked)}%;background:#9ca3af" title="Blocked ${slots.blocked}"></div>
+      <div style="width:${pct(slots.free)}%;background:#34d399" title="Free ${slots.free}"></div>
+    </div>
+    <div class="mt-3 grid grid-cols-2 gap-2 text-center text-xs sm:grid-cols-6">
+      <div class="rounded-lg bg-white/10 p-2"><b class="block text-lg">${cap}</b>Total slots</div>
+      <div class="rounded-lg bg-white/10 p-2"><b class="block text-lg text-red-300">${slots.booked}</b>Booked</div>
+      <div class="rounded-lg bg-white/10 p-2"><b class="block text-lg text-emerald-300">${slots.free}</b>Free</div>
+      <div class="rounded-lg bg-white/10 p-2"><b class="block text-lg text-gray-300">${slots.blocked}</b>Blocked</div>
+      <div class="rounded-lg bg-white/10 p-2"><b class="block text-lg">${slots.emptySeats}</b>Empty seats</div>
+      <div class="rounded-lg bg-white/10 p-2"><b class="block text-lg text-amber-300">${slots.partialSeats}</b>Partly used</div>
+    </div>
+    <p class="mt-2 text-right text-[11px] text-blue-200">${slots.percent}% of usable slots booked · ${slots.fullSeats} seat(s) completely full</p>`;
+}
+
+function renderShiftCards(perShift) {
+  const box = document.getElementById("shift-cards");
+  if (!perShift.length) { box.innerHTML = ""; return; }
+  box.innerHTML = perShift.map((p) => {
+    const active = String(p.shiftId) === String(activeShiftId);
+    const color = p.percent > 90 ? "#ef4444" : p.percent > 70 ? "#f59e0b" : "#2563eb";
+    return `<button data-shift="${esc(p.shiftId)}" class="shift-card rounded-xl border bg-white p-3 text-left shadow-sm transition hover:-translate-y-0.5 ${active ? "border-primary ring-2 ring-blue-200" : "border-gray-200"}">
+      <div class="flex items-center justify-between"><b class="truncate text-sm text-gray-900">${esc(p.name)}</b><span class="text-xs font-semibold" style="color:${color}">${p.percent}%</span></div>
+      <div class="text-[11px] text-gray-400">${esc(p.time)}</div>
+      <div class="mt-2 h-2 w-full overflow-hidden rounded-full bg-gray-100"><div style="width:${p.percent}%;background:${color}" class="h-2 rounded-full"></div></div>
+      <div class="mt-2 flex justify-between text-xs text-gray-600"><span><b>${p.booked}</b> booked</span><span class="text-emerald-600"><b>${p.free}</b> free</span><span class="text-gray-400">of ${p.capacity}</span></div>
+    </button>`;
+  }).join("");
+  box.querySelectorAll(".shift-card").forEach((el) => el.addEventListener("click", () => {
+    const sel = document.getElementById("shift-filter");
+    sel.value = String(sel.value) === el.dataset.shift ? "" : el.dataset.shift;
+    loadSeats();
+  }));
+}
+
 function renderLegend(isShiftView) {
   const keys = isShiftView ? ["free", "occupied", "blocked"] : ["free", "partially_occupied", "fully_occupied", "blocked"];
   document.getElementById("legend").innerHTML = keys.map((k) => `
-    <span class="flex items-center gap-1.5"><span class="inline-block h-4 w-4 rounded ${STATUS_META[k].box.split(" ").filter(c=>c.startsWith("bg-")||c.startsWith("border-")).join(" ")} border"></span> ${STATUS_META[k].label}</span>`).join("");
+    <span class="flex items-center gap-1.5"><span class="inline-block h-4 w-4 rounded ${STATUS_META[k].box.split(" ").filter(c=>c.startsWith("bg-")||c.startsWith("border-")).join(" ")} border"></span> ${STATUS_META[k].label}</span>`).join("")
+    + (isShiftView ? "" : `<span class="text-xs text-gray-400">· the small bars inside each seat = its shifts (green free, red booked, grey blocked)</span>`);
 }
 
 function renderSummaryCards(summary, isShiftView) {
   const cards = isShiftView
     ? [["free", "Free for this shift"], ["occupied", "Occupied for this shift"], ["blocked", "Blocked"]]
-    : [["free", "Fully Free"], ["partially_occupied", "Partially Occupied"], ["fully_occupied", "Fully Occupied"], ["blocked", "Blocked"]];
+    : [["free", "Completely Free"], ["partially_occupied", "Partly Free"], ["fully_occupied", "Fully Occupied"], ["blocked", "Blocked"]];
 
   document.getElementById("summary-cards").innerHTML = cards.map(([key, label]) => `
     <button data-status="${key}" class="summary-card rounded-xl border p-4 text-left shadow-sm transition hover:-translate-y-0.5 ${STATUS_META[key].box}">
       <div class="text-xs font-semibold">${label}</div>
       <div class="mt-1 text-2xl font-bold">${summary[key] || 0}</div>
+      <div class="text-[11px] opacity-70">seat(s)</div>
     </button>`).join("");
 
   document.querySelectorAll(".summary-card").forEach((card) => {
@@ -131,7 +200,6 @@ function showDetailTable(status) {
     }
     return;
   }
-
   const seatsWithStatus = lastSeats.filter((s) => s.status === status);
   const rows = [];
   seatsWithStatus.forEach((seat) => (seat.occupants || []).forEach((o) => rows.push({ seat: seat.seatNumber, ...o })));
@@ -141,12 +209,12 @@ function showDetailTable(status) {
     ? rows.map((r) => `
       <tr>
         <td class="py-2 pr-4 font-semibold">#${r.seat}</td>
-        <td class="py-2 pr-4">${r.shiftName}<div class="text-xs text-gray-400">${r.shiftTime}</div></td>
-        <td class="py-2 pr-4">${r.studentName}</td>
-        <td class="py-2 pr-4">${r.studentPhone}</td>
-        <td class="py-2 pr-4">${r.libraryCardNumber}</td>
-        <td class="py-2 pr-4">${new Date(r.expiryDate).toLocaleDateString()}</td>
-        <td class="py-2"><a href="/admin/student-detail.html?id=${r.studentId}" class="text-sm font-medium text-primary hover:underline">View</a></td>
+        <td class="py-2 pr-4">${esc(r.shiftName)}<div class="text-xs text-gray-400">${esc(r.shiftTime)}</div></td>
+        <td class="py-2 pr-4">${esc(r.studentName)}</td>
+        <td class="py-2 pr-4">${esc(r.studentPhone)}</td>
+        <td class="py-2 pr-4">${esc(r.libraryCardNumber)}</td>
+        <td class="py-2 pr-4">${fmtDate(r.expiryDate)}</td>
+        <td class="py-2"><a href="/admin/student-detail.html?id=${encodeURIComponent(r.studentId)}" class="text-sm font-medium text-primary hover:underline">View</a></td>
       </tr>`).join("")
     : `<tr><td colspan="7" class="py-3 text-center text-gray-400">No bookings found</td></tr>`;
 
@@ -160,48 +228,67 @@ document.getElementById("close-detail-table").addEventListener("click", () => {
 
 function openSeatModal(seat) {
   const meta = STATUS_META[seat.status];
-  document.getElementById("seat-modal-title").innerHTML = `Seat #${seat.seatNumber} <span class="ml-2 rounded-full px-2 py-0.5 text-xs font-medium ${meta.chip}">${meta.label}</span>`;
+  const c = seat.counts || { total: 0, booked: 0, blocked: 0, free: 0 };
+  document.getElementById("seat-modal-title").innerHTML =
+    `Seat #${seat.seatNumber} <span class="ml-2 rounded-full px-2 py-0.5 text-xs font-medium ${meta.chip}">${meta.label}</span>`;
 
-  let body = "";
-  if (seat.status === "blocked" && !activeShiftId) {
-    body = `<p class="text-gray-500">${seat.blockReason || "Blocked for maintenance."}</p>`;
-  } else {
-    const occupantRows = (seat.occupants || []).map((o) => `
-      <div class="mb-3 flex items-center justify-between border-b border-gray-100 pb-3 last:mb-0 last:border-0 last:pb-0">
-        <div>
-          <div class="font-semibold text-gray-900">${o.studentName}</div>
-          <div class="text-xs text-gray-500">${o.shiftName} (${o.shiftTime})</div>
-          <div class="text-xs text-gray-500">Card: ${o.libraryCardNumber} · Phone: ${o.studentPhone} · Expires: ${new Date(o.expiryDate).toLocaleDateString()}</div>
-        </div>
-        <a href="/admin/student-detail.html?id=${o.studentId}" class="text-sm font-medium text-primary hover:underline">View</a>
-      </div>`);
+  let body = `<div class="mb-4 grid grid-cols-4 gap-2 text-center text-xs">
+      <div class="rounded-lg bg-gray-50 p-2"><b class="block text-base text-gray-900">${c.total}</b>Shifts</div>
+      <div class="rounded-lg bg-red-50 p-2"><b class="block text-base text-red-600">${c.booked}</b>Booked</div>
+      <div class="rounded-lg bg-emerald-50 p-2"><b class="block text-base text-emerald-600">${c.free}</b>Free</div>
+      <div class="rounded-lg bg-gray-100 p-2"><b class="block text-base text-gray-500">${c.blocked}</b>Blocked</div>
+    </div>`;
+  if (seat.wholeBlocked) body += `<p class="mb-3 rounded-lg bg-gray-100 p-3 text-gray-600">🚫 Whole seat blocked — ${esc(seat.blockReason || "maintenance")}</p>`;
 
-    const blockRows = (seat.shiftBlocks || []).map((b) => `
-      <div class="mb-3 flex items-center justify-between border-b border-gray-100 pb-3 last:mb-0 last:border-0 last:pb-0">
-        <div>
-          <div class="font-semibold text-gray-500">🚫 Blocked — ${b.shiftName}</div>
-          <div class="text-xs text-gray-500">${b.reason || "No reason given"}</div>
-        </div>
-      </div>`);
-
-    if (occupantRows.length || blockRows.length) {
-      body = occupantRows.join("") + blockRows.join("");
+  body += (seat.slots || []).map((sl) => {
+    const dot = `<span class="mr-2 inline-block h-2.5 w-2.5 rounded-full" style="background:${SLOT_COLOR[sl.state]}"></span>`;
+    let right = "";
+    let info = "";
+    if (sl.state === "booked" && sl.occupant) {
+      const o = sl.occupant;
+      info = `<div class="font-semibold text-gray-900">${esc(o.studentName)}</div>
+              <div class="text-xs text-gray-500">Card: ${esc(o.libraryCardNumber)} · ${esc(o.studentPhone)} · Expires ${fmtDate(o.expiryDate)}</div>`;
+      right = `<a href="/admin/student-detail.html?id=${encodeURIComponent(o.studentId)}" class="text-sm font-medium text-primary hover:underline">View</a>`;
+    } else if (sl.state === "blocked") {
+      info = `<div class="text-gray-500">🚫 Blocked${sl.reason ? " — " + esc(sl.reason) : ""}</div>`;
     } else {
-      body = `
-        <p class="mb-3 text-gray-500">No active bookings on this seat${activeShiftId ? " for the selected shift" : ""}.</p>
-        <a href="/admin/add-student.html?seat=${seat.seatNumber}" class="inline-block rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-white hover:bg-blue-700">Admit a student here</a>`;
+      info = `<div class="text-emerald-700">Free — available to book</div>`;
+      right = `<a href="/admin/add-student.html?seat=${seat.seatNumber}&shift=${encodeURIComponent(sl.shiftId)}" class="rounded-md bg-primary px-2.5 py-1 text-xs font-medium text-white hover:bg-blue-700">Admit here</a>`;
     }
-  }
+    return `<div class="mb-2 flex items-center justify-between gap-3 rounded-lg border border-gray-100 p-3">
+      <div class="min-w-0"><div class="mb-0.5 text-xs font-semibold uppercase tracking-wide text-gray-500">${dot}${esc(sl.shiftName)} <span class="font-normal normal-case text-gray-400">${esc(sl.shiftTime)}</span></div>${info}</div>
+      <div class="shrink-0">${right}</div>
+    </div>`;
+  }).join("") || `<p class="text-gray-500">No active shifts yet — create shifts first.</p>`;
+
   document.getElementById("seat-modal-body").innerHTML = body;
   const modal = document.getElementById("seat-modal");
   modal.classList.remove("hidden");
   modal.classList.add("flex");
 }
-document.getElementById("close-seat-modal").addEventListener("click", () => {
+document.getElementById("close-seat-modal").addEventListener("click", closeSeatModal);
+document.getElementById("seat-modal").addEventListener("click", (e) => { if (e.target.id === "seat-modal") closeSeatModal(); });
+function closeSeatModal() {
   const modal = document.getElementById("seat-modal");
   modal.classList.add("hidden");
   modal.classList.remove("flex");
-});
+}
+
+function seatTile(s) {
+  const meta = STATUS_META[s.status];
+  const c = s.counts || { total: 0, free: 0 };
+  const bars = (s.slots || []).map((sl) => {
+    const dim = activeShiftId && String(sl.shiftId) !== String(activeShiftId) ? "opacity:.25;" : "";
+    return `<i style="background:${SLOT_COLOR[sl.state]};${dim}" title="${esc(sl.shiftName)}: ${sl.state === "booked" && sl.occupant ? esc(sl.occupant.studentName) : sl.state}"></i>`;
+  }).join("");
+  const sub = activeShiftId ? meta.label : (c.total ? `${c.free}/${c.total} free` : "—");
+  return `<button data-seat="${s.seatNumber}" title="Seat #${s.seatNumber} — ${meta.label}"
+      class="seat-box flex flex-col items-center justify-between rounded-lg border-2 px-1 py-1.5 text-sm font-bold transition hover:-translate-y-0.5 ${meta.box}">
+      <span class="text-base leading-none">${s.seatNumber}</span>
+      <span class="my-1 flex h-1.5 w-full gap-px overflow-hidden rounded-full [&>i]:h-full [&>i]:flex-1">${bars}</span>
+      <span class="text-[10px] font-medium leading-none opacity-80">${sub}</span>
+    </button>`;
+}
 
 async function loadSeats() {
   const grid = document.getElementById("seat-grid");
@@ -214,32 +301,29 @@ async function loadSeats() {
 
   const isShiftView = !!activeShiftId;
   document.getElementById("context-hint").innerHTML = isShiftView
-    ? `ℹ️ Showing seat availability <strong>only for the selected shift</strong> — a seat may be free here even if booked for a different shift.`
-    : `ℹ️ Showing <strong>combined</strong> status across all shifts. Select a specific shift above to see availability for just that time slot.`;
+    ? `ℹ️ Showing availability <strong>only for the selected shift</strong> — a seat can be free here even if it is booked in another shift.`
+    : `ℹ️ <strong>Combined</strong> view: a seat is only "Fully Occupied" when <em>every</em> shift of it is taken. Pick a shift above (or tap a shift card) to see just that time slot.`;
 
   try {
     const { data } = await api(`/admin/seats?${params.toString()}`);
+    lastData = data;
     lastSeats = data.seats;
 
+    renderHero(data.slots, data.totalActiveShifts);
+    renderShiftCards(data.perShift || []);
     renderLegend(isShiftView);
     renderSummaryCards(data.summary, isShiftView);
 
-    grid.innerHTML = lastSeats.map((s) => {
-      const meta = STATUS_META[s.status];
-      return `<button data-seat="${s.seatNumber}" title="Seat #${s.seatNumber} — ${meta.label}"
-        class="seat-box aspect-square rounded-lg border-2 text-sm font-bold transition hover:-translate-y-0.5 ${meta.box}">${s.seatNumber}</button>`;
-    }).join("") || `<p class="text-gray-400">No seats match this filter.</p>`;
-
+    grid.innerHTML = lastSeats.map(seatTile).join("") || `<p class="text-gray-400">No seats match this filter.</p>`;
     grid.querySelectorAll(".seat-box").forEach((el) => {
       el.addEventListener("click", () => {
         const seat = lastSeats.find((s) => String(s.seatNumber) === el.dataset.seat);
         if (seat) openSeatModal(seat);
       });
     });
-
     document.getElementById("detail-table-card").classList.add("hidden");
   } catch (e) {
-    grid.innerHTML = `<p class="text-red-600">${e.message}</p>`;
+    grid.innerHTML = `<p class="text-red-600">${esc(e.message)}</p>`;
   }
 }
 

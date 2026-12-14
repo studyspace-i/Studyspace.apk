@@ -11,7 +11,7 @@
     ["profile", "👤", "Profile", "Library, owner & contact", () => true],
     ["wifi", "📶", "Wi-Fi Details", "Networks for students", () => can("settings")],
     ["home", "🏠", "Home Page", "Tagline, about & social", () => can("homepage")],
-    ["staff", "👥", "Staff / Admin", "Team accounts & access", () => true],
+    ["staff", "👥", "Staff", "Team accounts & access", () => true],
     ["seats", "💺", "Seats", "Capacity, usage & blocking", () => can("settings") || can("seats")],
     ["location", "📍", "Center Location", "Map pin & address", () => isOwner()],
     ["billing", "🧾", "Transactions", "Payments & invoices", () => true],
@@ -20,7 +20,7 @@
 
   function buildNav() {
     const tabs = $("tabs");
-    tabs.innerHTML = SECTIONS.filter((s) => s[4]()).map((s) => `<button type="button" role="tab" class="nav-i" data-go="${s[0]}" title="${esc(s[2])}" aria-label="${esc(s[2])}"><span class="ic" aria-hidden="true">${s[1]}</span><span class="nav-lb min-w-0"><span class="whitespace-nowrap">${s[2]}</span><small class="hidden lg:block">${s[3]}</small></span>${s[0] === "help" ? '<span class="soon ml-auto hidden rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-extrabold text-amber-700 lg:inline">SOON</span>' : ""}</button>`).join("");
+    tabs.innerHTML = SECTIONS.filter((s) => s[4]()).map((s) => `<button type="button" role="tab" class="nav-i" data-go="${s[0]}" title="${esc(s[2])}" aria-label="${esc(s[2])}"><span class="ic" aria-hidden="true">${s[1]}</span><span class="nav-lb min-w-0"><span class="whitespace-nowrap">${s[2]}</span><small class="hidden lg:block">${s[3]}</small></span></button>`).join("");
     tabs.querySelectorAll("[data-go]").forEach((b) => (b.onclick = () => go(b.dataset.go)));
   }
   function go(id, noHash) {
@@ -36,7 +36,7 @@
     const on = document.querySelector(`[data-go="${id}"]`);
     if (on && on.scrollIntoView) on.scrollIntoView({ block: "nearest", inline: "center" });
   }
-  function loadHelp() { if (window.HelpCenter) window.HelpCenter.mount($("help-root"), "admin"); }
+  function loadHelp() { if (window.HelpCenter) window.HelpCenter.mount($("help-root"), "admin", { role: me.role, centerName: hub.profile.libraryName }); }
   async function guarded(btn, fn) {
     if (btn) btn.disabled = true;
     try { await fn(); } catch (e) { toast(e.message, "error"); } finally { if (btn) btn.disabled = false; }
@@ -138,28 +138,138 @@
   });
 
   // ================= STAFF =================
-  const PERM_LABELS = {}; let permOptions = [], managing = null, editing = null;
-  async function loadStaff() {
-    if (isOwner()) $("staff-toggle").classList.remove("hidden");
-    try { const { data: o } = await api("/admin/staff/permissions/options"); permOptions = o; o.forEach((x) => (PERM_LABELS[x.key] = x.label)); } catch (e) {}
-    const { data } = await api("/admin/staff");
-    $("staff-list").innerHTML = data.length ? data.map((s) => `
-      <div class="flex flex-wrap items-center gap-3 py-3.5">
-        <span class="grid h-10 w-10 flex-none place-items-center rounded-full ${s.role === "admin" ? "bg-violet-100 text-violet-700" : "bg-blue-100 text-blue-700"} font-extrabold">${esc((s.firstName || "?")[0].toUpperCase())}</span>
-        <div class="min-w-0 flex-1"><div class="flex items-center gap-2"><b class="truncate">${esc(s.firstName)} ${esc(s.lastName || "")}</b><span class="rounded-full px-2 py-0.5 text-[11px] font-bold ${s.role === "admin" ? "bg-violet-100 text-violet-700" : "bg-blue-100 text-blue-700"}">${s.role === "admin" ? "Owner" : "Staff"}</span></div>
-          <div class="text-xs text-slate-500">${esc(s.email || "")} ${s.phone ? "· " + esc(s.phone) : ""}</div>
-          ${s.role === "staff" ? `<div class="mt-1.5 flex flex-wrap gap-1">${(s.permissions || []).length ? s.permissions.map((p) => `<span class="rounded-md bg-slate-100 px-1.5 py-0.5 text-[11px] font-semibold text-slate-600">${esc(PERM_LABELS[p] || p)}</span>`).join("") : '<span class="text-xs text-slate-400">No permissions granted</span>'}</div>` : ""}</div>
-        ${isOwner() && s.role === "staff" ? `<div class="flex gap-1.5"><button class="btn btn-g btn-sm" data-e="${s._id}" data-f="${esc(s.firstName)}" data-l="${esc(s.lastName || "")}" data-p="${esc(s.phone || "")}" data-m="${esc(s.email || "")}">Edit</button><button class="btn btn-g btn-sm" data-pm="${s._id}" data-n="${esc(s.firstName + " " + (s.lastName || ""))}" data-ps='${esc(JSON.stringify(s.permissions || []))}'>Permissions</button><button class="btn btn-d btn-sm" data-rm="${s._id}">Remove</button></div>` : ""}
-      </div>`).join("") : '<div class="py-6 text-center text-slate-400">No staff accounts yet.</div>';
-    const L = $("staff-list");
-    L.querySelectorAll("[data-e]").forEach((b) => (b.onclick = () => { editing = b.dataset.e; $("e-first").value = b.dataset.f; $("e-last").value = b.dataset.l; $("e-phone").value = b.dataset.p; $("e-email").value = b.dataset.m; modal("edit-modal", 1); }));
-    L.querySelectorAll("[data-pm]").forEach((b) => (b.onclick = () => { managing = b.dataset.pm; $("perm-name").textContent = b.dataset.n; const cur = JSON.parse(b.dataset.ps); $("perm-checks").innerHTML = permOptions.map((o) => `<label class="flex items-start gap-2"><input type="checkbox" class="perm-c mt-0.5" value="${o.key}" ${cur.includes(o.key) ? "checked" : ""}><span>${esc(o.label)}</span></label>`).join(""); modal("perm-modal", 1); }));
-    L.querySelectorAll("[data-rm]").forEach((b) => (b.onclick = () => confirm("Remove this staff account? They will no longer be able to log in.") && guarded(b, async () => { await api("/admin/staff/" + b.dataset.rm, { method: "DELETE" }); toast("Staff account removed"); loadStaff(); })));
+  // SECURITY NOTE: the server only ever returns (a) the signed-in account itself and
+  // (b) the staff accounts of THIS study center. The filters below are a second
+  // line of defence so that no other owner/admin account can ever be drawn here.
+  let permOptions = [], editing = null, removing = null;
+  const staffById = {};
+  const initials = (s) => ((s.firstName || "?").trim()[0] || "?").toUpperCase();
+  const fullName = (s) => ((s.firstName || "") + " " + (s.lastName || "")).trim() || "Unnamed";
+  const fmtDay = (v) => { if (!v) return ""; const d = new Date(String(v).replace(" ", "T")); return isNaN(d) ? "" : d.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }); };
+  const permParts = (label) => { const l = String(label), i = l.indexOf(" — "); return i < 0 ? [l, ""] : [l.slice(0, i), l.slice(i + 3)]; };
+  const permTitle = (k) => { const o = permOptions.find((x) => x.key === k); return o ? permParts(o.label)[0] : k; };
+  const chips = (keys) => keys.length
+    ? keys.map((k) => `<span class="rounded-md bg-blue-50 px-2 py-0.5 text-[11px] font-bold text-blue-700">${esc(permTitle(k))}</span>`).join("")
+    : '<span class="rounded-md bg-amber-50 px-2 py-0.5 text-[11px] font-bold text-amber-700">No access yet</span>';
+  const contactLine = (s) => `${esc(s.email || "")}${s.phone ? " · " + esc(s.phone) : ""}`;
+
+  function meCard(s) {
+    const owner = s.role === "admin", keys = s.permissions || [];
+    return `<div class="flex flex-wrap items-center gap-3 rounded-2xl border border-violet-100 bg-violet-50/60 p-4">
+      <span class="grid h-11 w-11 flex-none place-items-center rounded-full bg-violet-600 font-extrabold text-white">${esc(initials(s))}</span>
+      <div class="min-w-0 flex-1">
+        <div class="flex flex-wrap items-center gap-2"><b class="truncate">${esc(fullName(s))}</b>
+          <span class="rounded-full bg-violet-100 px-2 py-0.5 text-[11px] font-bold text-violet-700">${owner ? "Center owner" : "Staff"}</span>
+          <span class="text-[11px] font-semibold text-slate-400">· You</span></div>
+        <div class="mt-0.5 break-all text-xs text-slate-500">${contactLine(s)}</div>
+        ${owner
+          ? `<div class="mt-1 text-xs font-semibold text-violet-700">${esc((hub && hub.profile && hub.profile.libraryName) || "Your study center")} · full access</div>`
+          : `<div class="mt-2 text-[11px] font-bold uppercase tracking-wide text-slate-400">Your access</div><div class="mt-1 flex flex-wrap gap-1">${chips(keys)}</div>`}
+      </div></div>`;
   }
+
+  function staffCard(s) {
+    const keys = s.permissions || [];
+    const toggles = permOptions.map((o) => { const [t, d] = permParts(o.label); return `<label class="flex cursor-pointer items-start justify-between gap-3 rounded-xl bg-slate-50 px-3 py-2.5">
+        <span class="min-w-0"><span class="block text-[13px] font-bold text-slate-800">${esc(t)}</span>${d ? `<span class="block text-xs text-slate-500">${esc(d)}</span>` : ""}</span>
+        <span class="tog mt-0.5"><input type="checkbox" class="perm-t" value="${esc(o.key)}" ${keys.includes(o.key) ? "checked" : ""} aria-label="${esc(t)}"><span></span></span></label>`; }).join("");
+    return `<div class="rounded-2xl border border-slate-200 p-4" data-sid="${esc(s._id)}">
+      <div class="flex flex-wrap items-start gap-3">
+        <span class="grid h-11 w-11 flex-none place-items-center rounded-full bg-blue-100 font-extrabold text-blue-700">${esc(initials(s))}</span>
+        <div class="min-w-0 flex-1">
+          <div class="flex flex-wrap items-center gap-2"><b class="truncate">${esc(fullName(s))}</b><span class="rounded-full bg-blue-100 px-2 py-0.5 text-[11px] font-bold text-blue-700">Staff</span></div>
+          <div class="mt-0.5 break-all text-xs text-slate-500">${contactLine(s)}</div>
+          ${fmtDay(s.createdAt) ? `<div class="mt-0.5 text-[11px] text-slate-400">Added ${esc(fmtDay(s.createdAt))}</div>` : ""}
+        </div>
+        <div class="flex gap-1.5"><button type="button" class="btn btn-g btn-sm" data-act="edit">Edit</button><button type="button" class="btn btn-d btn-sm" data-act="remove">Remove</button></div>
+      </div>
+      <div class="mt-3 flex flex-wrap items-center gap-1"><span class="mr-1 text-[11px] font-bold uppercase tracking-wide text-slate-400">Access</span><span class="perm-chips flex flex-wrap gap-1">${chips(keys)}</span></div>
+      <details class="mt-3" ${keys.length ? "" : "open"}>
+        <summary class="flex cursor-pointer items-center justify-between gap-2 text-[13px] font-bold text-slate-700">
+          <span>Manage access <span class="perm-count font-semibold text-slate-400">· ${keys.length} of ${permOptions.length} on</span></span><span class="text-xs font-semibold text-blue-600">Show / hide</span></summary>
+        <div class="mt-3 grid gap-2 sm:grid-cols-2">${toggles}</div>
+        <div class="mt-3 flex gap-4 text-xs font-bold"><button type="button" class="text-blue-600" data-act="all">Turn all on</button><button type="button" class="text-slate-500" data-act="none">Turn all off</button></div>
+      </details></div>`;
+  }
+
+  function paintAccess(card, keys) {
+    card.querySelector(".perm-chips").innerHTML = chips(keys);
+    card.querySelector(".perm-count").textContent = `· ${keys.length} of ${permOptions.length} on`;
+  }
+  async function savePerms(card) {
+    const id = card.dataset.sid, prev = (staffById[id] && staffById[id].permissions) || [];
+    const boxes = [...card.querySelectorAll(".perm-t")];
+    const keys = boxes.filter((c) => c.checked).map((c) => c.value);
+    boxes.forEach((c) => (c.disabled = true));
+    try {
+      await api(`/admin/staff/${id}/permissions`, { method: "PUT", body: { permissions: keys } });
+      if (staffById[id]) staffById[id].permissions = keys;
+      paintAccess(card, keys); toast("Access updated");
+    } catch (err) {
+      boxes.forEach((c) => (c.checked = prev.includes(c.value)));
+      toast(err.message, "error");
+    } finally { boxes.forEach((c) => (c.disabled = false)); }
+  }
+
+  async function loadStaff() {
+    const owner = isOwner(), list = $("staff-list");
+    $("staff-toggle").classList.toggle("hidden", !owner);
+    $("staff-team-head").classList.toggle("hidden", !owner);
+    $("staff-info").classList.toggle("hidden", !owner);
+    $("staff-hint").innerHTML = owner
+      ? "Give your team their own sign-in. New staff start with <b>no access</b> &mdash; switch on only what each person needs."
+      : "Your own sign-in details and access. Only the center owner can change these.";
+    list.innerHTML = '<div class="py-6 text-center text-sm text-slate-400">Loading…</div>';
+    try { const { data: o } = await api("/admin/staff/permissions/options"); permOptions = o || []; } catch (e) {}
+    let rows;
+    try { rows = (await api("/admin/staff")).data || []; }
+    catch (e) { list.innerHTML = `<div class="py-6 text-center text-sm text-red-600">${esc(e.message || "Could not load staff accounts.")}</div>`; return; }
+
+    const myId = String(me._id || "");
+    const mine = rows.find((s) => String(s._id) === myId) || { _id: myId, firstName: me.firstName, lastName: me.lastName, email: me.email, phone: me.phone, role: me.role, permissions: me.permissions || [] };
+    const team = owner ? rows.filter((s) => s.role === "staff" && String(s._id) !== myId) : [];
+
+    $("staff-me").innerHTML = meCard(mine);
+    Object.keys(staffById).forEach((k) => delete staffById[k]);
+    team.forEach((s) => (staffById[s._id] = s));
+    $("staff-count").textContent = team.length === 1 ? "1 staff member" : team.length + " staff members";
+    list.innerHTML = owner
+      ? (team.length ? team.map(staffCard).join("") : '<div class="rounded-2xl border border-dashed border-slate-300 px-4 py-8 text-center"><div class="text-2xl">👥</div><div class="mt-1 text-sm font-bold text-slate-700">No staff accounts yet</div><div class="mt-0.5 text-xs text-slate-500">Tap <b>+ Add staff</b> to give a teammate their own login with limited access.</div></div>')
+      : "";
+  }
+
   function modal(id, open) { const m = $(id); m.classList.toggle("hidden", !open); m.classList.toggle("flex", !!open); }
-  document.querySelectorAll("[data-close]").forEach((b) => (b.onclick = () => { modal("perm-modal", 0); modal("edit-modal", 0); }));
-  $("perm-save").onclick = (e) => guarded(e.currentTarget, async () => { await api(`/admin/staff/${managing}/permissions`, { method: "PUT", body: { permissions: [...document.querySelectorAll(".perm-c:checked")].map((c) => c.value) } }); toast("Permissions updated"); modal("perm-modal", 0); loadStaff(); });
-  $("e-save").onclick = (e) => guarded(e.currentTarget, async () => { await api("/admin/staff/" + editing, { method: "PUT", body: { firstName: $("e-first").value.trim(), lastName: $("e-last").value.trim(), phone: $("e-phone").value.trim(), email: $("e-email").value.trim() } }); toast("Staff details updated"); modal("edit-modal", 0); loadStaff(); });
+  document.querySelectorAll("[data-close]").forEach((b) => (b.onclick = () => { modal("edit-modal", 0); modal("rm-modal", 0); }));
+
+  $("staff-list").addEventListener("click", (ev) => {
+    const btn = ev.target.closest("[data-act]"); if (!btn) return;
+    const card = btn.closest("[data-sid]"); if (!card) return;
+    const s = staffById[card.dataset.sid]; if (!s) return;
+    const act = btn.dataset.act;
+    if (act === "edit") {
+      editing = s._id; $("e-first").value = s.firstName || ""; $("e-last").value = s.lastName || ""; $("e-phone").value = s.phone || ""; $("e-email").value = s.email || ""; $("e-pass").value = "";
+      modal("edit-modal", 1);
+    } else if (act === "remove") {
+      removing = s._id; $("rm-name").textContent = fullName(s); modal("rm-modal", 1);
+    } else if (act === "all" || act === "none") {
+      card.querySelectorAll(".perm-t").forEach((c) => (c.checked = act === "all")); savePerms(card);
+    }
+  });
+  $("staff-list").addEventListener("change", (ev) => {
+    if (!ev.target.classList.contains("perm-t")) return;
+    const card = ev.target.closest("[data-sid]"); if (card) savePerms(card);
+  });
+
+  $("rm-ok").onclick = (e) => guarded(e.currentTarget, async () => {
+    await api("/admin/staff/" + removing, { method: "DELETE" });
+    toast("Staff account removed"); modal("rm-modal", 0); loadStaff();
+  });
+  $("e-save").onclick = (e) => guarded(e.currentTarget, async () => {
+    const body = { firstName: $("e-first").value.trim(), lastName: $("e-last").value.trim(), phone: $("e-phone").value.trim(), email: $("e-email").value.trim() };
+    const pw = $("e-pass").value; if (pw) body.password = pw;
+    await api("/admin/staff/" + editing, { method: "PUT", body });
+    toast(pw ? "Details and password updated" : "Staff details updated"); modal("edit-modal", 0); loadStaff();
+  });
   $("staff-toggle").onclick = () => $("staff-form").classList.toggle("hidden");
   $("staff-cancel").onclick = () => $("staff-form").classList.add("hidden");
   $("btn-add-staff").onclick = (e) => guarded(e.currentTarget, async () => {
@@ -182,10 +292,10 @@
   function drawSeatSummary(s) {
     $("total-seats").value = s.total;
     const st = (n, l, c) => `<div class="stat"><b style="color:${c || "#0f172a"}">${n}</b><span>${l}</span></div>`;
-    $("seat-stats").innerHTML = st(s.total, "Total seats") + st(s.occupied, "Occupied", "#2563eb") + st(s.free, "Free now", "#059669") + st(s.blockedWhole + s.blockedShifts, "Blocked", "#dc2626") + st(s.expiringSoon, "Expiring in 7 days", "#d97706");
+    $("seat-stats").innerHTML = st(s.total + " × " + s.shifts + " = " + s.capacity, "Seats × shifts = slots") + st(s.occupied, "Booked slots", "#2563eb") + st(s.free, "Free slots", "#059669") + st((s.blockedSlots != null ? s.blockedSlots : s.blockedWhole + s.blockedShifts), "Blocked slots", "#dc2626") + st(s.expiringSoon, "Expiring in 7 days", "#d97706");
     $("seat-pct").textContent = s.occupancyPercent + "%"; $("seat-bar").style.width = s.occupancyPercent + "%";
     $("seat-bar").style.background = s.occupancyPercent > 90 ? "#dc2626" : s.occupancyPercent > 70 ? "#d97706" : "#2563eb";
-    $("seat-shifts").innerHTML = s.perShift.map((x) => `<div class="rounded-xl p-3 ring-1 ring-slate-100"><div class="mb-1.5 flex justify-between text-sm"><b class="truncate">${esc(x.name)}</b><span class="text-slate-500">${x.occupied} used · ${x.available} free</span></div><div class="bar"><i style="width:${x.percent}%"></i></div></div>`).join("");
+    $("seat-shifts").innerHTML = s.perShift.map((x) => `<div class="rounded-xl p-3 ring-1 ring-slate-100"><div class="mb-1.5 flex justify-between text-sm"><b class="truncate">${esc(x.name)}</b><span class="text-slate-500">${x.occupied} of ${x.capacity != null ? x.capacity : x.occupied + x.available} used · ${x.available} free</span></div><div class="bar"><i style="width:${x.percent}%"></i></div></div>`).join("");
   }
   $("cap-minus").onclick = () => ($("total-seats").value = Math.max(1, +$("total-seats").value - 1));
   $("cap-plus").onclick = () => ($("total-seats").value = +$("total-seats").value + 1);
@@ -246,7 +356,6 @@
     renderAdminNav("/admin/settings.html", me);
     try { hub = (await api("/admin/settings/hub")).data; } catch (e) { toast(e.message, "error"); return; }
     const vh = document.querySelector('a[href="/index.html"][target]'); if (vh) vh.href = "/center.html?org=" + hub.organizationId;
-    if (!hub.extrasReady) $("extras-banner").classList.remove("hidden");
     $("no-access-notice").classList.toggle("hidden", can("settings") || can("seats") || can("homepage"));
     buildNav(); fillProfile();
     if (can("homepage")) fillHome();

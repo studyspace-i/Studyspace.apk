@@ -1,0 +1,144 @@
+/* Renew + "Student left" dialogs, shared by the Dashboard, Students list and Student detail pages.
+ * Needs main.js (api, toast). Uses the existing billing API:
+ *   GET  /admin/billing/{membershipId}
+ *   POST /admin/billing/{membershipId}  { action: "pay" | "leave", ... }
+ *   DELETE /admin/students/{studentId}   (only when "remove from center" is ticked)
+ */
+(() => {
+  "use strict";
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+  const rs = (n) => "₹" + Math.round(Number(n) || 0).toLocaleString("en-IN");
+  const day = (d) => { const x = new Date(String(d).replace(" ", "T")); return isNaN(x) ? "–" : x.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }); };
+  const todayStr = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
+  const inputCls = "w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-blue-100";
+
+  function modal({ icon, title, tone, build, actions }) {
+    const tones = { red: "bg-red-100 text-red-600", amber: "bg-amber-100 text-amber-600", green: "bg-emerald-100 text-emerald-600", blue: "bg-blue-100 text-blue-600" };
+    const back = el("div", "fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm");
+    const card = el("div", "max-h-[92vh] w-full max-w-md overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl");
+    const head = el("div", "mb-3 flex items-center gap-3");
+    head.appendChild(el("div", "grid h-11 w-11 flex-none place-items-center rounded-full text-xl " + (tones[tone] || tones.blue), icon));
+    head.appendChild(el("h2", "text-lg font-bold text-gray-900", title));
+    card.appendChild(head);
+    const body = el("div", "space-y-3 text-sm text-gray-600");
+    card.appendChild(body);
+    const row = el("div", "mt-5 flex flex-wrap justify-end gap-2");
+    card.appendChild(row);
+    const ctl = { close: () => back.remove(), body };
+    build(body, ctl);
+    actions.forEach((a) => {
+      const b = el("button", a.cls || "rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50", a.label);
+      b.type = "button";
+      b.addEventListener("click", async () => {
+        if (!a.onClick) return ctl.close();
+        b.disabled = true; b.classList.add("opacity-60");
+        try { const r = await a.onClick(ctl); if (r !== false) ctl.close(); }
+        catch (e) { toast(e.message, "error"); b.disabled = false; b.classList.remove("opacity-60"); }
+      });
+      row.appendChild(b);
+    });
+    back.addEventListener("mousedown", (e) => { if (e.target === back) ctl.close(); });
+    back.appendChild(card); document.body.appendChild(back);
+    return ctl;
+  }
+
+  const field = (parent, label, node) => {
+    const w = el("div"); w.appendChild(el("label", "mb-1 block text-xs font-semibold text-gray-700", label)); w.appendChild(node); parent.appendChild(w); return node;
+  };
+  const input = (type, value) => { const i = el("input", inputCls); i.type = type; if (value !== undefined) i.value = value; if (type === "number") i.min = "0"; return i; };
+  const methodSelect = () => { const s = el("select", inputCls); s.innerHTML = '<option value="cash">Cash</option><option value="online">Online / UPI</option>'; return s; };
+  const who = (name, sub) => { const d = el("div", "rounded-lg bg-gray-50 px-3 py-2"); d.appendChild(el("div", "font-semibold text-gray-800", name)); if (sub) d.appendChild(el("div", "text-xs text-gray-500", sub)); return d; };
+
+  /** Record a payment / renew. opts: { name, studentId, membershipId, onDone } */
+  async function renew(opts) {
+    if (!opts.membershipId) { toast("This student has no membership to renew.", "error"); return; }
+    let info;
+    try { info = (await api("/admin/billing/" + opts.membershipId)).data; }
+    catch (e) { toast(e.message, "error"); return; }
+    if (info.closed) { toast("This membership is closed (student left). Admit the student again to start a new one.", "error"); return; }
+    let amt, disc, method;
+    modal({
+      icon: "🔄", title: "Renew — " + opts.name, tone: "green",
+      build: (b) => {
+        b.appendChild(who(opts.name, "Paid until " + day(info.paidUntil) + (info.overdueDays ? " · overdue " + info.overdueDays + " day(s)" : "")));
+        const g = el("div", "grid grid-cols-3 gap-2 text-center");
+        [["Monthly fee", rs(info.monthlyFee)], ["Total due", rs(info.totalDue)], ["Part-payment held", rs(info.credit)]].forEach(([k, v]) => {
+          const c = el("div", "rounded-lg border border-gray-200 p-2"); c.appendChild(el("div", "text-[11px] text-gray-500", k)); c.appendChild(el("b", "text-gray-800", v)); g.appendChild(c);
+        });
+        b.appendChild(g);
+        amt = field(b, "Amount received (₹)", input("number", info.totalDue || info.monthlyFee || ""));
+        disc = field(b, "Discount / waive (₹, optional)", input("number"));
+        method = field(b, "Payment method", methodSelect());
+        b.appendChild(el("p", "text-xs text-gray-500", "Payments clear the oldest unpaid month first. Paying a full month moves the paid-until date forward by one month."));
+      },
+      actions: [{ label: "Cancel" }, {
+        label: "Record payment", cls: "rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700",
+        onClick: async () => {
+          if (!(Number(amt.value) > 0 || Number(disc.value) > 0)) throw new Error("Enter the amount received");
+          await api("/admin/billing/" + opts.membershipId, { method: "POST", body: { action: "pay", amountPaid: amt.value || 0, discount: disc.value || 0, paymentMethod: method.value } });
+          toast("Payment saved — membership renewed.");
+          if (opts.onDone) opts.onDone();
+        },
+      }],
+    });
+  }
+
+  /** Student left the center. opts: { name, studentId, membershipId, closed, removeAccount (default ticked?), onDone } */
+  async function left(opts) {
+    const canSettle = !!opts.membershipId && !opts.closed;
+    let last, amt, disc, method, note, quote, remove;
+    const preview = async () => {
+      if (!canSettle || !last.value) return;
+      try {
+        const { data: q } = await api("/admin/billing/" + opts.membershipId, { method: "POST", body: { action: "leave", date: last.value, preview: true } });
+        const lines = ["Paid until: " + day(q.paidUntil) + " · Last day: " + day(q.lastDay),
+          "Extra days used: " + q.extraDays + " × (" + rs(q.monthlyFee) + " ÷ days in month) = " + rs(q.prorata)];
+        if (Number(q.balance)) lines.push(q.balance > 0 ? "Advance / part-payment held: −" + rs(q.balance) : "Old unpaid amount: +" + rs(-q.balance));
+        lines.push(q.refund ? "➜ Center returns " + rs(q.refund) + " to the student." : q.owed ? "➜ Student must pay " + rs(q.owed) : "➜ Nothing is owed — fully settled.");
+        quote.innerHTML = lines.map((l, i) => i === lines.length - 1 ? "<b>" + l + "</b>" : l).join("<br>");
+        amt.value = q.owed || 0;
+      } catch (e) { quote.textContent = e.message; }
+    };
+    modal({
+      icon: "🚪", title: "Student left — " + opts.name, tone: "amber",
+      build: (b) => {
+        if (canSettle) {
+          b.appendChild(el("p", "", "This settles the final fee, closes the membership and frees the seat. The account and history are kept unless you also remove it below."));
+          last = field(b, "Last day the seat was used", input("date", todayStr()));
+          last.addEventListener("change", preview);
+          quote = el("div", "rounded-lg bg-blue-50 px-3 py-2 text-xs leading-5 text-blue-900", "Calculating…"); b.appendChild(quote);
+          amt = field(b, "Amount received now (₹)", input("number", 0));
+          disc = field(b, "Discount / waive (₹, optional)", input("number"));
+          method = field(b, "Payment method", methodSelect());
+          note = field(b, "Note (optional)", input("text")); note.maxLength = 200;
+        } else {
+          b.appendChild(el("p", "", opts.membershipId ? "This student's membership is already closed." : "This student has no membership."));
+        }
+        const lab = el("label", "flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 p-3 text-red-800");
+        remove = el("input"); remove.type = "checkbox"; remove.className = "mt-0.5"; remove.checked = !!opts.removeAccount;
+        const t = el("span"); t.innerHTML = "<b>Also remove this student from the center</b><br><span class='text-xs'>Moves the account to Deleted accounts for 30 days (restorable). Leave unticked to keep the student's account and history.</span>";
+        lab.append(remove, t); b.appendChild(lab);
+      },
+      actions: [{ label: "Cancel" }, {
+        label: "Confirm — student left", cls: "rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700",
+        onClick: async () => {
+          if (!canSettle && !remove.checked) throw new Error("Nothing to do — tick “remove from center” or cancel.");
+          if (canSettle) {
+            if (!last.value) throw new Error("Choose the last day");
+            await api("/admin/billing/" + opts.membershipId, { method: "POST", body: { action: "leave", date: last.value, amountPaid: amt.value || 0, discount: disc.value || 0, paymentMethod: method.value, note: note.value } });
+          }
+          if (remove.checked) {
+            await api("/admin/students/" + opts.studentId, { method: "DELETE", body: { reason: "Left the center", allowSelfRestore: true } });
+            toast(opts.name + " left — membership closed and removed from the center.");
+          } else {
+            toast(opts.name + " marked as left — seat freed.");
+          }
+          if (opts.onDone) opts.onDone(!!remove.checked);
+        },
+      }],
+    });
+    preview();
+  }
+
+  window.StudentActions = { renew, left };
+})();

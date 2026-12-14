@@ -20,7 +20,12 @@
 
 <main class="mx-auto max-w-4xl px-4 py-8 sm:px-6">
   <div data-subscription-card class="mb-6 hidden"></div>
-  <h1 class="mb-6 text-2xl font-bold text-gray-900">My Profile</h1>
+  <h1 class="mb-4 text-2xl font-bold text-gray-900">My Profile</h1>
+  <div role="tablist" aria-label="Profile sections" class="mb-6 inline-flex gap-1 rounded-2xl bg-white p-1.5 shadow-sm ring-1 ring-slate-100">
+    <button type="button" role="tab" data-tab="profile" class="rounded-xl px-4 py-2 text-sm font-bold">👤 Profile</button>
+    <button type="button" role="tab" data-tab="help" class="rounded-xl px-4 py-2 text-sm font-bold">🛟 Support / Help</button>
+  </div>
+  <div data-panel="profile">
 
   <div class="grid gap-4 md:grid-cols-3">
     <!-- Personal details -->
@@ -106,23 +111,16 @@
       </div>
     </div>
   </div>
-</main>
-
-<section class="mx-auto max-w-5xl px-4 pb-14 sm:px-6">
-  <div class="rounded-2xl border border-red-200 bg-white p-5 shadow-sm">
-    <h2 class="text-base font-bold text-red-700">Danger zone</h2>
-    <div class="mt-3 flex flex-wrap items-center justify-between gap-3">
-      <div class="max-w-xl text-sm text-gray-600">
-        <p class="font-semibold text-gray-900">Delete my account</p>
-        <p class="mt-0.5">Your account is kept for <b>30 days</b> in case you change your mind — sign in again and verify with an 8-digit email code to restore it. After 30 days it is permanently removed.</p>
-      </div>
-      <button id="btn-delete-account" class="rounded-lg border border-red-300 px-4 py-2 text-sm font-semibold text-red-600 hover:bg-red-50">Delete my account</button>
-    </div>
   </div>
-</section>
+  <div data-panel="help" class="hidden"><div id="help-root"></div></div>
+</main>
 
 <script src="/assets/main.js?v=10"></script>
 <script src="/assets/dashboard.js?v=11"></script>
+<script src="/assets/my-account.js?v=1"></script>
+<script src="/assets/delete-ui.js?v=1"></script>
+<script src="/assets/account-closure.js?v=2"></script>
+<script src="/assets/help-center.js?v=3"></script>
 <script>
 const FIELD_LABELS = {
   firstName: "First Name", lastName: "Last Name", email: "Email", phone: "Phone",
@@ -231,13 +229,30 @@ document.getElementById("change-password-form").addEventListener("submit", async
   const user = await guardRole("student");
   if (!user) return;
   renderStudentNav("/student/profile.html");
+
+  // Profile / Support tabs (#help opens Support / Help directly)
+  let helpMounted = false;
+  const showTab = (id) => {
+    document.querySelectorAll("[data-panel]").forEach((p) => p.classList.toggle("hidden", p.dataset.panel !== id));
+    document.querySelectorAll("[data-tab]").forEach((b) => {
+      const on = b.dataset.tab === id;
+      b.setAttribute("aria-selected", on ? "true" : "false");
+      b.classList.toggle("bg-blue-50", on); b.classList.toggle("text-blue-700", on); b.classList.toggle("text-slate-500", !on);
+    });
+    if (id === "help" && !helpMounted) { helpMounted = true; HelpCenter.mount(document.getElementById("help-root"), "student", { role: "student" }); }
+  };
+  const fromHash = () => showTab(location.hash === "#help" ? "help" : "profile");
+  document.querySelectorAll("[data-tab]").forEach((b) => b.addEventListener("click", () => { history.replaceState(null, "", "#" + b.dataset.tab); showTab(b.dataset.tab); }));
+  window.addEventListener("hashchange", fromHash);
+  fromHash();
+
   try {
     await loadProfile();
     loadMembership();
     loadPayments();
     loadMyRequests();
   } catch (e) {
-    document.querySelector("main").innerHTML = `
+    document.querySelector('[data-panel="profile"]').innerHTML = `
       <div class="mx-auto max-w-md rounded-xl border border-amber-200 bg-amber-50 p-6 text-center text-amber-800">
         <p class="font-semibold">Your membership isn't set up yet</p>
         <p class="mt-1 text-sm">Visit the library to complete your admission — your profile will appear here after that.</p>
@@ -245,8 +260,6 @@ document.getElementById("change-password-form").addEventListener("submit", async
   }
 })();
 </script>
-<script src="/assets/delete-ui.js?v=1"></script>
-<script>document.getElementById("btn-delete-account").addEventListener("click", () => DeleteUI.selfDelete());</script>
 <script src="/assets/platform-widget.js?v=2" defer></script>
 </body>
 </html>
