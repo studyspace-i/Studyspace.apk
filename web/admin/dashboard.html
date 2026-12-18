@@ -18,83 +18,68 @@
 
 <div id="dashboard-nav"></div>
 
-<main class="mx-auto max-w-7xl px-4 py-8 sm:px-6">
-  <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
-    <div id="live-clock" class="rounded-xl border border-gray-200 bg-white px-4 py-2 shadow-sm"></div>
-    <h1 class="text-2xl font-bold text-gray-900">Dashboard</h1>
+<main class="mx-auto max-w-7xl px-4 py-4 sm:px-6">
+  <style>
+    .hm-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+    #live-clock{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:14px;background:rgba(255,255,255,.8);border:1px solid rgba(15,23,42,.06);font-size:12px;white-space:nowrap}
+    #live-clock *{font-size:12px!important;line-height:1.2!important}#live-clock div{display:inline}
+    .hm-stats{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}@media(min-width:640px){.hm-stats{grid-template-columns:repeat(4,1fr)}}
+    .hm-st{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:16px;color:#fff;box-shadow:0 10px 20px -16px rgba(30,27,75,.8)}
+    .hm-st i{display:grid;place-items:center;width:32px;height:32px;border-radius:11px;background:rgba(255,255,255,.22);font-style:normal;font-size:16px;flex:none}
+    .hm-st small{display:block;font-size:10.5px;font-weight:700;letter-spacing:.03em;opacity:.85}.hm-st b{display:block;font-size:19px;font-weight:800;line-height:1.1;margin-top:1px}
+    .hm-grid{display:grid;gap:8px;margin-top:8px}@media(min-width:700px){.hm-grid{grid-template-columns:1.15fr 1fr}}
+    .hm-card{border-radius:18px;background:#fff;border:1px solid rgba(15,23,42,.05);box-shadow:0 10px 24px -20px rgba(30,27,75,.6);padding:12px}
+    .hm-seat{display:flex;align-items:center;gap:14px}.hm-ring{position:relative;width:78px;height:78px;flex:none}.hm-ring svg{width:78px;height:78px;transform:rotate(-90deg)}
+    .hm-ring em{position:absolute;inset:0;display:grid;place-items:center;font-style:normal;font-weight:800;font-size:15px;color:#0f172a}
+    .hm-seat h2{font-size:11px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8}.hm-seat .big{font-size:22px;font-weight:800;color:#0f172a;line-height:1.15}.hm-seat .big span{font-size:13px;color:#94a3b8;font-weight:700}
+    .hm-seat p{font-size:11.5px;color:#64748b;margin-top:2px}.hm-bar{height:6px;border-radius:3px;background:#e2e8f0;margin-top:7px;overflow:hidden}.hm-bar div{height:6px;border-radius:3px;background:linear-gradient(90deg,#10b981,#34d399)}
+    .hm-qa{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;height:100%}.hm-qa a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-height:66px;border-radius:14px;background:#f8fafc;color:#334155;font-size:11.5px;font-weight:800;text-decoration:none;transition:transform .12s,background .2s}.hm-qa a:active{transform:scale(.94);background:#eef2ff}
+    .hm-qa a:first-child{background:linear-gradient(135deg,#4f46e5,#7c3aed);color:#fff}.hm-qa svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+    .hm-rn{margin-top:8px;padding:10px}.hm-rh{display:flex;align-items:center;gap:8px;margin-bottom:8px}.hm-rh p{flex:1;min-width:0;font-size:12px;color:#475569;line-height:1.35}
+    #btn-notify-all{flex:none;height:32px;padding:0 13px;border-radius:16px;border:0;background:linear-gradient(135deg,#f43f5e,#f97316);color:#fff;font-size:12px;font-weight:800;box-shadow:0 8px 16px -10px #f43f5e;cursor:pointer;font-family:inherit;transition:transform .12s}#btn-notify-all:active{transform:scale(.95)}
+    .hm-tools{display:flex;gap:8px;margin-bottom:8px}.hm-tools input{flex:1;min-width:0;height:44px;border-radius:16px;border:1.5px solid #e2e8f0;background:#fff;padding:0 14px;font-size:14px;outline:none;font-family:inherit}.hm-tools input:focus{border-color:#6366f1}
+  </style>
+  <div class="hm-top"><div id="live-clock"></div></div>
+  <div class="hm-stats">
+    <div class="hm-st" style="background:linear-gradient(135deg,#2563eb,#3b82f6)"><i>👥</i><div><small>Students</small><b id="stat-total">–</b></div></div>
+    <div class="hm-st" style="background:linear-gradient(135deg,#059669,#10b981)"><i>✅</i><div><small>Active</small><b id="stat-active">–</b></div></div>
+    <div class="hm-st" style="background:linear-gradient(135deg,#f59e0b,#fbbf24)"><i>💰</i><div><small>Today</small><b id="stat-revenue-today">–</b></div></div>
+    <div class="hm-st" style="background:linear-gradient(135deg,#7c3aed,#8b5cf6)"><i>📈</i><div><small>Total revenue</small><b id="stat-revenue-total">–</b></div></div>
+  </div>
+  <div class="hm-grid">
+    <section class="hm-card hm-seat">
+      <div class="hm-ring"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15.5" fill="none" stroke="#e2e8f0" stroke-width="4"/><circle id="occ-ring" cx="18" cy="18" r="15.5" fill="none" stroke="url(#occg)" stroke-width="4" stroke-linecap="round" stroke-dasharray="97.4" stroke-dashoffset="97.4" style="transition:stroke-dashoffset .8s ease"/><defs><linearGradient id="occg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6366f1"/><stop offset="1" stop-color="#a855f7"/></linearGradient></defs></svg><em id="occ-pct">0%</em></div>
+      <div style="flex:1;min-width:0">
+        <h2>Seat slots</h2>
+        <div class="big" id="stat-seat-slots">–</div>
+        <p id="stat-seat-slots-note">seats × shifts</p>
+        <div class="hm-bar"><div id="occupancy-bar" style="width:0%"></div></div>
+        <span class="hidden"><span id="stat-occupied"></span><span id="stat-total-seats"></span></span>
+      </div>
+    </section>
+    <section class="hm-card"><div class="hm-qa">
+      <a href="/admin/add-student.html"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Admit</a>
+      <a href="/admin/seats.html"><svg viewBox="0 0 24 24"><path d="M5 11V8a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3v3M3 14a2 2 0 0 1 4 0v3h10v-3a2 2 0 0 1 4 0v5H3zM6 19v2M18 19v2"/></svg>Seats</a>
+      <a href="/admin/students.html"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.700 6 6M16 5.500a3 3 0 0 1 0 5.500M17 14.300c2.300.8 4 3 4 5.700"/></svg>Students</a>
+      <a href="/admin/shifts.html"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500"/><path d="M12 7.500V12l3 2"/></svg>Shifts</a>
+    </div></section>
   </div>
 
-  <div class="grid grid-cols-2 gap-4 sm:grid-cols-4">
-    <div class="rounded-xl bg-blue-600 p-5 text-white shadow-sm">
-      <div class="text-xs font-medium text-blue-100">Total Students</div>
-      <div class="mt-1 text-2xl font-bold" id="stat-total">–</div>
+  <section class="hm-card hm-rn">
+    <div class="hm-rh"><p id="expiring-summary"></p><button id="btn-notify-all" type="button" class="hidden">🔔 Send alert</button></div>
+    <div class="hm-tools">
+      <input id="exp-search" type="search" placeholder="Search students" />
+      <button type="button" id="exp-filter-btn" class="sf-pill"></button>
+      <select id="exp-sort" class="hidden"><option value="overdue">overdue</option><option value="soonest">soonest</option><option value="due">due</option><option value="name">name</option><option value="seat">seat</option></select>
     </div>
-    <div class="rounded-xl bg-emerald-600 p-5 text-white shadow-sm">
-      <div class="text-xs font-medium text-emerald-100">Active Students</div>
-      <div class="mt-1 text-2xl font-bold" id="stat-active">–</div>
-    </div>
-    <div class="rounded-xl bg-amber-500 p-5 text-white shadow-sm">
-      <div class="text-xs font-medium text-amber-100">Revenue Today</div>
-      <div class="mt-1 text-2xl font-bold" id="stat-revenue-today">–</div>
-    </div>
-    <div class="rounded-xl bg-violet-600 p-5 text-white shadow-sm">
-      <div class="text-xs font-medium text-violet-100">Total Revenue</div>
-      <div class="mt-1 text-2xl font-bold" id="stat-revenue-total">–</div>
-    </div>
-  </div>
-
-  <div class="mt-6 grid gap-4 md:grid-cols-2">
-    <div class="rounded-xl bg-white p-6 shadow-sm">
-      <h2 class="mb-2 text-sm font-semibold text-gray-700">Seat Occupancy</h2>
-      <p class="mb-2 text-sm text-gray-600"><span id="stat-occupied">–</span> of <span id="stat-total-seats">–</span> seat-slots booked <span class="text-xs text-gray-400">(seats × shifts)</span></p>
-      <div class="h-2.5 w-full rounded-full bg-gray-200">
-        <div id="occupancy-bar" class="h-2.5 rounded-full bg-emerald-500" style="width:0%"></div>
-      </div>
-      <div class="mt-4 border-t border-gray-100 pt-3">
-        <p class="text-xs font-semibold uppercase tracking-wide text-gray-400">Bookable Seat-Slots</p>
-        <p class="mt-1 text-lg font-bold text-gray-900" id="stat-seat-slots">–</p>
-        <p class="text-xs text-gray-400" id="stat-seat-slots-note">Each seat can be booked separately per shift</p>
-      </div>
-    </div>
-    <div class="rounded-xl bg-white p-6 shadow-sm">
-      <h2 class="mb-3 text-sm font-semibold text-gray-700">Quick Actions</h2>
-      <div class="flex flex-wrap gap-2">
-        <a href="/admin/add-student.html" class="rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-white hover:bg-blue-700">Admit Student</a>
-        <a href="/admin/seats.html" class="rounded-md border border-gray-300 px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50">View Seats</a>
-        <a href="/admin/students.html" class="rounded-md border border-gray-300 px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50">All Students</a>
-      </div>
-    </div>
-  </div>
-
-  <div class="mt-6 rounded-xl bg-white p-4 shadow-sm sm:p-6">
-    <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
-      <h2 class="text-sm font-semibold text-gray-700">⚠️ Memberships Expiring &amp; Overdue</h2>
-      <button id="btn-notify-all" type="button" class="hidden rounded-md bg-primary px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-700">🔔 Send in-app reminder to all listed</button>
-    </div>
-    <p id="expiring-summary" class="mb-3 text-sm text-gray-600"></p>
-
-    <div class="mb-3 grid gap-2 sm:grid-cols-3">
-      <input id="exp-search" type="search" placeholder="Search name, phone, parent phone, card no. or seat…" class="rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-primary focus:outline-none sm:col-span-2" />
-      <select id="exp-sort" class="rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-primary focus:outline-none">
-        <option value="overdue">Sort: Most overdue first</option>
-        <option value="soonest">Sort: Expiring soonest first</option>
-        <option value="due">Sort: Highest amount due</option>
-        <option value="name">Sort: Name (A–Z)</option>
-        <option value="seat">Sort: Seat number</option>
-      </select>
-    </div>
-    <div id="expiring-chips" class="mb-3 flex flex-wrap gap-2 text-xs"></div>
-    <div id="expiring-legend" class="mb-3"></div>
-
     <div id="expiring-body"><div class="py-4 text-center text-gray-400">Loading...</div></div>
-    <p class="mt-3 text-xs text-gray-400">Everything is calculated automatically from each student's membership. “Auto” picks the WhatsApp wording from the days left; pick another message to override it for that student. <b>Renew</b> records a payment, <b>Left</b> closes the membership and frees the seat.</p>
-  </div>
+  </section>
 </main>
 
 <script src="/assets/main.js?v=10"></script>
 <script src="/assets/dashboard.js?v=12"></script>
 <script src="/assets/student-actions.js?v=1"></script>
-<script src="/assets/app-cards.js?v=1"></script>
+<script src="/assets/app-cards.js?v=2"></script>
 <script src="/assets/app-student.js?v=1"></script>
 <script>
 let EXPIRING_ROWS = [];
@@ -104,11 +89,11 @@ let EXPIRING_USER = null;
 // Filter buttons: [key, label, test(daysLeft)]
 const EXP_FILTERS = [
   ["all",     "All",                   () => true],
-  ["overdue", "All overdue",           (d) => d < 0],
-  ["o1_7",    "Moderate 1–7 d",        (d) => d < 0 && d >= -7],
-  ["o8_14",   "High 8–14 d",           (d) => d < -7 && d >= -14],
-  ["o15_30",  "Critical 15–30 d",      (d) => d < -14 && d >= -30],
-  ["o30p",    "Maximum 30+ d",         (d) => d < -30],
+  ["overdue", "All late",           (d) => d < 0],
+  ["o1_7",    "1–7 days late",        (d) => d < 0 && d >= -7],
+  ["o8_14",   "8–14 days late",           (d) => d < -7 && d >= -14],
+  ["o15_30",  "15–30 days late",      (d) => d < -14 && d >= -30],
+  ["o30p",    "30+ days late",         (d) => d < -30],
   ["today",   "Today",                 (d) => d === 0],
   ["s1_3",    "1–3 days left",         (d) => d >= 1 && d <= 3],
   ["s4_7",    "4–7 days left",         (d) => d >= 4 && d <= 7],
@@ -136,15 +121,34 @@ function searchMatch(m, q) {
   return q.toLowerCase().split(/\s+/).filter(Boolean).every((w) => hay.includes(w));
 }
 
+const SORTS = [["overdue", "Most overdue"], ["soonest", "Expiring soonest"], ["due", "Highest due"], ["name", "Name A–Z"], ["seat", "Seat no."]];
+function paintFilterPill() {
+  const n = (EXPIRING_FILTER !== "all" ? 1 : 0) + (document.getElementById("exp-sort").value !== "overdue" ? 1 : 0);
+  document.getElementById("exp-filter-btn").innerHTML = XC.pill(n);
+}
+function openFilterSheet() {
+  const dots = { o1_7: "#FCA5A5", o8_14: "#EF4444", o15_30: "#DC2626", o30p: "#7F0000", today: "#fb923c", s1_3: "#fbbf24", s4_7: "#fde047" };
+  XC.sheet({
+    title: "Sort & filter", defaults: { show: "all", sort: "overdue" },
+    value: { show: EXPIRING_FILTER, sort: document.getElementById("exp-sort").value },
+    sections: [
+      { key: "show", label: "Show", options: EXP_FILTERS.map(([k, label, test]) => ({ v: k, label: label.replace(/ (\d.*)$/, " $1"), count: EXPIRING_ROWS.filter((m) => test(m.daysLeft)).length, dot: dots[k] })) },
+      { key: "sort", label: "Sort by", options: SORTS.map(([v, label]) => ({ v, label })) },
+    ],
+    onChange: (v) => { EXPIRING_FILTER = v.show; document.getElementById("exp-sort").value = v.sort; renderExpiring(); },
+    resultText: () => document.querySelectorAll("#expiring-body .xc").length + " students",
+  });
+}
+
 function renderSummary() {
   const rows = EXPIRING_ROWS;
   if (!rows.length) { document.getElementById("expiring-summary").textContent = ""; return; }
   const over = rows.filter((m) => m.daysLeft < 0), today = rows.filter((m) => m.daysLeft === 0), soon = rows.filter((m) => m.daysLeft > 0);
   const due = rows.reduce((t, m) => t + (m.totalDue || 0), 0);
   document.getElementById("expiring-summary").innerHTML =
-    `<b>${rows.length}</b> student${rows.length === 1 ? "" : "s"} need attention — `
-    + `<b class="text-red-600">${over.length} overdue</b>, <b class="text-red-500">${today.length} expiring today</b>, <b class="text-amber-600">${soon.length} within 7 days</b>`
-    + (due > 0 ? ` · total due <b class="text-red-600">${rupee(due)}</b>` : "");
+    `<b>${rows.length}</b> need${rows.length === 1 ? "s" : ""} attention · <b style="color:#dc2626">${over.length} late</b>`
+    + (today.length ? ` · <b style="color:#ea580c">${today.length} today</b>` : "") + (soon.length ? ` · <b style="color:#d97706">${soon.length} soon</b>` : "")
+    + (due > 0 ? `<br>Total due <b style="color:#dc2626">${rupee(due)}</b>` : "");
 }
 
 function renderExpiring() {
@@ -152,20 +156,12 @@ function renderExpiring() {
   const tbody = document.getElementById("expiring-body");
   renderSummary();
 
-  document.getElementById("expiring-chips").innerHTML = EXP_FILTERS.map(([k, label, test]) => {
-    const n = EXPIRING_ROWS.filter((m) => test(m.daysLeft)).length;
-    const on = EXPIRING_FILTER === k;
-    const hex = EXP_CHIP_HEX[k];
-    const style = hex ? (on ? `background:${hex};border-color:${hex};color:${k === "o1_7" ? "#7F1D1D" : "#fff"}` : `border-color:${hex};color:${k === "o1_7" ? "#B91C1C" : hex}`) : "";
-    return `<button type="button" data-f="${k}" style="${style}" class="rounded-full border px-3 py-1 font-medium ${hex ? "bg-white" : on ? "border-primary bg-primary text-white" : "border-gray-300 text-gray-600 hover:bg-gray-50"}">${label} (${n})</button>`;
-  }).join("");
-  document.querySelectorAll("#expiring-chips button").forEach((b) => b.addEventListener("click", () => { EXPIRING_FILTER = b.dataset.f; renderExpiring(); }));
-  document.getElementById("expiring-legend").innerHTML = daysLegendHtml();
+  paintFilterPill();
 
   const q = document.getElementById("exp-search").value.trim();
   const rows = sortExpiring(EXPIRING_ROWS.filter((m) => expiryFilterMatch(m.daysLeft) && searchMatch(m, q)));
   document.getElementById("btn-notify-all").classList.toggle("hidden", !rows.length);
-  document.getElementById("btn-notify-all").textContent = `🔔 Send in-app reminder to ${rows.length} listed`;
+  document.getElementById("btn-notify-all").textContent = `🔔 Send alert · ${rows.length}`;
 
   if (!rows.length) {
     tbody.innerHTML = `<div class="py-6 text-center text-gray-400">${EXPIRING_ROWS.length ? "Nobody matches this filter / search." : "No memberships expiring soon or overdue. 🎉"}</div>`;
@@ -180,11 +176,11 @@ function renderExpiring() {
   };
 
   const GROUPS = [
-    ["o30p", "MAXIMUM · overdue 30+ days — collect first", "background:#7F0000;color:#fff", (d) => d < -30],
-    ["o15_30", "CRITICAL · overdue 15–30 days", "background:#DC2626;color:#fff", (d) => d < -14 && d >= -30],
-    ["o8_14", "HIGH · overdue 8–14 days", "background:#EF4444;color:#fff", (d) => d < -7 && d >= -14],
-    ["o1_7", "MODERATE · overdue 1–7 days", "background:#FCA5A5;color:#7F1D1D", (d) => d < 0 && d >= -7],
-    ["soon", "Expiring today / within 7 days", "background:#FDE68A;color:#78350F", (d) => d >= 0],
+    ["o30p", "Over 30 days late", "#7F0000", (d) => d < -30],
+    ["o15_30", "15–30 days late", "#DC2626", (d) => d < -14 && d >= -30],
+    ["o8_14", "8–14 days late", "#EF4444", (d) => d < -7 && d >= -14],
+    ["o1_7", "1–7 days late", "#FCA5A5", (d) => d < 0 && d >= -7],
+    ["soon", "Due soon", "#fbbf24", (d) => d >= 0],
   ];
   const groupOf = (d) => GROUPS.find((g) => g[3](d))[0];
   const grouped = ["overdue", "soonest"].includes(document.getElementById("exp-sort").value);
@@ -194,7 +190,7 @@ function renderExpiring() {
       lastGroup = groupOf(m.daysLeft);
       const g = GROUPS.find((x) => x[0] === lastGroup), inG = rows.filter((r) => groupOf(r.daysLeft) === lastGroup);
       const sum = inG.reduce((t, r) => t + (r.totalDue || 0), 0);
-      out += `<div class="xc-grp" style="${g[2]}">${g[1]} · ${inG.length} student${inG.length === 1 ? "" : "s"}${sum > 0 ? " · due " + rupee(sum) : ""}</div>`;
+      out += `<div class="xc-grp"><i style="background:${g[2]}"></i>${g[1]} · ${inG.length}${sum > 0 ? `<em>${rupee(sum)}</em>` : ""}</div>`;
     }
     out += rowHtml(m, idx);
   });
@@ -267,6 +263,8 @@ function esc(v) { return String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&am
     document.getElementById("stat-total-seats").textContent = d.totalSeatSlots;
     const pct = d.totalSeatSlots ? Math.round((d.occupiedSeatSlots / d.totalSeatSlots) * 100) : 0;
     document.getElementById("occupancy-bar").style.width = pct + "%";
+    document.getElementById("occ-pct").textContent = pct + "%";
+    document.getElementById("occ-ring").style.strokeDashoffset = 97.4 * (1 - pct / 100);
 
     // Seat-slots = seats x active shifts (e.g. 100 seats x 5 shifts = 500
     // bookable slots), since each seat can hold a different student per shift.
@@ -276,8 +274,10 @@ function esc(v) { return String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&am
     }
   } catch (e) { toast(e.message, "error"); }
 
-  document.getElementById("exp-search").addEventListener("input", () => renderExpiring());
+  let st = 0; document.getElementById("exp-search").addEventListener("input", () => { clearTimeout(st); st = setTimeout(renderExpiring, 160); });
   document.getElementById("exp-sort").addEventListener("change", () => renderExpiring());
+  document.getElementById("exp-filter-btn").addEventListener("click", openFilterSheet);
+  paintFilterPill();
   loadExpiring(user);
 })();
 </script>

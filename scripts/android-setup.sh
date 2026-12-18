@@ -31,7 +31,8 @@ import sys,re
 p=sys.argv[1]; s=open(p).read()
 s=s.replace('android:allowBackup="true"','android:allowBackup="false"')
 if 'android:fullBackupContent' not in s: s=s.replace('<application','<application android:fullBackupContent="false"',1)
-s=re.sub(r'(<activity\b)', r'\1 android:screenOrientation="portrait"', s, count=1) if 'screenOrientation' not in s else s
+if 'usesCleartextTraffic' not in s: s=s.replace('<application','<application android:usesCleartextTraffic="false"',1)
+s=re.sub(r'(<activity\b)', r'\1 android:screenOrientation="fullUser"', s, count=1) if 'screenOrientation' not in s else s
 open(p,'w').write(s)
 PY
 G=android/app/build.gradle

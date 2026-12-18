@@ -12,7 +12,7 @@
   // hide the bar while one is open
   (function () {
     function check() {
-      var open = !!document.querySelector("body > .fixed.inset-0");
+      var open = !!document.querySelector("body > .fixed.inset-0, body > .sf-back");
       try { parent.document.documentElement.classList.toggle("kb", open); } catch (e) {}
     }
     function start() { try { new MutationObserver(check).observe(document.body, { childList: true }); } catch (e) {} }

@@ -18,145 +18,133 @@
 
 <div id="dashboard-nav"></div>
 
-<main class="mx-auto max-w-5xl px-4 py-8 sm:px-6">
-  <h1 class="mb-6 text-2xl font-bold text-gray-900">Manage Shifts</h1>
+<main class="mx-auto max-w-6xl px-4 py-4 sm:px-6">
+  <style>
+    .sh-top{display:flex;align-items:center;gap:10px;margin-bottom:10px}.sh-sum{flex:1;min-width:0;font-size:12.5px;color:#475569;line-height:1.35}.sh-sum b{color:#0f172a}
+    .sh-add{flex:none;display:inline-flex;align-items:center;gap:6px;height:40px;padding:0 16px;border-radius:20px;border:0;background:linear-gradient(135deg,#4f46e5,#7c3aed);color:#fff;font-size:13px;font-weight:800;box-shadow:0 10px 18px -10px #4f46e5;cursor:pointer;font-family:inherit;transition:transform .12s}.sh-add:active{transform:scale(.95)}
+    #form-card{margin-bottom:12px;padding:14px;border-radius:20px;background:#fff;border:1px solid rgba(15,23,42,.06);box-shadow:0 16px 32px -22px rgba(30,27,75,.6);animation:shIn .25s ease both}@keyframes shIn{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
+    .sh-fh{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}.sh-fh b{font-size:15px;color:#0f172a}.sh-fh button{width:30px;height:30px;border-radius:50%;border:0;background:#f1f5f9;color:#64748b;font-size:14px;cursor:pointer}
+    .sh-g{display:grid;grid-template-columns:1fr 1fr;gap:10px}.sh-g .full{grid-column:1/-1}.sh-g label{display:block;margin-bottom:4px;font-size:11px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:#94a3b8}
+    .sh-g input{width:100%;height:44px;border-radius:14px;border:1.5px solid #e2e8f0;padding:0 12px;font-size:14px;background:#fff;outline:none;font-family:inherit}.sh-g input:focus{border-color:#6366f1;box-shadow:0 0 0 3px rgba(99,102,241,.12)}
+    .sh-bar{position:relative;height:10px;border-radius:5px;background:#eef2f7;overflow:hidden}.sh-bar i{position:absolute;top:0;bottom:0;border-radius:5px;background:linear-gradient(90deg,#6366f1,#a855f7)}
+    .sh-tk{display:flex;justify-content:space-between;margin-top:3px;font-size:9px;font-weight:700;color:#94a3b8}
+    .sh-prev{margin-top:2px;font-size:12px;font-weight:700;color:#4f46e5;min-height:16px}
+    .sh-btns{display:flex;gap:8px;margin-top:12px}.sh-btns button{flex:1;height:44px;border-radius:15px;border:0;font-size:14px;font-weight:800;cursor:pointer;font-family:inherit}.sh-save{background:linear-gradient(135deg,#4f46e5,#7c3aed);color:#fff}.sh-cancel{background:#f1f5f9;color:#475569;flex:.6!important}
+    #shift-list{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(270px,1fr))}
+    .sh-c{padding:12px;border-radius:18px;background:#fff;border:1px solid rgba(15,23,42,.05);box-shadow:0 10px 22px -18px rgba(30,27,75,.6);animation:shIn .3s ease both;transition:opacity .2s}.sh-c.off{opacity:.55}
+    .sh-t{display:flex;align-items:center;gap:10px}.sh-ic{display:grid;place-items:center;width:38px;height:38px;border-radius:13px;background:linear-gradient(135deg,#eef2ff,#f5f3ff);font-size:19px;flex:none}
+    .sh-n{flex:1;min-width:0}.sh-n b{display:block;font-size:15px;font-weight:800;color:#0f172a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sh-n small{display:block;font-size:12px;color:#64748b;margin-top:1px}
+    .sw{position:relative;width:44px;height:26px;flex:none}.sw input{position:absolute;inset:0;opacity:0;width:100%;height:100%;margin:0;cursor:pointer;z-index:2}.sw span{position:absolute;inset:0;border-radius:13px;background:#cbd5e1;transition:.2s}.sw span:after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:.2s}.sw input:checked+span{background:#10b981}.sw input:checked+span:after{transform:translateX(18px)}
+    .sh-m{display:flex;align-items:center;gap:8px;margin-top:11px}.sh-p{font-size:17px;font-weight:800;color:#0f172a}.sh-p small{font-size:11px;font-weight:700;color:#94a3b8}.sh-d{border-radius:10px;background:#eef2ff;color:#4338ca;font-size:11px;font-weight:800;padding:3px 8px}.sh-x{margin-left:auto;display:flex;gap:6px}
+    .sh-x button{height:30px;min-height:30px!important;padding:0 12px;border-radius:15px;border:0;font-size:12px;font-weight:800;cursor:pointer;font-family:inherit}.sh-e{background:#eef2ff;color:#4338ca}.sh-r{background:#fff;color:#dc2626;box-shadow:inset 0 0 0 1.5px #fecaca}
+    .sh-empty{padding:30px 10px;text-align:center;color:#94a3b8;font-size:13px;grid-column:1/-1}
+  </style>
+  <div class="sh-top"><div class="sh-sum" id="sh-sum">Loading…</div><button type="button" class="sh-add" id="btn-new">＋ Add shift</button></div>
 
-  <div class="mb-6 rounded-xl bg-white p-6 shadow-sm">
-    <div class="mb-3 flex items-center justify-between">
-      <h2 id="form-title" class="text-sm font-semibold text-gray-700">Add New Shift</h2>
-      <span id="duration-preview" class="text-xs font-medium text-gray-400"></span>
-    </div>
-    <form id="shift-form" class="grid grid-cols-2 gap-3 sm:grid-cols-5">
+  <div id="form-card" class="hidden">
+    <div class="sh-fh"><b id="form-title">New shift</b><button type="button" id="btn-close" aria-label="Close">✕</button></div>
+    <form id="shift-form" class="sh-g">
       <input type="hidden" id="edit-shift-id" value="" />
-      <div class="col-span-2 sm:col-span-1"><label class="mb-1 block text-xs text-gray-500">Name</label><input id="name" required class="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-primary focus:outline-none" /></div>
-      <div><label class="mb-1 block text-xs text-gray-500">Start Time</label><input type="time" id="startTime" required class="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-primary focus:outline-none" /></div>
-      <div><label class="mb-1 block text-xs text-gray-500">End Time</label><input type="time" id="endTime" required class="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-primary focus:outline-none" /></div>
-      <div><label class="mb-1 block text-xs text-gray-500">Price (₹/mo)</label><input type="number" min="0" id="price" required class="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-primary focus:outline-none" /></div>
-      <div class="flex items-end gap-2">
-        <button type="submit" id="submit-btn" class="w-full rounded-md bg-primary px-3 py-2 text-sm font-medium text-white hover:bg-blue-700">Add Shift</button>
-        <button type="button" id="cancel-edit-btn" class="hidden whitespace-nowrap rounded-md border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50">Cancel</button>
-      </div>
+      <div class="full"><label for="name">Name</label><input id="name" required placeholder="e.g. Morning" autocomplete="off" /></div>
+      <div><label for="startTime">Starts</label><input type="time" id="startTime" required /></div>
+      <div><label for="endTime">Ends</label><input type="time" id="endTime" required /></div>
+      <div class="full"><div class="sh-bar" id="prev-bar"></div><div class="sh-tk"><span>12a</span><span>6a</span><span>12p</span><span>6p</span><span>12a</span></div><div class="sh-prev" id="duration-preview"></div></div>
+      <div class="full"><label for="price">Price (₹ / month)</label><input type="number" min="0" id="price" required inputmode="numeric" placeholder="250" /></div>
+      <div class="full sh-btns"><button type="submit" id="submit-btn" class="sh-save">Add shift</button><button type="button" id="cancel-edit-btn" class="sh-cancel">Cancel</button></div>
     </form>
   </div>
 
-  <div class="rounded-xl bg-white p-6 shadow-sm">
-    <h2 class="mb-3 text-sm font-semibold text-gray-700">Existing Shifts</h2>
-    <div class="overflow-x-auto">
-      <table class="w-full text-left text-sm">
-        <thead class="border-b border-gray-200 text-xs uppercase text-gray-500">
-          <tr><th class="py-2 pr-4">Name</th><th class="py-2 pr-4">Time</th><th class="py-2 pr-4">Duration</th><th class="py-2 pr-4">Price</th><th class="py-2 pr-4">Active</th><th class="py-2">Actions</th></tr>
-        </thead>
-        <tbody id="shifts-body" class="divide-y divide-gray-100"><tr><td colspan="6" class="py-3 text-center text-gray-400">Loading...</td></tr></tbody>
-      </table>
-    </div>
-  </div>
+  <div id="shift-list"><div class="sh-empty">Loading…</div></div>
 </main>
 
 <script src="/assets/main.js?v=10"></script>
-<script src="/assets/dashboard.js?v=11"></script>
+<script src="/assets/dashboard.js?v=12"></script>
 <script>
-// Duration between two "HH:MM" times, handling shifts that cross midnight
-// (e.g. the Night shift, 21:00 -> 06:00 the next day).
-function shiftDurationLabel(startTime, endTime) {
-  const [sh, sm] = startTime.split(":").map(Number);
-  const [eh, em] = endTime.split(":").map(Number);
-  let minutes = (eh * 60 + em) - (sh * 60 + sm);
-  if (minutes <= 0) minutes += 24 * 60; // crosses midnight
-  const h = Math.floor(minutes / 60);
-  const m = minutes % 60;
-  return m ? `${h}h ${m}m` : `${h}h`;
+const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const mins = (t) => { const [h, m] = String(t || "0:0").split(":").map(Number); return (h || 0) * 60 + (m || 0); };
+function t12(t) { const m = mins(t), h = Math.floor(m / 60) % 24, mm = m % 60; return ((h % 12) || 12) + (mm ? ":" + String(mm).padStart(2, "0") : "") + " " + (h >= 12 ? "PM" : "AM"); }
+function durMin(a, b) { let d = mins(b) - mins(a); if (d <= 0) d += 1440; return d; }   // crosses midnight (Night shift)
+function durLabel(a, b) { const d = durMin(a, b), h = Math.floor(d / 60), m = d % 60; return m ? `${h}h ${m}m` : `${h}h`; }
+function barHtml(a, b) {   // 24h strip with the shift highlighted (wraps past midnight)
+  const s = mins(a), d = durMin(a, b), seg = (l, w) => `<i style="left:${l / 14.4}%;width:${w / 14.4}%"></i>`;
+  return s + d <= 1440 ? seg(s, d) : seg(s, 1440 - s) + seg(0, s + d - 1440);
 }
+function icon(s) { const h = mins(s.startTime) / 60, d = durMin(s.startTime, s.endTime); return d >= 720 ? "🗓️" : h >= 4 && h < 11 ? "🌅" : h >= 11 && h < 16 ? "☀️" : h >= 16 && h < 20 ? "🌇" : "🌙"; }
+const baseName = (n) => String(n || "").replace(/\s*\(.*?\)\s*$/, "");
 
-function updateDurationPreview() {
-  const start = document.getElementById("startTime").value;
-  const end = document.getElementById("endTime").value;
-  const el = document.getElementById("duration-preview");
-  el.textContent = (start && end) ? `Duration: ${shiftDurationLabel(start, end)}` : "";
+function updatePreview() {
+  const a = document.getElementById("startTime").value, b = document.getElementById("endTime").value;
+  document.getElementById("prev-bar").innerHTML = a && b ? barHtml(a, b) : "";
+  document.getElementById("duration-preview").textContent = a && b ? `${t12(a)} → ${t12(b)} · ${durLabel(a, b)}` : "";
 }
-document.getElementById("startTime").addEventListener("input", updateDurationPreview);
-document.getElementById("endTime").addEventListener("input", updateDurationPreview);
+["startTime", "endTime"].forEach((id) => document.getElementById(id).addEventListener("input", updatePreview));
 
+function showForm(on) { document.getElementById("form-card").classList.toggle("hidden", !on); if (on) document.getElementById("form-card").scrollIntoView({ behavior: "smooth", block: "start" }); }
 function resetForm() {
-  document.getElementById("shift-form").reset();
-  document.getElementById("edit-shift-id").value = "";
-  document.getElementById("form-title").textContent = "Add New Shift";
-  document.getElementById("submit-btn").textContent = "Add Shift";
-  document.getElementById("cancel-edit-btn").classList.add("hidden");
-  updateDurationPreview();
+  document.getElementById("shift-form").reset(); document.getElementById("edit-shift-id").value = "";
+  document.getElementById("form-title").textContent = "New shift"; document.getElementById("submit-btn").textContent = "Add shift"; updatePreview();
 }
-document.getElementById("cancel-edit-btn").addEventListener("click", resetForm);
+document.getElementById("btn-new").addEventListener("click", () => { resetForm(); showForm(true); document.getElementById("name").focus(); });
+document.getElementById("btn-close").addEventListener("click", () => { resetForm(); showForm(false); });
+document.getElementById("cancel-edit-btn").addEventListener("click", () => { resetForm(); showForm(false); });
 
 function startEditShift(s) {
-  document.getElementById("edit-shift-id").value = s._id;
-  document.getElementById("name").value = s.name;
-  document.getElementById("startTime").value = s.startTime;
-  document.getElementById("endTime").value = s.endTime;
-  document.getElementById("price").value = s.price;
-  document.getElementById("form-title").textContent = `Editing "${s.name}"`;
-  document.getElementById("submit-btn").textContent = "Save Changes";
-  document.getElementById("cancel-edit-btn").classList.remove("hidden");
-  updateDurationPreview();
-  document.getElementById("shift-form").scrollIntoView({ behavior: "smooth", block: "center" });
+  document.getElementById("edit-shift-id").value = s._id; document.getElementById("name").value = s.name;
+  document.getElementById("startTime").value = String(s.startTime).slice(0, 5); document.getElementById("endTime").value = String(s.endTime).slice(0, 5);
+  document.getElementById("price").value = s.price; document.getElementById("form-title").textContent = `Edit ${baseName(s.name)}`;
+  document.getElementById("submit-btn").textContent = "Save changes"; updatePreview(); showForm(true);
+}
+
+// in-page confirmation (native confirm() boxes are unreliable inside the app)
+function askConfirm(title, text, yes) {
+  return new Promise((res) => {
+    const back = document.createElement("div"); back.className = "fixed inset-0 z-[9999] flex items-end justify-center p-4"; back.style.background = "rgba(15,23,42,.45)";
+    back.innerHTML = `<div style="width:100%;max-width:420px;background:#fff;border-radius:24px;padding:18px"><b style="font-size:16px;color:#0f172a">${esc(title)}</b><p style="margin-top:6px;font-size:13px;color:#64748b;line-height:1.45">${esc(text)}</p>
+      <div style="display:flex;gap:8px;margin-top:14px"><button data-n style="flex:1;height:44px;border-radius:15px;border:0;background:#f1f5f9;color:#475569;font-weight:800;font-family:inherit">Cancel</button><button data-y style="flex:1;height:44px;border-radius:15px;border:0;background:#dc2626;color:#fff;font-weight:800;font-family:inherit">${esc(yes)}</button></div></div>`;
+    back.addEventListener("click", (e) => { if (e.target === back || e.target.closest("[data-n]")) { back.remove(); res(false); } else if (e.target.closest("[data-y]")) { back.remove(); res(true); } });
+    document.body.appendChild(back);
+  });
 }
 
 async function loadShifts() {
-  const tbody = document.getElementById("shifts-body");
+  const box = document.getElementById("shift-list");
   try {
     const { data } = await api("/admin/shifts");
-    tbody.innerHTML = data.length ? data.map((s) => `
-      <tr>
-        <td class="py-2 pr-4">${s.name}</td>
-        <td class="py-2 pr-4">${s.startTime} – ${s.endTime}</td>
-        <td class="py-2 pr-4 text-gray-500">${shiftDurationLabel(s.startTime, s.endTime)}</td>
-        <td class="py-2 pr-4">₹${s.price}</td>
-        <td class="py-2 pr-4"><input type="checkbox" class="toggle-active h-4 w-4" data-id="${s._id}" ${s.isActive ? "checked" : ""}></td>
-        <td class="py-2">
-          <button class="btn-edit mr-3 text-sm font-medium text-primary hover:underline" data-shift='${JSON.stringify(s)}'>Edit</button>
-          <button class="btn-delete text-sm font-medium text-red-600 hover:underline" data-id="${s._id}">Delete</button>
-        </td>
-      </tr>`).join("") : `<tr><td colspan="6" class="py-3 text-center text-gray-400">No shifts yet — add one above.</td></tr>`;
-
-    tbody.querySelectorAll(".toggle-active").forEach((cb) => {
-      cb.addEventListener("change", async () => {
-        try { await api(`/admin/shifts/${cb.dataset.id}`, { method: "PUT", body: { isActive: cb.checked } }); }
-        catch (e) { toast(e.message, "error"); cb.checked = !cb.checked; }
-      });
-    });
-    tbody.querySelectorAll(".btn-edit").forEach((btn) => {
-      btn.addEventListener("click", () => startEditShift(JSON.parse(btn.dataset.shift)));
-    });
-    tbody.querySelectorAll(".btn-delete").forEach((btn) => {
-      btn.addEventListener("click", async () => {
-        if (!confirm("Delete this shift?")) return;
-        try { await api(`/admin/shifts/${btn.dataset.id}`, { method: "DELETE" }); loadShifts(); }
-        catch (e) { toast(e.message, "error"); }
-      });
-    });
-  } catch (e) {
-    tbody.innerHTML = `<tr><td colspan="6" class="py-3 text-center text-red-600">${e.message}</td></tr>`;
-  }
+    const act = data.filter((s) => s.isActive).length, prices = data.map((s) => Number(s.price)).filter((n) => !isNaN(n));
+    document.getElementById("sh-sum").innerHTML = data.length ? `<b>${data.length}</b> shift${data.length === 1 ? "" : "s"} · <b>${act}</b> active` + (prices.length ? `<br>₹${Math.min(...prices)}${Math.min(...prices) !== Math.max(...prices) ? " – ₹" + Math.max(...prices) : ""} per month` : "") : "No shifts yet";
+    box.innerHTML = data.length ? data.map((s, i) => `
+      <div class="sh-c ${s.isActive ? "" : "off"}" style="animation-delay:${Math.min(i, 8) * 30}ms">
+        <div class="sh-t"><div class="sh-ic">${icon(s)}</div>
+          <div class="sh-n"><b>${esc(baseName(s.name))}</b><small>${t12(s.startTime)} → ${t12(s.endTime)}${s.isActive ? "" : " · Inactive"}</small></div>
+          <label class="sw" title="Active"><input type="checkbox" class="toggle-active" data-id="${esc(s._id)}" ${s.isActive ? "checked" : ""}><span></span></label></div>
+        <div class="sh-bar" style="margin-top:11px">${barHtml(s.startTime, s.endTime)}</div>
+        <div class="sh-m"><div class="sh-p">₹${esc(s.price)}<small> /mo</small></div><span class="sh-d">${durLabel(s.startTime, s.endTime)}</span>
+          <div class="sh-x"><button type="button" class="sh-e btn-edit" data-i="${i}">Edit</button><button type="button" class="sh-r btn-delete" data-i="${i}">Delete</button></div></div>
+      </div>`).join("") : `<div class="sh-empty">No shifts yet — tap “＋ Add shift” to create your first one.</div>`;
+    box.querySelectorAll(".toggle-active").forEach((cb) => cb.addEventListener("change", async () => {
+      try { await api(`/admin/shifts/${cb.dataset.id}`, { method: "PUT", body: { isActive: cb.checked } }); loadShifts(); }
+      catch (e) { toast(e.message, "error"); cb.checked = !cb.checked; }
+    }));
+    box.querySelectorAll(".btn-edit").forEach((b) => b.addEventListener("click", () => startEditShift(data[+b.dataset.i])));
+    box.querySelectorAll(".btn-delete").forEach((b) => b.addEventListener("click", async () => {
+      const s = data[+b.dataset.i];
+      if (!(await askConfirm(`Delete ${baseName(s.name)}?`, "Students already in this shift keep their membership, but no new student can be added to it.", "Delete"))) return;
+      try { await api(`/admin/shifts/${s._id}`, { method: "DELETE" }); toast("Shift deleted"); loadShifts(); } catch (e) { toast(e.message, "error"); }
+    }));
+  } catch (e) { box.innerHTML = `<div class="sh-empty" style="color:#dc2626">${esc(e.message)}</div>`; }
 }
 
 document.getElementById("shift-form").addEventListener("submit", async (e) => {
   e.preventDefault();
-  const editingId = document.getElementById("edit-shift-id").value;
-  const body = {
-    name: document.getElementById("name").value.trim(),
-    startTime: document.getElementById("startTime").value,
-    endTime: document.getElementById("endTime").value,
-    price: Number(document.getElementById("price").value),
-  };
+  const editingId = document.getElementById("edit-shift-id").value, btn = document.getElementById("submit-btn");
+  const body = { name: document.getElementById("name").value.trim(), startTime: document.getElementById("startTime").value, endTime: document.getElementById("endTime").value, price: Number(document.getElementById("price").value) };
+  btn.disabled = true;
   try {
-    if (editingId) {
-      await api(`/admin/shifts/${editingId}`, { method: "PUT", body });
-      toast("Shift updated successfully");
-    } else {
-      await api("/admin/shifts", { method: "POST", body });
-      toast("Shift added successfully");
-    }
-    resetForm();
-    loadShifts();
+    if (editingId) { await api(`/admin/shifts/${editingId}`, { method: "PUT", body }); toast("Shift updated"); }
+    else { await api("/admin/shifts", { method: "POST", body }); toast("Shift added"); }
+    resetForm(); showForm(false); loadShifts();
   } catch (err) { toast(err.message, "error"); }
+  finally { btn.disabled = false; }
 });
 
 (async () => {

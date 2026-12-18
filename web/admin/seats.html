@@ -18,46 +18,39 @@
 
 <div id="dashboard-nav"></div>
 
-<main class="mx-auto max-w-7xl px-4 py-8 sm:px-6">
-  <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
-    <div>
-      <h1 class="text-2xl font-bold text-gray-900">Seat Layout</h1>
-      <p class="text-xs text-gray-500">Every seat can be shared by different students in different shifts — capacity = seats × shifts.</p>
-    </div>
-    <a href="/admin/add-student.html" class="rounded-md bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-blue-700">+ Admit Student</a>
-  </div>
-
-  <!-- Capacity hero -->
-  <div id="capacity-hero" class="mb-4 overflow-hidden rounded-2xl bg-gradient-to-br from-slate-900 via-blue-900 to-blue-700 p-5 text-white shadow-lg">
-    <p class="text-slate-300">Loading capacity…</p>
-  </div>
-
-  <!-- Per shift cards -->
-  <div id="shift-cards" class="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3"></div>
-
-  <div class="mb-4 rounded-xl bg-white p-4 shadow-sm">
-    <div class="grid gap-3 sm:grid-cols-3">
-      <div class="sm:col-span-2">
-        <label class="mb-1 block text-xs font-semibold text-gray-600">View seats for</label>
-        <select id="shift-filter" class="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-primary focus:outline-none">
-          <option value="">All shifts (combined view)</option>
-        </select>
+<main class="mx-auto max-w-7xl px-4 py-4 sm:px-6">
+  <style>
+    .sl-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}.sl-bar span{font-size:12px;color:#64748b}
+    .sl-bar a{display:inline-flex;align-items:center;height:34px;padding:0 14px;border-radius:17px;background:linear-gradient(135deg,#4f46e5,#7c3aed);color:#fff;font-size:12.5px;font-weight:800;text-decoration:none;box-shadow:0 8px 16px -10px #4f46e5}
+    #sl-wrap{display:grid;gap:10px}@media(min-width:720px){#sl-wrap{grid-template-columns:minmax(290px,340px) 1fr;align-items:start}#sl-left{position:sticky;top:6px}}
+    .sl-hero{border-radius:20px;background:linear-gradient(135deg,#0f172a,#1e3a8a 60%,#2563eb);color:#fff;padding:13px;box-shadow:0 14px 26px -18px #1e3a8a}
+    .sl-h1{display:flex;align-items:center;gap:12px}.sl-ring{position:relative;width:62px;height:62px;flex:none}.sl-ring svg{width:62px;height:62px;transform:rotate(-90deg)}.sl-ring em{position:absolute;inset:0;display:grid;place-items:center;font-style:normal;font-weight:800;font-size:13px}
+    .sl-h1 small{display:block;font-size:10px;font-weight:800;letter-spacing:.09em;color:#93c5fd}.sl-h1 b{display:block;font-size:24px;font-weight:800;line-height:1.1}.sl-h1 b span{font-size:13px;color:#93c5fd;font-weight:700}.sl-h1 p{font-size:11px;color:#bfdbfe;margin-top:1px}
+    .sl-hg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px}.sl-hg div{border-radius:11px;background:rgba(255,255,255,.1);padding:6px 4px;text-align:center;font-size:9.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#bfdbfe}.sl-hg b{display:block;font-size:16px;letter-spacing:0;color:#fff;margin-bottom:1px}
+    #shift-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:8px}.shift-card{border-radius:14px!important;padding:8px 10px!important;background:#fff;border:1.5px solid #e2e8f0;text-align:left;font-family:inherit;transition:transform .12s}.shift-card:active{transform:scale(.97)}
+    .shift-card b{font-size:12px;color:#0f172a}.sf-sub{display:flex;justify-content:space-between;margin-top:5px;font-size:10.5px;color:#64748b}.sf-sub .f{color:#059669;font-weight:800}
+    .sl-filter{display:flex;align-items:center;gap:8px;padding:8px;border-radius:16px;background:#fff;border:1px solid rgba(15,23,42,.05)}.sl-filter select{flex:1;min-width:0;height:38px;border-radius:12px;border:1.5px solid #e2e8f0;padding:0 10px;font-size:13px;background:#fff;font-family:inherit}.sl-filter label{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:#475569;white-space:nowrap}
+    #summary-cards{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px 0}#summary-cards::-webkit-scrollbar{display:none}
+    .sl-chip{flex:none;display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 11px;border-radius:16px;border:1.5px solid #e2e8f0;background:#fff;font-size:12px;font-weight:700;color:#334155;font-family:inherit;transition:transform .12s}.sl-chip:active{transform:scale(.95)}.sl-chip i{width:9px;height:9px;border-radius:50%}.sl-chip b{font-size:13px;color:#0f172a}
+    #seat-grid{grid-template-columns:repeat(auto-fill,minmax(58px,1fr))!important;gap:6px!important}.seat-box{padding:4px 2px!important;border-radius:11px!important;min-height:52px}.seat-box span:first-child{font-size:14px!important}
+    #seat-card{border-radius:18px;background:#fff;border:1px solid rgba(15,23,42,.05);padding:10px}
+  </style>
+  <div class="sl-bar"><span>Tap a seat for details</span><a href="/admin/add-student.html">＋ Admit</a></div>
+  <div id="sl-wrap">
+    <aside id="sl-left" class="grid gap-2" style="align-content:start">
+      <div id="capacity-hero"><p class="text-gray-400">Loading…</p></div>
+      <div id="shift-cards"></div>
+      <div class="sl-filter">
+        <select id="shift-filter"><option value="">All shifts</option></select>
+        <label><input type="checkbox" id="only-available" class="h-4 w-4"> Free only</label>
       </div>
-      <div class="flex items-end gap-2">
-        <label class="flex items-center gap-2 text-sm text-gray-600"><input type="checkbox" id="only-available" class="h-4 w-4"> Only seats with a free shift</label>
-      </div>
-    </div>
-    <p class="mt-2 text-xs text-gray-500" id="context-hint"></p>
-  </div>
-
-  <div class="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-4" id="summary-cards"></div>
-
-  <div class="mb-4 flex flex-wrap gap-4 text-sm" id="legend"></div>
-
-  <div class="mb-6 rounded-xl bg-white p-4 shadow-sm">
-    <div class="grid gap-2" style="grid-template-columns: repeat(auto-fill, minmax(78px, 1fr));" id="seat-grid">
-      <p class="text-gray-400">Loading...</p>
-    </div>
+      <p class="text-xs text-gray-500" id="context-hint"></p>
+    </aside>
+    <section id="sl-right" class="grid gap-2" style="align-content:start;min-width:0">
+      <div id="summary-cards"></div>
+      <div id="legend" class="hidden"></div>
+      <div id="seat-card"><div class="grid gap-2" id="seat-grid"><p class="text-gray-400">Loading...</p></div></div>
+    </section>
   </div>
 
   <div id="detail-table-card" class="hidden rounded-xl bg-white p-6 shadow-sm">
@@ -117,34 +110,16 @@ async function loadShiftOptions() {
 }
 
 function renderHero(slots, shiftCount) {
-  const cap = slots.capacity || 0;
-  const pct = (n) => cap ? (n * 100 / cap) : 0;
-  document.getElementById("capacity-hero").innerHTML = `
-    <div class="flex flex-wrap items-end justify-between gap-3">
-      <div>
-        <p class="text-xs font-semibold uppercase tracking-wider text-blue-200">Total seat capacity</p>
-        <p class="mt-1 text-3xl font-extrabold sm:text-4xl">${slots.seats} <span class="text-blue-300">seats</span> × ${slots.shifts} <span class="text-blue-300">shifts</span> = ${cap} <span class="text-blue-300">slots</span></p>
-        <p class="mt-1 text-xs text-blue-200">One student with 2 shifts uses 2 slots, with 5 shifts uses 5 slots — the rest of that seat stays open for others.</p>
-      </div>
-      <div class="text-right">
-        <p class="text-4xl font-extrabold">${slots.free}</p>
-        <p class="text-xs text-blue-200">slots free right now</p>
-      </div>
+  const cap = slots.capacity || 0, used = slots.booked + slots.blocked, pct = cap ? Math.round(used * 100 / cap) : 0;
+  document.getElementById("capacity-hero").innerHTML = `<div class="sl-hero">
+    <div class="sl-h1">
+      <div class="sl-ring"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15.5" fill="none" stroke="rgba(255,255,255,.18)" stroke-width="4"/><circle cx="18" cy="18" r="15.5" fill="none" stroke="#34d399" stroke-width="4" stroke-linecap="round" stroke-dasharray="97.4" stroke-dashoffset="${97.4 * (1 - pct / 100)}"/></svg><em>${pct}%</em></div>
+      <div style="min-width:0"><small>SEAT SLOTS BOOKED</small><b>${slots.booked}<span> / ${cap}</span></b><p>${slots.seats} seats × ${slots.shifts} shifts · ${slots.fullSeats} seat(s) full</p></div>
     </div>
-    <div class="mt-4 flex h-3 w-full overflow-hidden rounded-full bg-white/15">
-      <div style="width:${pct(slots.booked)}%;background:#f87171" title="Booked ${slots.booked}"></div>
-      <div style="width:${pct(slots.blocked)}%;background:#9ca3af" title="Blocked ${slots.blocked}"></div>
-      <div style="width:${pct(slots.free)}%;background:#34d399" title="Free ${slots.free}"></div>
-    </div>
-    <div class="mt-3 grid grid-cols-2 gap-2 text-center text-xs sm:grid-cols-6">
-      <div class="rounded-lg bg-white/10 p-2"><b class="block text-lg">${cap}</b>Total slots</div>
-      <div class="rounded-lg bg-white/10 p-2"><b class="block text-lg text-red-300">${slots.booked}</b>Booked</div>
-      <div class="rounded-lg bg-white/10 p-2"><b class="block text-lg text-emerald-300">${slots.free}</b>Free</div>
-      <div class="rounded-lg bg-white/10 p-2"><b class="block text-lg text-gray-300">${slots.blocked}</b>Blocked</div>
-      <div class="rounded-lg bg-white/10 p-2"><b class="block text-lg">${slots.emptySeats}</b>Empty seats</div>
-      <div class="rounded-lg bg-white/10 p-2"><b class="block text-lg text-amber-300">${slots.partialSeats}</b>Partly used</div>
-    </div>
-    <p class="mt-2 text-right text-[11px] text-blue-200">${slots.percent}% of usable slots booked · ${slots.fullSeats} seat(s) completely full</p>`;
+    <div class="sl-hg">
+      <div><b style="color:#6ee7b7">${slots.free}</b>Free</div><div><b style="color:#fca5a5">${slots.booked}</b>Booked</div><div><b style="color:#d1d5db">${slots.blocked}</b>Blocked</div>
+      <div><b>${slots.emptySeats}</b>Empty seats</div><div><b style="color:#fcd34d">${slots.partialSeats}</b>Partly used</div><div><b>${cap}</b>Total</div>
+    </div></div>`;
 }
 
 function renderShiftCards(perShift) {
@@ -153,11 +128,10 @@ function renderShiftCards(perShift) {
   box.innerHTML = perShift.map((p) => {
     const active = String(p.shiftId) === String(activeShiftId);
     const color = p.percent > 90 ? "#ef4444" : p.percent > 70 ? "#f59e0b" : "#2563eb";
-    return `<button data-shift="${esc(p.shiftId)}" class="shift-card rounded-xl border bg-white p-3 text-left shadow-sm transition hover:-translate-y-0.5 ${active ? "border-primary ring-2 ring-blue-200" : "border-gray-200"}">
-      <div class="flex items-center justify-between"><b class="truncate text-sm text-gray-900">${esc(p.name)}</b><span class="text-xs font-semibold" style="color:${color}">${p.percent}%</span></div>
-      <div class="text-[11px] text-gray-400">${esc(p.time)}</div>
-      <div class="mt-2 h-2 w-full overflow-hidden rounded-full bg-gray-100"><div style="width:${p.percent}%;background:${color}" class="h-2 rounded-full"></div></div>
-      <div class="mt-2 flex justify-between text-xs text-gray-600"><span><b>${p.booked}</b> booked</span><span class="text-emerald-600"><b>${p.free}</b> free</span><span class="text-gray-400">of ${p.capacity}</span></div>
+    return `<button type="button" data-shift="${esc(p.shiftId)}" class="shift-card" style="${active ? "border-color:#4f46e5;box-shadow:0 0 0 3px rgba(99,102,241,.18)" : ""}">
+      <div class="flex items-center justify-between gap-1"><b class="truncate">${esc(String(p.name).replace(/\s*\(.*\)/, ""))}</b><span class="text-[11px] font-extrabold" style="color:${color}">${p.percent}%</span></div>
+      <div class="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-gray-100"><div style="width:${p.percent}%;background:${color}" class="h-1.5 rounded-full"></div></div>
+      <div class="sf-sub"><span><b>${p.booked}</b> booked</span><span class="f">${p.free} free</span></div>
     </button>`;
   }).join("");
   box.querySelectorAll(".shift-card").forEach((el) => el.addEventListener("click", () => {
@@ -167,25 +141,14 @@ function renderShiftCards(perShift) {
   }));
 }
 
-function renderLegend(isShiftView) {
-  const keys = isShiftView ? ["free", "occupied", "blocked"] : ["free", "partially_occupied", "fully_occupied", "blocked"];
-  document.getElementById("legend").innerHTML = keys.map((k) => `
-    <span class="flex items-center gap-1.5"><span class="inline-block h-4 w-4 rounded ${STATUS_META[k].box.split(" ").filter(c=>c.startsWith("bg-")||c.startsWith("border-")).join(" ")} border"></span> ${STATUS_META[k].label}</span>`).join("")
-    + (isShiftView ? "" : `<span class="text-xs text-gray-400">· the small bars inside each seat = its shifts (green free, red booked, grey blocked)</span>`);
-}
+function renderLegend() { /* the coloured chips above the grid are the legend */ }
 
 function renderSummaryCards(summary, isShiftView) {
+  const DOT = { free: "#10b981", partially_occupied: "#f59e0b", fully_occupied: "#ef4444", occupied: "#ef4444", blocked: "#9ca3af" };
   const cards = isShiftView
-    ? [["free", "Free for this shift"], ["occupied", "Occupied for this shift"], ["blocked", "Blocked"]]
-    : [["free", "Completely Free"], ["partially_occupied", "Partly Free"], ["fully_occupied", "Fully Occupied"], ["blocked", "Blocked"]];
-
-  document.getElementById("summary-cards").innerHTML = cards.map(([key, label]) => `
-    <button data-status="${key}" class="summary-card rounded-xl border p-4 text-left shadow-sm transition hover:-translate-y-0.5 ${STATUS_META[key].box}">
-      <div class="text-xs font-semibold">${label}</div>
-      <div class="mt-1 text-2xl font-bold">${summary[key] || 0}</div>
-      <div class="text-[11px] opacity-70">seat(s)</div>
-    </button>`).join("");
-
+    ? [["free", "Free"], ["occupied", "Occupied"], ["blocked", "Blocked"]]
+    : [["free", "Free"], ["partially_occupied", "Partly free"], ["fully_occupied", "Full"], ["blocked", "Blocked"]];
+  document.getElementById("summary-cards").innerHTML = cards.map(([key, label]) => `<button type="button" data-status="${key}" class="summary-card sl-chip"><i style="background:${DOT[key]}"></i>${label} <b>${summary[key] || 0}</b></button>`).join("");
   document.querySelectorAll(".summary-card").forEach((card) => {
     card.addEventListener("click", () => showDetailTable(card.dataset.status));
   });
@@ -281,7 +244,7 @@ function seatTile(s) {
     const dim = activeShiftId && String(sl.shiftId) !== String(activeShiftId) ? "opacity:.25;" : "";
     return `<i style="background:${SLOT_COLOR[sl.state]};${dim}" title="${esc(sl.shiftName)}: ${sl.state === "booked" && sl.occupant ? esc(sl.occupant.studentName) : sl.state}"></i>`;
   }).join("");
-  const sub = activeShiftId ? meta.label : (c.total ? `${c.free}/${c.total} free` : "—");
+  const sub = activeShiftId ? meta.label : (c.total ? `${c.free}/${c.total}` : "—");
   return `<button data-seat="${s.seatNumber}" title="Seat #${s.seatNumber} — ${meta.label}"
       class="seat-box flex flex-col items-center justify-between rounded-lg border-2 px-1 py-1.5 text-sm font-bold transition hover:-translate-y-0.5 ${meta.box}">
       <span class="text-base leading-none">${s.seatNumber}</span>
@@ -301,8 +264,8 @@ async function loadSeats() {
 
   const isShiftView = !!activeShiftId;
   document.getElementById("context-hint").innerHTML = isShiftView
-    ? `ℹ️ Showing availability <strong>only for the selected shift</strong> — a seat can be free here even if it is booked in another shift.`
-    : `ℹ️ <strong>Combined</strong> view: a seat is only "Fully Occupied" when <em>every</em> shift of it is taken. Pick a shift above (or tap a shift card) to see just that time slot.`;
+    ? `Showing <strong>one shift</strong> only. Tap it again to see all.`
+    : `<strong>All shifts</strong> · tap a shift to see just that time slot.`;
 
   try {
     const { data } = await api(`/admin/seats?${params.toString()}`);

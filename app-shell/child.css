@@ -192,9 +192,11 @@ html.in-shell .sx-act select{font-size:12px!important;border-radius:15px!importa
 html.in-shell .sx{padding-bottom:11px}
 @media (prefers-reduced-motion:reduce){html.in-shell *,html.in-shell *::before,html.in-shell *::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 
-/* ===== v2.9: Students screen layout in the app ===== */
-html.in-shell #stu-actions{display:grid!important;grid-template-columns:1fr 1fr;gap:10px;width:100%}
-html.in-shell #stu-actions a{display:flex!important;align-items:center;justify-content:center;gap:6px;height:46px;border-radius:16px!important;font-weight:800;text-align:center;padding:0 10px!important;white-space:nowrap}
-html.in-shell #stu-actions a[href*="add-student"]{background:linear-gradient(135deg,#4f46e5,#7c3aed)!important;color:#fff!important;box-shadow:0 10px 20px -10px #4f46e5}
-html.in-shell main .grid.sm\:grid-cols-4{grid-template-columns:1fr 1fr!important}
-html.in-shell #search{grid-column:1/-1;height:48px;border-radius:16px!important}
+/* ===== v2.10: compact layout + performance ===== */
+html.in-shell main{padding-top:10px!important;padding-bottom:12px!important}
+html.in-shell main>h1:first-child{display:none}                       /* the app header already shows the page title */
+html.in-shell .sf-back,html.in-shell .fixed.inset-0{overscroll-behavior:contain}
+html.in-shell #expiring-body,html.in-shell #students-body,html.in-shell #shift-list,html.in-shell #seat-grid{contain:layout style}
+html.in-shell img{content-visibility:auto}
+@media (max-width:420px){html.in-shell main{padding-left:12px!important;padding-right:12px!important}}
+@media (prefers-reduced-motion:reduce){html.in-shell .xc,html.in-shell .sh-c{animation:none!important}}

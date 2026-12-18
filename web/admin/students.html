@@ -18,50 +18,62 @@
 
 <div id="dashboard-nav"></div>
 
-<main class="mx-auto max-w-7xl px-4 py-8 sm:px-6">
-  <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
-    <div class="flex items-center gap-3">
-      <h1 class="text-2xl font-bold text-gray-900">Students</h1>
-      <span id="student-count-badge" class="rounded-full bg-blue-100 px-3 py-1 text-sm font-semibold text-blue-800">–</span>
-    </div>
-    <div id="stu-actions" class="flex flex-wrap gap-2"><a href="/admin/deleted-accounts.html" class="rounded-md border border-red-200 bg-white px-4 py-2 text-sm font-medium text-red-600 hover:bg-red-50">🗑 Deleted accounts <span id="deleted-count-badge" class="ml-1 hidden rounded-full bg-red-600 px-1.5 py-0.5 text-[10px] font-bold text-white"></span></a>
-    <a href="/admin/add-student.html" id="btn-admit-link" class="rounded-md bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-blue-700">+ Admit New Account</a></div>
+<main class="mx-auto max-w-7xl px-4 py-4 sm:px-6">
+  <style>
+    .st-bar{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+    .st-b{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:42px;padding:0 14px;border-radius:15px;font-size:13px;font-weight:800;text-decoration:none;white-space:nowrap;font-family:inherit;transition:transform .12s}.st-b:active{transform:scale(.95)}
+    .st-b.del{background:#fff;color:#dc2626;border:1.5px solid #fecaca;margin-right:auto}.st-b.add{background:linear-gradient(135deg,#4f46e5,#7c3aed);color:#fff;box-shadow:0 8px 16px -10px #4f46e5}
+    #deleted-count-badge.hidden{display:none}#deleted-count-badge{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#dc2626;color:#fff;font-size:10.5px}
+    .st-cnt{font-size:12px;font-weight:800;color:#475569;background:rgba(255,255,255,.8);border-radius:12px;padding:6px 10px;white-space:nowrap}
+    .hm-tools{display:flex;gap:8px;margin-bottom:10px}.hm-tools input{flex:1;min-width:0;height:44px;border-radius:16px;border:1.5px solid #e2e8f0;background:#fff;padding:0 14px;font-size:14px;outline:none;font-family:inherit}.hm-tools input:focus{border-color:#6366f1}
+    #students-body{display:block}@media(min-width:720px){#students-body{display:grid;grid-template-columns:1fr 1fr;gap:0 10px;align-items:start}}
+  </style>
+  <div class="st-bar" id="st-bar">
+    <a href="/admin/deleted-accounts.html" class="st-b del">🗑 Deleted <span id="deleted-count-badge" class="hidden">0</span></a>
+    <span id="student-count-badge" class="st-cnt">–</span>
+    <a href="/admin/add-student.html" id="btn-admit-link" class="st-b add">＋ Admit New</a>
   </div>
-
-  <div class="mb-4 rounded-xl bg-white p-4 shadow-sm">
-    <div class="grid gap-2 sm:grid-cols-4">
-      <input id="search" placeholder="Search name, phone, card or seat" class="rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-primary focus:outline-none sm:col-span-2" />
-      <select id="status-filter" class="rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-primary focus:outline-none">
-        <option value="">All statuses</option>
-        <option value="active">Active</option>
-        <option value="expired">Expired</option>
-        <option value="blocked">Blocked</option>
-      </select>
-      <select id="sort-by" class="rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-primary focus:outline-none">
-        <option value="admissionDate">Admission Date</option>
-        <option value="name">Name</option>
-        <option value="daysLeft">Days Left</option>
-        <option value="seatNumber">Seat Number</option>
-      </select>
-    </div>
+  <div class="hm-tools">
+    <input id="search" type="search" placeholder="Search students" autocomplete="off" />
+    <button type="button" id="st-filter-btn" class="sf-pill"></button>
+    <select id="status-filter" class="hidden"><option value=""></option><option value="active"></option><option value="expired"></option><option value="blocked"></option></select>
+    <select id="sort-by" class="hidden"><option value="admissionDate"></option><option value="name"></option><option value="daysLeft"></option><option value="seatNumber"></option></select>
   </div>
-
-  <div class="rounded-xl bg-white p-4 shadow-sm">
-    <div id="students-legend" class="mb-3"></div>
-    <div id="students-body"><div class="py-4 text-center text-gray-400">Loading...</div></div>
-  </div>
+  <div id="students-body"><div class="py-4 text-center text-gray-400">Loading...</div></div>
 </main>
 
 <script src="/assets/main.js?v=10"></script>
 <script src="/assets/dashboard.js?v=12"></script>
 <script src="/assets/student-actions.js?v=1"></script>
-<script src="/assets/app-cards.js?v=1"></script>
+<script src="/assets/app-cards.js?v=2"></script>
 <script src="/assets/app-student.js?v=1"></script>
 <script src="/assets/delete-ui.js?v=1"></script>
 <script>
 const STATUS_BADGE = { deleted: "bg-red-600 text-white", active: "bg-emerald-100 text-emerald-700", expired: "bg-gray-200 text-gray-600", blocked: "bg-red-100 text-red-700" };
 
-let adminUser = null;
+let adminUser = null, DUES = "all";
+const DUES_OPTS = [["all", "Any", () => true], ["late", "All late", (d) => d < 0], ["l1_7", "1–7 days late", (d) => d < 0 && d >= -7], ["l8_14", "8–14 days late", (d) => d < -7 && d >= -14],
+  ["l15_30", "15–30 days late", (d) => d < -14 && d >= -30], ["l30p", "30+ days late", (d) => d < -30], ["soon", "Due in 7 days", (d) => d >= 0 && d <= 7]];
+const DUE_DOT = { l1_7: "#FCA5A5", l8_14: "#EF4444", l15_30: "#DC2626", l30p: "#7F0000", soon: "#fbbf24" };
+const duesMatch = (m) => { if (DUES === "all") return true; if (!m || m.left || m.daysLeft == null) return false; return DUES_OPTS.find((o) => o[0] === DUES)[2](m.daysLeft); };
+function paintFilterPill() {
+  const n = (document.getElementById("status-filter").value ? 1 : 0) + (DUES !== "all" ? 1 : 0) + (document.getElementById("sort-by").value !== "admissionDate" ? 1 : 0);
+  document.getElementById("st-filter-btn").innerHTML = XC.pill(n);
+}
+function openFilterSheet() {
+  const sf = document.getElementById("status-filter"), sb = document.getElementById("sort-by");
+  XC.sheet({
+    title: "Sort & filter", defaults: { status: "", dues: "all", sort: "admissionDate" },
+    value: { status: sf.value, dues: DUES, sort: sb.value },
+    sections: [
+      { key: "status", label: "Status", options: [["", "All"], ["active", "Active"], ["expired", "Expired"], ["blocked", "Blocked"]].map(([v, label]) => ({ v, label })) },
+      { key: "dues", label: "Fees", options: DUES_OPTS.map(([v, label]) => ({ v, label, dot: DUE_DOT[v] })) },
+      { key: "sort", label: "Sort by", options: [["admissionDate", "Newest first"], ["name", "Name A–Z"], ["daysLeft", "Days left"], ["seatNumber", "Seat no."]].map(([v, label]) => ({ v, label })) },
+    ],
+    onChange: (v) => { sf.value = v.status; sb.value = v.sort; DUES = v.dues; paintFilterPill(); loadStudents(); },
+    resultText: () => document.querySelectorAll("#students-body .xc").length + " students",
+  });
+}
 // Renewal reminder button — only for students whose membership has <= 7 days left or has expired.
 function renewCell(s) {
   const m = s.membership;
@@ -97,7 +109,8 @@ async function loadStudents() {
     const live = rows.filter((x) => !x.deleted).length, gone = rows.length - live;
     document.getElementById("student-count-badge").textContent = `${live} ${live === 1 ? "student" : "students"}`;
     const db = document.getElementById("deleted-count-badge"); db.textContent = gone; db.classList.toggle("hidden", !gone);
-    const gone0 = gone; rows = rows.filter((x) => !x.deleted);   // deleted accounts have their own page
+    rows = rows.filter((x) => !x.deleted && duesMatch(x.membership));   // deleted accounts have their own page
+    if (DUES !== "all") document.getElementById("student-count-badge").textContent = `${rows.length} of ${live}`;
     if (!rows.length) {
       tbody.innerHTML = `<div class="py-6 text-center text-gray-400">No students found.</div>`;
       return;
@@ -133,7 +146,8 @@ const loadStudentsDebounced = debounce(loadStudents, 300);
   if (!(user.role === "admin" || (user.permissions || []).includes("students"))) {
     document.getElementById("btn-admit-link").remove();
   }
-  document.getElementById("students-legend").innerHTML = daysLegendHtml();
+  paintFilterPill();
+  document.getElementById("st-filter-btn").addEventListener("click", openFilterSheet);
   loadStudents();
   document.getElementById("status-filter").addEventListener("change", loadStudents);
   document.getElementById("sort-by").addEventListener("change", loadStudents);

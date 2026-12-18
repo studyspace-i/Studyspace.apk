@@ -253,12 +253,16 @@
     }).observe(doc.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ["src"] });
     scan(doc.documentElement);
   };
-  // WhatsApp / phone / UPI links are handed straight to that app; everything else opens in the browser sheet.
+  // Links leaving the app: only web pages and a short list of safe app links are allowed
+  // (javascript:, intent:, file:, data: … are refused). WhatsApp / phone / UPI go straight to that app.
   Core.openExternal = async function (url) {
-    var direct = /^(https?:\/\/(wa\.me|api\.whatsapp\.com|chat\.whatsapp\.com)\/|whatsapp:|tel:|mailto:|sms:|upi:|intent:|market:)/i.test(String(url));
-    if (direct) { try { if (N.AppLauncher) { await N.AppLauncher.openUrl({ url: url }); return true; } } catch (e) {} }
-    try { return await N.Browser.open({ url: url }); } catch (e) { window.open(url, "_blank"); }
+    var u = String(url || "").trim();
+    var direct = /^(https?:\/\/(wa\.me|api\.whatsapp\.com|chat\.whatsapp\.com)\/|whatsapp:|tel:|mailto:|sms:|upi:)/i.test(u);
+    if (!direct && !/^https?:\/\//i.test(u)) return false;
+    if (direct) { try { if (N.AppLauncher) { await N.AppLauncher.openUrl({ url: u }); return true; } } catch (e) {} }
+    try { return await N.Browser.open({ url: u }); } catch (e) { window.open(u, "_blank"); }
   };
+
 
   /* ------------------------------------------------------------------ shared UI bits (glass sheet) */
   var css = document.createElement("style");
@@ -609,6 +613,7 @@
 
   /* "What's new" from the developer: shown in Settings, and once as a notification after each update */
   var NEWS = [
+    { v: "2.10.0", date: "Dec 2026", title: "Study Space 2.10: compact, faster, safer", items: ["Home: compact stats, seat ring and one-tap Quick actions (Admit, Seats, Students, Shifts)", "Student cards are now slim: one glance shows fee, paid, due and days; more details open with a tap", "One \"Sort & filter\" sheet replaces the colour legend and filter chips on Home and Students", "Seat layout: compact capacity card, two-column shift tiles and smaller seat boxes; side-by-side on tablets", "Shifts: new card layout with a 24-hour timeline, on/off switch and an easy add / edit form", "\"Send alert\" button to notify everyone who is due", "Faster lists, safer links and a hardened Android build"] },
     { v: "2.9.0", date: "Dec 2026", title: "Study Space 2.9: the app now matches the website", items: ["New compact student cards: fee, paid, due, extra days and \"if he leaves today\" at a glance, coloured by how overdue", "Money overview on every student: fee, total paid, due now, advance held, month-wise status and payment history", "Renew / receive payment works inside the app, with the pop-up above the bottom bar", "📤 Bill: send the full statement with history and calculation on WhatsApp to the student or parent", "Smart seat layout, new dashboard colours and student admit updates from the website", "Smart search with instant suggestions, Deleted accounts and Admit New Account side by side"] },
     { v: "2.7.1", date: "Dec 2026", title: "Study Space 2.7.1: photo upload fixed", items: ["Admitting a student with a photo no longer freezes on \"Uploading photo...\"; it uses the phone's own network with a real timeout and one automatic retry", "If the photo host is down you can try again or admit without a photo, nothing is half-created", "WhatsApp buttons open the WhatsApp app directly"] },
     { v: "2.7.0", date: "Dec 2026", title: "Study Space 2.7 is here", items: ["Colour-coded renewal list: white is safe, then yellow, amber, orange and red. More than 7 days overdue is dark red, 30+ days is deepest maroon", "Fixed the \"20,000 days left\" bug that made every student look green", "Compact student cards with fee paid, seat, shift, phone and parent phone", "Students screen: Deleted accounts on the left, Admit New Account on the right, smart search with instant suggestions, status and sort side by side", "Deleted accounts no longer appear in the Students list", "Admitting a student with a photo no longer fails; the account is always created", "Study Buddy, the AI helper from the website, now works inside the app","Smooth animations on every screen", "Smarter updates: a pop-up with what's new, and a required-update screen for very old versions"] },
