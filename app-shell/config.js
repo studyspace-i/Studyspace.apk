@@ -2,5 +2,5 @@
 window.APP_CONFIG = {
   API_ORIGIN: "https://study.mrharshit.in",
   LOCK_AFTER_SECONDS: 30,
-  VERSION: "2.12.0",
+  VERSION: "2.13.0",
 };

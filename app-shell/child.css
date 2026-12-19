@@ -223,3 +223,15 @@ html.in-shell .xc{cursor:pointer}
 html.in-shell .tap-row{cursor:pointer}
 /* wizard pages should not have extra bottom space once the bar is hidden */
 html.in-shell body{padding-bottom:calc(120px + env(safe-area-inset-bottom,0px))!important}
+
+/* no donation / premium pop-ups, bars or buttons anywhere in the app */
+html.in-shell .ds-nudge,html.in-shell .ds-ov,html.in-shell .ds-bar,html.in-shell [data-donate],html.in-shell .ds-premium,html.in-shell .ds-badge{display:none!important}
+
+/* ================= v2.12: compact, consistent, smooth ================= */
+html.in-shell{scroll-behavior:smooth;-webkit-tap-highlight-color:transparent}
+html.in-shell *{-webkit-tap-highlight-color:transparent}
+html.in-shell button,html.in-shell a,html.in-shell [role=button]{touch-action:manipulation}
+html.in-shell button:not(:disabled):active{transform:scale(.97)}
+html.in-shell ::-webkit-scrollbar{display:none}
+html.in-shell input:focus,html.in-shell select:focus,html.in-shell textarea:focus{outline:none;box-shadow:0 0 0 3px rgba(99,102,241,.22)!important;border-color:#6366f1!important}
+@media (prefers-reduced-motion:reduce){html.in-shell *{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}

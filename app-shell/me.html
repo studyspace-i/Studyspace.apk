@@ -45,10 +45,10 @@
     } else {
       h += '<p class="h">Account</p><div class="card">' + row("🛡️", "Role", role) + row("🏫", "Library settings", "Name, Wi-Fi, team, seats & billing") + '</div><button class="btn" id="lib">Open library settings</button>';
     }
-    h += '<button class="btn g" id="pay">💜 Pay Now · support Study Space</button><button class="btn g" id="set">Settings</button>';
+    h += '<button class="btn g" id="set">Settings</button>';
     document.getElementById("app").innerHTML = h;
     var g = function (id, fn) { var e = document.getElementById(id); if (e) e.onclick = fn; };
-    g("chg", function () { Shell.go("/student/profile.html"); }); g("lib", function () { Shell.go("/admin/settings.html"); }); g("pay", function () { Shell.go("/pay-now.html"); }); g("set", function () { Shell.go("/app-settings.html"); });
+    g("chg", function () { Shell.go("/student/profile.html"); }); g("lib", function () { Shell.go("/admin/settings.html"); }); g("set", function () { Shell.go("/app-settings.html"); });
   }
   load();
 })();

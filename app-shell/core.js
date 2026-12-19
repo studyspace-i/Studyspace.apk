@@ -614,6 +614,11 @@
 
   /* "What's new" from the developer: shown in Settings, and once as a notification after each update */
   var NEWS = [
+    { v: "2.13.0", date: "Dec 2026", title: "Study Space 2.13: compact student list, no donation pop-ups", items: [
+      "Students are now compact one-line rows: about 5 students fit on a screen instead of 2. Tap a row to open the profile, tap the arrow for fee, bill and chase",
+      "Overdue students open automatically so you can chase them at once",
+      "Donation, Pay Now and Supporters pages and all support pop-ups are removed from every profile",
+      "Smoother taps, cleaner focus and quicker scrolling everywhere"] },
     { v: "2.12.0", date: "Dec 2026", title: "Study Space 2.12: faster card reader, full-screen photo editor, cleaner profiles", items: [
       "New Aadhaar card reader: loads all files at once, shows a clear progress bar and reads front and back much faster",
       "Photo editor is now a full-screen page: corners (or the face) are selected automatically, drag to adjust, tap Auto to redo",

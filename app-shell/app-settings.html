@@ -74,7 +74,7 @@
     h += '<div class="sec"><h3>Account</h3><div class="card">' + row("user", G.cy, "My profile", "Name, contact and membership details", null, "go:/me.html") + row("key", G.ind, "Change password", "Update your sign-in password", null, "pw") +
       (admin ? "" : row("timer", G.amb, "Clock, alarm and timer", "Alarms, timer, stopwatch and focus", null, "go:/clock.html")) + (admin ? row("home", G.cy, "Library settings", "Profile, Wi-Fi, team, seats, location & billing", null, "go:/admin/settings.html") + row("globe", G.gr, "Public homepage", "Content shown on your center page", null, "go:/admin/manage-home.html") + row("shield", G.vio, "Account security", "Sessions and sign-in protection", null, "go:/admin/security.html")
              : row("user", G.cy, "My profile", "Details, photo and change requests", null, "go:/student/profile.html") + row("bell", G.amb, "Notifications", "Notices from your library", null, "go:/student/notifications.html")) +
-      row("heart", G.pink, "Pay Now", "Support Study Space with UPI", null, "go:/pay-now.html") + row("heart", G.pink, "Donations", "Premium and receipts", null, "go:/my-donations.html") + row("heart", G.gr, "Supporters wall", "People who power Study Space", null, "go:/supporters.html") + '</div></div>';
+      '</div></div>';
     var cur = Core.theme.accent(), md = Core.theme.mode();
     h += '<div class="sec"><h3>Appearance</h3><div class="card">' +
       row("globe", G.vio, "Theme", "Light, dark or follow your phone", '<div class="seg" data-mode>' + [["auto", "Auto"], ["light", "Light"], ["dark", "Dark"]].map(function (o) { return '<button data-n="' + o[0] + '" class="' + (md === o[0] ? "on" : "") + '">' + o[1] + '</button>'; }).join("") + '</div>', "mode") +

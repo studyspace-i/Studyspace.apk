@@ -33,10 +33,9 @@
       { id: "home", icon: "home", label: "Home", short: "Home", c: ["#6366f1", "#8b5cf6"], segs: [{ p: "/admin/dashboard.html", t: "Home" }], home: true },
       { id: "students", icon: "students", label: "Students", short: "Students", c: ["#0ea5e9", "#2563eb"], segs: [{ p: "/admin/students.html", t: "Students" }, { p: "/admin/add-student.html", t: "New student" }], extra: ["/admin/student-detail.html"] },
       { id: "seats", icon: "seat", label: "Seats", short: "Seats", c: ["#10b981", "#0d9488"], segs: [{ p: "/admin/seats.html", t: "Seat layout" }, { p: "/admin/shifts.html", t: "Shifts" }] },
-      { id: "hub", icon: "hub", label: "Requests, notifications and donations", short: "More", c: ["#f59e0b", "#ef4444"], hub: true, segs: [
+      { id: "hub", icon: "hub", label: "Requests and notifications", short: "More", c: ["#f59e0b", "#ef4444"], hub: true, segs: [
         { p: "/admin/change-requests.html", t: "Requests", i: "req", c: "#6366f1,#8b5cf6" },
-        { p: "/admin/notifications.html", t: "Notifications", i: "bell", c: "#f59e0b,#ef4444" },
-        { p: "/my-donations.html", t: "Donations", i: "heart", c: "#ec4899,#f43f5e" }], extra: ["/invoice.html", "/pay-now.html"] },
+        { p: "/admin/notifications.html", t: "Notifications", i: "bell", c: "#f59e0b,#ef4444" }], extra: ["/invoice.html"] },
       { id: "settings", icon: "settings", label: "Settings", short: "Settings", c: ["#64748b", "#6366f1"], segs: [{ p: "/app-settings.html", t: "Settings" }], extra: ["/inbox.html", "/me.html", "/admin/settings.html", "/admin/manage-home.html", "/admin/security.html", "/pay-now.html"] }
     ];
     if (mode === "student") return [
@@ -49,10 +48,6 @@
     return [
       { id: "home", icon: "home", label: "Home", short: "Home", c: ["#6366f1", "#8b5cf6"], home: true, segs: [
         { p: "/public.html", a: "features", t: "Features" }, { p: "/public.html", a: "how-it-works", t: "How it works" }, { p: "/public.html", a: "who-its-for", t: "Who it’s for" }] },
-      { id: "hub", icon: "heart", label: "Donate, support and supporters wall", short: "Support", c: ["#ec4899", "#f43f5e"], hub: true, segs: [
-        { p: "/pay-now.html", t: "Pay Now", i: "heart", c: "#ec4899,#8b5cf6" },
-        { p: "/public.html", a: "support", t: "Support", i: "spark", c: "#f59e0b,#f97316" },
-        { p: "/supporters.html", t: "Supporters wall", i: "trophy", c: "#10b981,#14b8a6" }], extra: ["/donate.html", "/donate-return.html", "/invoice.html"] },
       { id: "clock", icon: "clock", label: "Clock, alarm, timer and focus", short: "Clock", c: ["#f59e0b", "#f97316"], segs: [{ p: "/clock.html", t: "Clock" }] },
       { id: "find", icon: "pin", label: "Find a study center", short: "Find", c: ["#10b981", "#0d9488"], segs: [{ p: "/find-centers.html", t: "Find a center" }], extra: ["/center.html"] },
       { id: "acct", icon: "user", label: "Account", short: "Account", c: ["#0ea5e9", "#2563eb"], segs: [{ p: "/account.html", t: "Account" }] }

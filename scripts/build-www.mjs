@@ -39,6 +39,9 @@ patch(wjs("dashboard.js"), [['window.location.href = "/login.html";\n    return 
 patch(wjs("donate.js"), [
   ["async function openDonate(opts) {", "async function openDonate(opts) {\n    if (window.__appPayNow) { return window.__appPayNow(opts); }"],
   ["location.href = d.returnUrl;", "(window.__appGo ? window.__appGo(d.returnUrl) : (location.href = d.returnUrl));"]], 1);
+// 2b) no donation / premium pop-ups, bars or nudges anywhere in the app
+patch(wjs("main.js"), [['s.src = "/assets/donate.js?v=4";\n  s.defer = true;\n  document.head.appendChild(s);', '/* donation widget is not used in the app */']], 1);
+patch(wjs("donate.js"), [["function showNudge() {", "function showNudge() { return;"], ["function maybeNudge() {", "function maybeNudge() { return;"]], 0);
 // 3) password page: no explanations, just the form
 patch(path.join(www, "admin", "security.html"), [], 0);
 {
