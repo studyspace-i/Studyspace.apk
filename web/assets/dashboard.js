@@ -361,14 +361,22 @@ function fmtShortDate(v) {
 }
 
 /** "Fee ₹800/mo · Paid ₹1,600 · Due ₹800" as a small 3-line block (Due red when owing, green when clear). */
-function feePaidDueHtml(fee, paid, due, extraDays, ifLeft) {
+function feePaidDueHtml(fee, paid, due, extraDays, ifLeft, gross, credit) {
   const dueCls = Number(due) > 0 ? "text-red-600" : "text-emerald-600";
-  const extra = Number(extraDays) > 0 && Number(ifLeft) > 0
-    ? `<div class="mt-0.5 rounded bg-amber-50 px-1.5 py-0.5 text-[11px] font-medium text-amber-800" title="Day-wise: monthly fee ÷ days in month × extra days">If left today: <b>${rupee(ifLeft)}</b> (${extraDays} extra day${extraDays == 1 ? "" : "s"})</div>` : "";
+  const n = Number(extraDays) || 0, g = Number(gross) || 0, c = Number(credit) || 0;
+  // Worked example: 21 days × ₹8.33 (₹250 ÷ 30) = ₹175 − ₹50 advance = ₹125
+  const rate = n > 0 ? g / n : 0;
+  const extra = n > 0 && g > 0
+    ? `<div class="mt-1 rounded bg-amber-50 px-1.5 py-1 text-[11px] leading-4 text-amber-900" title="Day-wise: monthly fee ÷ days in that month × extra days">
+        <div class="font-semibold">If left today:</div>
+        <div>${n} day${n === 1 ? "" : "s"} × ₹${rate.toFixed(2)} (${rupee(fee)} ÷ ${Math.round(Number(fee) / rate) || 30}) = <b>${rupee(g)}</b></div>
+        ${c > 0 ? `<div>− advance already paid ${rupee(c)}</div>` : ""}
+        <div class="font-bold">➜ Pay ${rupee(ifLeft)}</div>
+      </div>` : "";
   return `<div class="whitespace-nowrap text-xs leading-5">
     <div><span class="text-gray-400">Fee</span> <b class="text-gray-700">${rupee(fee)}</b><span class="text-gray-400">/mo</span></div>
     <div><span class="text-gray-400">Paid</span> <b class="text-emerald-700">${rupee(paid)}</b></div>
-    <div><span class="text-gray-400">Due</span> <b class="${dueCls}">${Number(due) > 0 ? rupee(due) : "Nil"}</b></div>${extra}
+    <div><span class="text-gray-400">Due</span> <b class="${dueCls}">${Number(due) > 0 ? rupee(due) : "Nil"}</b>${c > 0 && Number(due) > 0 ? ` <span class="text-[10px] text-gray-400">(after ${rupee(c)} advance)</span>` : ""}</div>${extra}
   </div>`;
 }
 

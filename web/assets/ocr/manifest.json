@@ -1,0 +1,52 @@
+{
+ "engine": {
+  "type": "text/javascript",
+  "parts": [
+   "engine.01.bin",
+   "engine.02.bin",
+   "engine.03.bin"
+  ],
+  "size": 10382844
+ },
+ "det": {
+  "type": "application/octet-stream",
+  "parts": [
+   "det.01.bin",
+   "det.02.bin"
+  ],
+  "size": 4745517
+ },
+ "rec": {
+  "type": "application/octet-stream",
+  "parts": [
+   "rec.01.bin",
+   "rec.02.bin",
+   "rec.03.bin"
+  ],
+  "size": 10822323
+ },
+ "dict": {
+  "type": "text/plain",
+  "parts": [
+   "dict.01.bin"
+  ],
+  "size": 26249
+ },
+ "wasmMjs": {
+  "type": "text/javascript",
+  "parts": [
+   "wasmMjs.01.bin"
+  ],
+  "size": 24738
+ },
+ "wasmWasm": {
+  "type": "application/wasm",
+  "parts": [
+   "wasmWasm.01.bin",
+   "wasmWasm.02.bin",
+   "wasmWasm.03.bin",
+   "wasmWasm.04.bin"
+  ],
+  "size": 14848852
+ }
+}

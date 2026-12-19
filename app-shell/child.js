@@ -8,16 +8,40 @@
   if (P === window || !P.AppCore) { de.classList.add("standalone"); return; }
   var core = P.AppCore, shell = P.AppShell, CFG = core.cfg;
   de.classList.add("in-shell");
-  // pop-ups from the website (Renew, Left, confirmations…) must never sit behind the bottom bar:
-  // hide the bar while one is open
+  // The floating bar: (1) hides while this page scrolls down and returns when it scrolls up,
+  // (2) is completely hidden while ANY sheet / pop-up / dialog of this page is open.
   (function () {
-    function check() {
-      var open = !!document.querySelector("body > .fixed.inset-0, body > .sf-back");
-      try { parent.document.documentElement.classList.toggle("kb", open); } catch (e) {}
+    var tick = 0, st = 0, lastOpen = false;
+    function scrolled() {
+      if (tick) return; tick = 1;
+      requestAnimationFrame(function () {
+        tick = 0;
+        try { var se = document.scrollingElement || de; shell.scroll(window, se.scrollTop || 0, Math.max(0, (se.scrollHeight || 0) - (se.clientHeight || 0))); } catch (e) {}
+      });
     }
-    function start() { try { new MutationObserver(check).observe(document.body, { childList: true }); } catch (e) {} }
+    window.addEventListener("scroll", scrolled, { passive: true });
+    var SEL = ".fixed.inset-0, .sf-back, .mask, [role=dialog], [aria-modal=true], #camera-modal, .psw-modal, .modal, .sheet, .overlay, .pe, .ss-modal";
+    function sheetOpen() {
+      var list = document.querySelectorAll(SEL), vw = window.innerWidth, vh = window.innerHeight;
+      for (var i = 0; i < list.length; i++) {
+        var el = list[i], cs;
+        if (el.classList.contains("hidden") || el.hidden) continue;
+        try { cs = getComputedStyle(el); } catch (e) { continue; }
+        if (cs.display === "none" || cs.visibility === "hidden" || cs.opacity === "0" || cs.position !== "fixed") continue;
+        var r = el.getBoundingClientRect();
+        if (r.width > vw * 0.6 && r.height > vh * 0.4) return true;
+      }
+      return false;
+    }
+    function check() {
+      st = 0; var open = false;
+      try { open = sheetOpen(); } catch (e) {}
+      if (open !== lastOpen) { lastOpen = open; try { shell.sheet(window, open); } catch (e) {} }
+    }
+    function queue() { if (!st) st = setTimeout(check, 80); }
+    function start() { try { new MutationObserver(queue).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ["class", "style", "hidden", "open"] }); } catch (e) {} check(); }
     if (document.body) start(); else document.addEventListener("DOMContentLoaded", start);
-    window.addEventListener("pagehide", function () { try { parent.document.documentElement.classList.remove("kb"); } catch (e) {} });
+    window.addEventListener("pagehide", function () { try { shell.sheet(window, false); } catch (e) {} });
   })();
 
   var path = location.pathname;
@@ -311,9 +335,9 @@
       input.dispatchEvent(new Event("input", { bubbles: true })); input.dispatchEvent(new Event("change", { bubbles: true }));
     } catch (e) {}
   }
-  async function run(input, source, front) {
+  async function run(input, source, front, card) {
     if (busy) return; busy = true;
-    try { var f = source === "camera" ? await core.camera.open({ front: front, title: "Student photo" }) : await core.photo.pick(source, front); if (f) feed(input, f); }
+    try { var f = (source === "camera" && !card) ? await core.camera.open({ front: front, title: "Student photo" }) : await core.photo.pick(source, front, card); if (f) feed(input, f); }
     catch (e) { try { (window.toast || window.alert)(core.GENERIC.replace("Something isn't working right now.", "Camera not available right now."), "error"); } catch (x) {} }
     finally { setTimeout(function () { busy = false; }, 400); }
   }
@@ -325,6 +349,7 @@
     var ch = t.closest("#btn-choose-file");
     if (ch && inp && native) { e.preventDefault(); e.stopImmediatePropagation(); if (typeof window.confirmReplaceIfNeeded === "function" && !window.confirmReplaceIfNeeded()) return; run(inp, "photos", false); return; }
     var g = t.closest("input[type=file]");
-    if (native && g && /image/.test(g.accept || "") && g.id !== "photo-file-input") { e.preventDefault(); run(g, "photos", false); }
+    // other picture inputs (e.g. the Aadhaar card tiles): "Take photo" opens the phone camera, "Choose file" the gallery
+    if (native && g && /image/.test(g.accept || "") && g.id !== "photo-file-input") { e.preventDefault(); run(g, g.hasAttribute("capture") ? "camera" : "photos", false, true); }
   }, true);
 })();

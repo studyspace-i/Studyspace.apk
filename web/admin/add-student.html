@@ -13,6 +13,40 @@
 <script src="https://cdn.tailwindcss.com"></script>
 <script>tailwind.config = { theme: { extend: { colors: { primary: "#2563eb" } } } };</script>
 <link rel="stylesheet" href="/assets/responsive.css?v=7" />
+<style>
+/* ===== 3-step admission wizard ===== */
+.wz-head{position:relative;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:0 0 14px;padding:12px 8px 10px;border-radius:22px;background:linear-gradient(135deg,rgba(255,255,255,.95),rgba(255,255,255,.75));border:1px solid rgba(99,102,241,.14);box-shadow:0 14px 30px -20px rgba(49,46,129,.55)}
+.wz-bar{position:absolute;left:16.6%;right:16.6%;top:28px;height:4px;border-radius:2px;background:#e2e8f0;overflow:hidden}
+.wz-bar i{display:block;height:100%;width:0;border-radius:2px;background:linear-gradient(90deg,#6366f1,#a855f7,#ec4899);transition:width .45s cubic-bezier(.3,1.2,.5,1)}
+.wz-n{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;padding:0 2px;background:none;border:0;font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.wz-c{position:relative;z-index:1;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:#fff;border:2px solid #cbd5e1;color:#94a3b8;font-size:14px;font-weight:800;transition:all .3s}
+.wz-c svg{position:absolute;width:18px;height:18px;fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;opacity:0;transform:scale(.4);transition:all .3s}
+.wz-n.on .wz-c{border-color:#6366f1;color:#fff;background:linear-gradient(135deg,#6366f1,#a855f7);box-shadow:0 8px 16px -6px rgba(99,102,241,.8);transform:scale(1.08)}
+.wz-n.done .wz-c{border-color:#10b981;background:linear-gradient(135deg,#10b981,#14b8a6);color:transparent}
+.wz-n.done .wz-c svg{opacity:1;transform:none}
+.wz-t{font-size:12.5px;font-weight:800;color:#64748b;line-height:1.15;text-align:center}.wz-t small{display:block;margin-top:1px;font-size:10px;font-weight:600;color:#94a3b8}
+.wz-n.on .wz-t{color:#4338ca}.wz-n.done .wz-t{color:#047857}
+.wz-step{animation:wzIn .35s cubic-bezier(.2,.8,.2,1) both}@keyframes wzIn{from{opacity:0;transform:translateX(18px)}to{opacity:1;transform:none}}
+.wz-step.hidden{display:none}
+.wz-step>*{margin-bottom:12px}
+.wz-intro{display:flex;flex-direction:column;gap:2px;padding:12px 14px;border-radius:18px;background:linear-gradient(135deg,#eef2ff,#faf5ff);border:1px solid #e0e7ff}
+.wz-intro b{font-size:15px;color:#312e81}.wz-intro span{font-size:12.5px;color:#64748b;line-height:1.45}
+.wz-nav{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:6px;padding-bottom:4px}
+.wz-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:48px;padding:0 20px;border-radius:24px;border:0;font-size:14.5px;font-weight:800;font-family:inherit;cursor:pointer;transition:transform .12s,box-shadow .2s;-webkit-tap-highlight-color:transparent}
+.wz-btn:active{transform:scale(.96)}.wz-btn i{font-style:normal;font-size:17px}
+.wz-btn.p{margin-left:auto;color:#fff;background:linear-gradient(135deg,#4f46e5,#7c3aed);box-shadow:0 14px 24px -12px #4f46e5}
+.wz-btn.g{color:#475569;background:#fff;border:1.5px solid #e2e8f0}
+.wz-btn.ok{margin-left:auto;color:#fff;background:linear-gradient(135deg,#059669,#10b981);box-shadow:0 14px 24px -12px #059669}
+.wz-btn:disabled{opacity:.6}
+.wz-review{padding:14px;border-radius:20px;background:linear-gradient(135deg,#0f172a,#1e3a8a 60%,#2563eb);color:#fff;box-shadow:0 18px 30px -20px #1e3a8a}
+.wz-review h3{margin:0 0 10px;font-size:11px;font-weight:900;letter-spacing:.1em;text-transform:uppercase;color:#93c5fd}
+.wz-review .rv{display:flex;align-items:center;gap:12px}.wz-review .rv img,.wz-review .rv .ph{width:52px;height:52px;border-radius:16px;object-fit:cover;background:rgba(255,255,255,.16);display:grid;place-items:center;font-size:22px;font-weight:800;flex:none}
+.wz-review .rv b{display:block;font-size:16px}.wz-review .rv small{display:block;font-size:12px;color:#bfdbfe;margin-top:1px}
+.wz-review dl{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0 0}.wz-review dl div{padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.1)}.wz-review dt{font-size:9.5px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:#93c5fd}.wz-review dd{margin:1px 0 0;font-size:13.5px;font-weight:800}
+.wz-bad{border-color:#f43f5e!important;box-shadow:0 0 0 3px rgba(244,63,94,.18)!important;animation:wzShake .35s}@keyframes wzShake{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+@media (min-width:760px){#wiz{max-width:720px;margin:0 auto}}
+html[data-theme=dark] .wz-head{background:linear-gradient(135deg,rgba(38,43,80,.9),rgba(26,30,58,.8));border-color:rgba(255,255,255,.1)}html[data-theme=dark] .wz-c{background:#171c38;border-color:rgba(255,255,255,.2)}html[data-theme=dark] .wz-t{color:#a3b0c4}html[data-theme=dark] .wz-n.on .wz-t{color:#c7d2fe}html[data-theme=dark] .wz-intro{background:rgba(99,102,241,.16);border-color:rgba(255,255,255,.1)}html[data-theme=dark] .wz-intro b{color:#e0e7ff}html[data-theme=dark] .wz-btn.g{background:rgba(255,255,255,.08);color:#e2e8f0;border-color:rgba(255,255,255,.16)}
+</style>
 </head>
 <body class="min-h-screen bg-gray-50">
 
@@ -95,30 +129,45 @@
     </div>
   </div>
 
-  <form id="admit-form" class="grid gap-4 md:grid-cols-2">
+  <div id="wiz">
+  <!-- 3-step progress -->
+  <div id="wiz-head" class="wz-head" role="tablist" aria-label="Admission steps">
+    <div class="wz-bar"><i id="wz-fill"></i></div>
+    <button type="button" class="wz-n on" data-go="1" role="tab"><span class="wz-c"><b>1</b><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg></span><span class="wz-t">Photos<small>Student &amp; Aadhaar</small></span></button>
+    <button type="button" class="wz-n" data-go="2" role="tab"><span class="wz-c"><b>2</b><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg></span><span class="wz-t">Details<small>Personal &amp; address</small></span></button>
+    <button type="button" class="wz-n" data-go="3" role="tab"><span class="wz-c"><b>3</b><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg></span><span class="wz-t">Seat &amp; fees<small>Shift, seat, payment</small></span></button>
+  </div>
 
-    <!-- Photo -->
-    <div class="rounded-xl bg-white p-6 shadow-sm md:col-span-2">
-      <h2 class="mb-1 text-sm font-semibold text-gray-700">Student Photo <span class="font-normal text-gray-400">(optional)</span></h2>
-      <p class="mb-3 text-xs text-gray-400">Max 1MB — larger photos are automatically compressed to fit. Take a live photo with your camera, or choose an existing file.</p>
-      <div class="flex flex-col items-center gap-4 sm:flex-row sm:items-start">
-        <div id="photo-preview-box" class="flex h-32 w-32 flex-shrink-0 items-center justify-center overflow-hidden rounded-xl border-2 border-dashed border-gray-300 bg-gray-50 text-gray-400">
-          <span id="photo-placeholder-text" class="px-2 text-center text-xs">No photo<br>selected</span>
-          <img id="photo-preview-img" class="hidden h-full w-full object-cover" alt="Student photo preview" />
-        </div>
-        <div class="flex flex-col gap-2">
-          <div class="flex flex-wrap gap-2">
-            <button type="button" id="btn-open-camera" class="rounded-md border border-gray-300 px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50">📷 Take Live Photo</button>
-            <button type="button" id="btn-choose-file" class="rounded-md border border-gray-300 px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50">📁 Choose File</button>
-            <input type="file" id="photo-file-input" accept="image/*" class="hidden" />
+  <form id="admit-form" class="wz-form" novalidate autocomplete="off">
+    <section class="wz-step" data-step="1" aria-label="Step 1: photos">
+      <div class="wz-intro"><b>Step 1 · Photos</b><span>Take the student photo and scan the Aadhaar card. The card is read for you and fills the next step. Both are optional.</span></div>
+      <!-- Student photo (left) + Aadhaar card front/back (right) -->
+    <div class="grid gap-4 md:grid-cols-2">
+      <div class="rounded-xl bg-white p-6 shadow-sm">
+        <h2 class="mb-1 text-sm font-semibold text-gray-700">Student Photo <span class="font-normal text-gray-400">(optional)</span></h2>
+        <p class="mb-3 text-xs text-gray-400">Max 1MB — larger photos are compressed automatically.</p>
+        <div class="flex items-start gap-4">
+          <div id="photo-preview-box" class="flex h-40 w-32 flex-shrink-0 items-center justify-center overflow-hidden rounded-xl border-2 border-dashed border-gray-300 bg-gray-50 text-gray-400">
+            <span id="photo-placeholder-text" class="px-2 text-center text-xs">No photo<br>selected</span>
+            <img id="photo-preview-img" class="hidden h-full w-full object-cover" alt="Student photo preview" />
           </div>
-          <button type="button" id="btn-remove-photo" class="hidden w-fit text-sm text-red-600 hover:underline">Remove photo</button>
-          <p id="photo-status-text" class="text-xs text-gray-500"></p>
+          <div class="flex min-w-0 flex-1 flex-col gap-1.5">
+            <button type="button" id="btn-open-camera" class="w-full rounded-md border border-gray-300 px-3 py-1.5 text-left text-sm font-medium text-gray-700 hover:bg-gray-50">📷 Take Live Photo</button>
+            <button type="button" id="btn-choose-file" class="w-full rounded-md border border-gray-300 px-3 py-1.5 text-left text-sm font-medium text-gray-700 hover:bg-gray-50">📁 Choose File</button>
+            <input type="file" id="photo-file-input" accept="image/*" class="hidden" />
+            <button type="button" id="btn-remove-photo" class="hidden w-fit px-1 text-sm text-red-600 hover:underline">Remove photo</button>
+            <p id="photo-status-text" class="text-xs text-gray-500"></p>
+          </div>
         </div>
       </div>
+      <div id="aadhaar-tiles" class="rounded-xl bg-white p-6 shadow-sm"></div>
     </div>
+      <div class="wz-nav"><span></span><button type="button" class="wz-btn p" data-next>Continue to details <i>→</i></button></div>
+    </section>
 
-    <div class="rounded-xl bg-white p-6 shadow-sm">
+    <section class="wz-step hidden" data-step="2" aria-label="Step 2: details">
+      <div class="wz-intro"><b>Step 2 · Details</b><span>Check what was read from the card and fill the rest. Fields with * are required.</span></div>
+      <div class="rounded-xl bg-white p-6 shadow-sm">
       <h2 class="mb-4 text-sm font-semibold text-gray-700">Personal Details</h2>
       <div class="grid grid-cols-2 gap-3">
         <div class="col-span-1"><label class="mb-1 block text-xs font-medium text-gray-600">First Name *</label><input id="firstName" required class="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-primary focus:outline-none" /></div>
@@ -155,17 +204,30 @@
         <div class="col-span-2 mt-2 border-t border-gray-100 pt-3">
           <p class="mb-2 text-xs font-semibold uppercase tracking-wide text-gray-400">Address</p>
         </div>
-        <div class="col-span-2"><label class="mb-1 block text-xs font-medium text-gray-600">Address Line</label><input id="address" placeholder="House no., street, locality" class="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-primary focus:outline-none" /></div>
+        <div class="col-span-2"><label class="mb-1 block text-xs font-medium text-gray-600">Address Line <span class="font-normal text-gray-400">(where the student lives now)</span></label><input id="address" placeholder="House no., street, locality" class="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-primary focus:outline-none" /></div>
         <div class="col-span-1"><label class="mb-1 block text-xs font-medium text-gray-600">City</label><input id="city" class="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-primary focus:outline-none" /></div>
-        <div class="col-span-1"><label class="mb-1 block text-xs font-medium text-gray-600">State</label><input id="state" class="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-primary focus:outline-none" /></div>
+        <div class="col-span-1"><label class="mb-1 block text-xs font-medium text-gray-600">State / UT</label><select id="state" class="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-primary focus:outline-none bg-white"></select></div>
+        <div class="col-span-1">
+          <label class="mb-1 block text-xs font-medium text-gray-600">District</label>
+          <select id="district" class="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-primary focus:outline-none bg-white"></select>
+          <input id="district-other" placeholder="Type district name" maxlength="100" class="mt-1 hidden w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-primary focus:outline-none" />
+        </div>
         <div class="col-span-1">
           <label class="mb-1 block text-xs font-medium text-gray-600">Pincode</label>
           <input id="pincode" inputmode="numeric" maxlength="6" placeholder="6-digit" class="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-primary focus:outline-none" />
+          <p id="pincode-hint" class="mt-1 text-[11px] text-gray-400"></p>
+          <button type="button" id="pincode-unlock" class="hidden text-[11px] text-blue-600 hover:underline">My pincode starts differently</button>
         </div>
+        <div id="aadhaar-addr" class="col-span-2 mt-2 rounded-lg border border-orange-200 bg-orange-50/40 p-3"></div>
       </div>
     </div>
+      <div id="aadhaar-details" class="rounded-xl bg-white p-6 shadow-sm"></div>
+      <div class="wz-nav"><button type="button" class="wz-btn g" data-back><i>←</i> Back</button><button type="button" class="wz-btn p" data-next>Continue to seat <i>→</i></button></div>
+    </section>
 
-    <div class="rounded-xl bg-white p-6 shadow-sm">
+    <section class="wz-step hidden" data-step="3" aria-label="Step 3: seat and fees">
+      <div class="wz-intro"><b>Step 3 · Seat &amp; fees</b><span>Pick shift(s) first, then a green seat. Review everything and admit.</span></div>
+      <div class="rounded-xl bg-white p-6 shadow-sm">
       <h2 class="mb-4 text-sm font-semibold text-gray-700">Seat, Shift &amp; Payment</h2>
       <div class="mb-3">
         <label class="mb-1 block text-xs font-medium text-gray-600">Admission Date *</label>
@@ -232,11 +294,11 @@
         <input type="number" min="0" step="1" id="amountPaid" placeholder="Defaults to the estimated fee above" class="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-primary focus:outline-none" />
       </div>
     </div>
-
-    <div class="md:col-span-2">
-      <button type="submit" id="submit-btn" class="rounded-md bg-primary px-6 py-2.5 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-60">Admit Student</button>
-    </div>
+      <div id="wz-review" class="wz-review"></div>
+      <div class="wz-nav"><button type="button" class="wz-btn g" data-back><i>←</i> Back</button><button type="submit" id="submit-btn" class="wz-btn ok">✓ Admit student</button></div>
+    </section>
   </form>
+</div>
 </main>
 
 <!-- Live camera modal -->
@@ -262,11 +324,14 @@
 </div>
 
 <script src="/assets/main.js?v=10"></script>
+<script src="/assets/india-geo.js?v=1"></script>
+<script src="/assets/india-pins.js?v=1"></script>
+<script src="/assets/aadhaar-parse.js?v=1"></script>
+<script src="/assets/aadhaar.js?v=2"></script>
 <script src="/assets/photo-editor.js?v=1"></script>
-<script src="/assets/dashboard.js?v=12"></script>
+<script src="/assets/dashboard.js?v=14"></script>
 <script>
-// Get your own free key at https://api.imgbb.com if you ever need to rotate this one.
-const IMGBB_API_KEY = "0207bed2c6637765c4bfc36c4973948f";
+// Student photos are stored PRIVATELY by the server (ImageDB). No outside photo site and no API key in this page.
 const MAX_PHOTO_BYTES = 1024 * 1024; // 1MB
 
 let allShifts = [];
@@ -649,9 +714,7 @@ document.getElementById("photo-file-input").addEventListener("change", async (e)
   if (!file.type.startsWith("image/")) { toast("Please choose an image file", "error"); return; }
   // crop / resize editor (skipped when the in-app camera already edited it)
   if (!/^ss-edited/.test(file.name) && window.PhotoTools) {
-    const edited = await PhotoTools.edit(file, { title: "Adjust photo", maxBytes: MAX_PHOTO_BYTES });
-    if (!edited) return;
-    file = edited;
+    try { const edited = await PhotoTools.edit(file, { title: "Adjust photo", maxBytes: MAX_PHOTO_BYTES }); if (!edited) return; file = edited; } catch (err) { /* keep the original photo */ }
   }
 
   if (file.size <= MAX_PHOTO_BYTES) {
@@ -719,11 +782,31 @@ function closeCameraModal() {
 }
 document.getElementById("btn-open-camera").addEventListener("click", async () => {
   if (!confirmReplaceIfNeeded()) return;
-  // back camera first, switch + flashlight buttons, then a crop / resize editor
-  const f = await PhotoTools.camera({ title: "Student photo", maxBytes: MAX_PHOTO_BYTES });
-  if (!f) return;
-  selectedPhotoBlob = f;
-  showPhotoPreview(URL.createObjectURL(f), `${(f.size / 1024).toFixed(0)} KB — ready to upload`);
+  if (window.PhotoTools && PhotoTools.camera) {
+    try {
+      const f = await PhotoTools.camera({ title: "Student photo", maxBytes: MAX_PHOTO_BYTES });
+      if (!f) return;
+      selectedPhotoBlob = f;
+      showPhotoPreview(URL.createObjectURL(f), `${(f.size / 1024).toFixed(0)} KB — ready to upload`);
+      return;
+    } catch (err) { toast("Camera is not available — choose a file instead", "error"); return; }
+  }
+  const modal = document.getElementById("camera-modal");
+  modal.classList.remove("hidden");
+  modal.classList.add("flex");
+  document.getElementById("camera-error").classList.add("hidden");
+  document.getElementById("camera-video").classList.remove("hidden");
+  document.getElementById("camera-canvas").classList.add("hidden");
+  document.getElementById("camera-controls-live").classList.remove("hidden");
+  document.getElementById("camera-controls-captured").classList.add("hidden");
+  capturedCanvasBlob = null;
+  try {
+    cameraStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" } });
+    document.getElementById("camera-video").srcObject = cameraStream;
+  } catch (err) {
+    document.getElementById("camera-error").textContent = "Could not access camera: " + err.message;
+    document.getElementById("camera-error").classList.remove("hidden");
+  }
 });
 document.getElementById("btn-close-camera").addEventListener("click", closeCameraModal);
 
@@ -766,32 +849,24 @@ document.getElementById("btn-use-photo").addEventListener("click", () => {
   closeCameraModal();
 });
 
-// ---------- upload to imgbb (only called once, right at submit time) ----------
-function blobToBase64(blob) {
-  return new Promise((ok, bad) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(",")[1] || ""); r.onerror = () => bad(new Error("Could not read the photo")); r.readAsDataURL(blob); });
-}
-// Sent as plain text (base64) instead of a multipart file. Inside the Android app it goes through the phone's own
-// network layer (AppCore.extPost) which has real timeouts - the WebView's fetch can hang forever on uploads.
-async function uploadPhotoToImgbb(blob, onTick) {
-  const image = await blobToBase64(blob);
-  const ext = (window.parent && window.parent !== window && window.parent.AppCore && window.parent.AppCore.extPost) || null;
-  let lastErr = null;
-  for (let tries = 0; tries < 2; tries++) {
-    try {
-      let status, text;
-      if (ext) { const r = await ext("https://api.imgbb.com/1/upload", { key: IMGBB_API_KEY, image }, 60000); status = r.status; text = r.data; }
-      else {
-        const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 60000);
-        try { const res = await fetch("https://api.imgbb.com/1/upload", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ key: IMGBB_API_KEY, image }).toString(), signal: ctl.signal }); status = res.status; text = await res.text(); }
-        finally { clearTimeout(timer); }
-      }
-      let json = null; try { json = JSON.parse(text); } catch (e) {}
-      if (json && json.success && json.data && json.data.url) return json.data.url;
-      lastErr = new Error((json && json.error && json.error.message) || `Photo host answered ${status || "with an error"}`);
-    } catch (e) { lastErr = e.name === "AbortError" ? new Error("Photo upload timed out") : e; }
-    if (tries === 0 && onTick) onTick("Retrying photo…");
-  }
-  throw lastErr || new Error("Photo upload failed");
+// ---------- upload the photo to the server (private storage) — only called once, right at submit time ----------
+// The server checks it is a real image, removes hidden location data, and keeps it private to THIS study center.
+let uploadedPhoto = { blob: null, url: "" };   // remembered so a retry after a failed admission does not upload twice
+async function uploadStudentPhoto(blob) {
+  if (uploadedPhoto.blob === blob && uploadedPhoto.url) return uploadedPhoto.url;
+  const fd = new FormData();
+  fd.append("photo", blob, "photo.jpg");
+  const res = await fetch("/api/admin/media/student-photo", {
+    method: "POST",
+    credentials: "include",
+    headers: { "X-CSRF-Token": getCookie("csrf_token") || "" },
+    body: fd,
+  });
+  let json;
+  try { json = await res.json(); } catch (e) { throw new Error("Unexpected server response. Please try again."); }
+  if (!res.ok || json.success === false) throw new Error(json.message || "Photo upload failed");
+  uploadedPhoto = { blob, url: json.data.url };
+  return json.data.url;
 }
 
 // ---------- success screen: welcome card + manual WhatsApp message ----------
@@ -879,37 +954,67 @@ function showAdmissionSuccess(data, payload, shiftIds) {
 }
 
 // ---------- form submit ----------
+// ---------- state / district dropdowns + Aadhaar section ----------
+const geo = IndiaGeo.bind({ state: document.getElementById("state"), district: document.getElementById("district"), other: document.getElementById("district-other") });
+const pinBind = IndiaPins.bindPincode(
+  { input: document.getElementById("pincode"), hint: document.getElementById("pincode-hint"), unlock: document.getElementById("pincode-unlock") },
+  () => ({ state: document.getElementById("state").value, district: geo.district() })
+);
+document.getElementById("state").addEventListener("change", () => pinBind.refresh());
+document.getElementById("district").addEventListener("change", () => pinBind.refresh());
+document.getElementById("district-other").addEventListener("input", () => pinBind.refresh());
+
+// Fill the form from the Aadhaar reading — never overwrites something the admin typed himself.
+const autoSet = {};
+function autoFill(v, force) {
+  const put = (id, val) => {
+    const el = document.getElementById(id); if (!el || !val) return;
+    if (force || !el.value.trim() || el.value === autoSet[id]) { el.value = val; autoSet[id] = val; el.dispatchEvent(new Event("input", { bubbles: true })); }
+  };
+  put("firstName", v.firstName); put("lastName", v.lastName); put("parentName", v.parentName); put("address", v.address); put("city", v.city);
+  const stEl = document.getElementById("state");
+  if (v.state && (force || !stEl.value || autoSet.state === stEl.value)) { geo.set(v.state, v.district); autoSet.state = v.state; }
+  else if (v.district && stEl.value === v.state && !geo.district()) geo.set(v.state, v.district);
+  pinBind.refresh();
+  const pin = document.getElementById("pincode");
+  if (/^\d{6}$/.test(v.pincode || "") && (force || pin.value.length < 6 || pin.value === autoSet.pincode)) {
+    pin.value = v.pincode; pinBind.refresh();
+    if (pin.value !== v.pincode) { document.getElementById("pincode-unlock").click(); pin.value = v.pincode; pinBind.refresh(); }
+    autoSet.pincode = v.pincode;
+    if (!stEl.value) { const r = IndiaPins.reverse(v.pincode); if (r) { geo.set(r.state, r.district); pinBind.refresh(); } }
+  }
+}
+const aadhaarField = Aadhaar.mountAdmission({ tiles: document.getElementById("aadhaar-tiles"), details: document.getElementById("aadhaar-details"), addr: document.getElementById("aadhaar-addr"), onFill: autoFill, onCopyAddress: (v) => autoFill(v, true) });
+
 document.getElementById("admit-form").addEventListener("submit", async (e) => {
   e.preventDefault();
+  if (Wiz.cur < 3) { Wiz.next(); return; }          // Enter key on step 1 or 2 just moves on
+  for (let n = 1; n <= 3; n++) { const bad = Wiz.check(n); if (bad) { Wiz.show(n); Wiz.flag(bad.el, bad.msg); return; } }
   const shiftIds = Array.from(document.querySelectorAll(".shift-check:checked")).map((c) => c.value);
-  if (!shiftIds.length) { toast("Please select at least one shift", "error"); return; }
-  if (emailIsAvailable === false) { toast("That email is already in use — please use a different one", "error"); return; }
-  if (seatIsAvailable === false) { toast("That seat is already occupied for the selected shift(s)/date — please choose another", "error"); return; }
 
   const btn = document.getElementById("submit-btn");
   btn.disabled = true;
 
-  let profilePhotoUrl = "", photoFailed = "";
-  document.getElementById("photo-fail")?.remove();
+  let profilePhotoUrl = "";
   if (selectedPhotoBlob) {
-    const t0 = Date.now(), tick = setInterval(() => { btn.textContent = `Uploading photo… ${Math.round((Date.now() - t0) / 1000)}s`; }, 500);
-    btn.textContent = "Uploading photo…";
+    btn.textContent = "Uploading photo...";
     try {
-      profilePhotoUrl = await uploadPhotoToImgbb(selectedPhotoBlob, (t) => { btn.textContent = t; });
+      profilePhotoUrl = await uploadStudentPhoto(selectedPhotoBlob);
     } catch (err) {
-      clearInterval(tick);
-      photoFailed = err.message || "Photo upload failed";
-      // Stop here and let the admin choose: try again, or admit without a photo. Nothing is created yet.
-      btn.disabled = false; btn.textContent = "Try photo upload again";
-      const box = document.createElement("div"); box.id = "photo-fail";
-      box.style.cssText = "margin-top:12px;padding:12px 14px;border-radius:14px;background:#fef2f2;border:1px solid #fecaca;color:#991b1b;font-size:13px;line-height:1.45";
-      box.innerHTML = `<b>The photo could not be uploaded.</b><br>${photoFailed.replace(/[<>&]/g, "")}<br>Check the internet, then tap <b>Try photo upload again</b> — or admit the student now and skip the photo.<br><button type="button" id="skip-photo" style="margin-top:10px;padding:9px 14px;border-radius:12px;border:0;background:#991b1b;color:#fff;font-weight:700;font-size:13px">Admit without photo</button>`;
-      btn.parentNode.appendChild(box);
-      document.getElementById("skip-photo").onclick = () => { selectedPhotoBlob = null; box.remove(); btn.textContent = "Admit Student"; document.getElementById("admit-form").requestSubmit(); };
-      return;
+      const proceed = confirm(`Photo upload failed (${err.message}). Continue admitting the student without a photo?`);
+      if (!proceed) { btn.disabled = false; btn.textContent = "✓ Admit student"; return; }
     }
-    clearInterval(tick);
   }
+
+  let aadhaarCardUrl = "", aadhaarBackUrl = "";
+  try {
+    btn.textContent = "Saving Aadhaar card...";
+    const ar = await aadhaarField.upload(); aadhaarCardUrl = ar.front; aadhaarBackUrl = ar.back;
+  } catch (err) {
+    const proceed = confirm(`Aadhaar card photo upload failed (${err.message}). Continue admitting the student without the card photo?`);
+    if (!proceed) { btn.disabled = false; btn.textContent = "✓ Admit student"; return; }
+  }
+  const aad = aadhaarField.data();
 
   const payload = {
     firstName: document.getElementById("firstName").value.trim(),
@@ -921,9 +1026,15 @@ document.getElementById("admit-form").addEventListener("submit", async (e) => {
     address: document.getElementById("address").value.trim(),
     city: document.getElementById("city").value.trim(),
     state: document.getElementById("state").value.trim(),
+    district: geo.district(),
     pincode: document.getElementById("pincode").value.trim(),
     education: document.getElementById("education").value.trim(),
     profilePhotoUrl,
+    aadhaarNumber: aad.aadhaarNumber,
+    aadhaarConsent: aad.aadhaarConsent,
+    aadhaarCardUrl,
+    aadhaarBackUrl,
+    aadhaarAddress: aad.aadhaarAddress,
     admissionDate: toISODate(selectedAdmissionDate),
     amountPaid: document.getElementById("amountPaid").value.trim(),
     seatNumber: Number(document.getElementById("seatNumber").value),
@@ -936,14 +1047,93 @@ document.getElementById("admit-form").addEventListener("submit", async (e) => {
 
   try {
     const { data } = await api("/admin/students/register", { method: "POST", body: payload });
-    document.getElementById("admit-form").classList.add("hidden");
+    document.getElementById("wiz").classList.add("hidden");
     showAdmissionSuccess(data, payload, shiftIds);
     toast("Student admitted successfully");
   } catch (err) {
     toast(err.message, "error");
-    btn.disabled = false; btn.textContent = "Admit Student";
+    btn.disabled = false; btn.textContent = "✓ Admit student";
   }
 });
+
+// ---------- 3-step wizard: Photos -> Details -> Seat & fees (then admit) ----------
+const Wiz = (() => {
+  const steps = Array.from(document.querySelectorAll(".wz-step"));
+  const dots = Array.from(document.querySelectorAll(".wz-n"));
+  const $ = (id) => document.getElementById(id);
+  let cur = 1, reached = 1;
+  const api_ = { cur: 1 };
+  function flag(el, msg) {
+    if (msg) toast(msg, "error");
+    if (!el) return;
+    try { el.scrollIntoView({ behavior: "smooth", block: "center" }); } catch (e) {}
+    el.classList.remove("wz-bad"); void el.offsetWidth; el.classList.add("wz-bad");
+    try { if (el.focus && /^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName)) el.focus({ preventScroll: true }); } catch (e) {}
+    setTimeout(() => el.classList.remove("wz-bad"), 2200);
+  }
+  // returns null when the step is fine, or { el, msg }
+  function check(n) {
+    if (n === 1) return null;                        // photo + Aadhaar are optional
+    if (n === 2) {
+      if (!$("firstName").value.trim()) return { el: $("firstName"), msg: "Enter the student's first name" };
+      if (!/^[6-9]\d{9}$/.test($("phone").value.trim())) return { el: $("phone"), msg: "Enter a valid 10-digit mobile number (starts with 6, 7, 8 or 9)" };
+      const em = $("email").value.trim();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) return { el: $("email"), msg: "Enter a valid email — the student logs in with it" };
+      if (emailIsAvailable === false) return { el: $("email"), msg: "That email is already in use — use a different one" };
+      const pp = $("parentPhone").value.trim();
+      if (pp && !/^[6-9]\d{9}$/.test(pp)) return { el: $("parentPhone"), msg: "Parent phone must be a valid 10-digit mobile number" };
+      const pin = $("pincode").value.trim();
+      if (pin && !/^\d{6}$/.test(pin)) return { el: $("pincode"), msg: "Pincode must be 6 digits" };
+      let aadErr = ""; try { aadErr = aadhaarField.validate(); } catch (e) { aadErr = ""; }
+      if (aadErr) return { el: $("aadhaar-details"), msg: aadErr };
+      return null;
+    }
+    if (n === 3) {
+      if (!document.querySelector(".shift-check:checked")) return { el: $("shifts-checkboxes"), msg: "Select at least one shift" };
+      const seat = Number($("seatNumber").value);
+      if (!seat || seat < 1) return { el: $("seatNumber"), msg: "Choose a seat (tap a green seat on the map)" };
+      if (seatIsAvailable === false) return { el: $("seatNumber"), msg: "That seat is taken for the selected shift(s) or date — choose another" };
+      const mo = Number($("months").value);
+      if (!mo || mo < 1 || mo > 12) return { el: $("months"), msg: "Months paid must be between 1 and 12" };
+      return null;
+    }
+    return null;
+  }
+  function review() {
+    const box = $("wz-review"); if (!box) return;
+    const shifts = allShifts.filter((x) => checkedShiftIds().includes(String(x._id))).map((x) => x.name).join(", ") || "–";
+    const nm = (($("firstName").value + " " + $("lastName").value).trim()) || "Student";
+    const photo = selectedPhotoBlob ? `<img alt="" src="${document.getElementById("photo-preview-img").src}">` : `<div class="ph">${escHtml(nm.charAt(0).toUpperCase())}</div>`;
+    box.innerHTML = `<h3>Review before admitting</h3>
+      <div class="rv">${photo}<div style="min-width:0"><b>${escHtml(nm)}</b><small>+91 ${escHtml($("phone").value)} · ${escHtml($("email").value)}</small></div></div>
+      <dl><div><dt>Seat</dt><dd>#${escHtml($("seatNumber").value || "–")}</dd></div><div><dt>Shift(s)</dt><dd>${escHtml(shifts)}</dd></div>
+      <div><dt>Joining</dt><dd>${escHtml($("admission-date-label").textContent)}</dd></div><div><dt>Fee received</dt><dd>₹${escHtml(Number($("amountPaid").value || 0).toLocaleString("en-IN"))}</dd></div></dl>`;
+  }
+  function paint() {
+    steps.forEach((el) => el.classList.toggle("hidden", Number(el.dataset.step) !== cur));
+    dots.forEach((d, i) => { const n = i + 1; d.classList.toggle("on", n === cur); d.classList.toggle("done", n < cur || (n < reached && n !== cur && !check(n))); });
+    $("wz-fill").style.width = ((cur - 1) / 2 * 100) + "%";
+    api_.cur = cur;
+    if (cur === 3) { try { loadSeatMap(true); } catch (e) {} review(); }
+    try { window.scrollTo({ top: 0, behavior: "smooth" }); } catch (e) {}
+  }
+  api_.review = review;
+  ["input", "change", "click"].forEach((ev) => $("wiz").addEventListener(ev, () => { if (cur === 3) setTimeout(review, 120); }));
+  api_.show = (n) => { cur = Math.max(1, Math.min(3, n)); reached = Math.max(reached, cur); paint(); };
+  api_.check = check; api_.flag = flag;
+  api_.next = () => { const bad = check(cur); if (bad) { flag(bad.el, bad.msg); return false; } api_.show(cur + 1); return true; };
+  api_.back = () => api_.show(cur - 1);
+  document.querySelectorAll("[data-next]").forEach((b) => b.addEventListener("click", api_.next));
+  document.querySelectorAll("[data-back]").forEach((b) => b.addEventListener("click", api_.back));
+  dots.forEach((d) => d.addEventListener("click", () => {
+    const n = Number(d.dataset.go);
+    if (n <= cur) return api_.show(n);
+    for (let k = cur; k < n; k++) { const bad = check(k); if (bad) { api_.show(k); flag(bad.el, bad.msg); return; } }
+    api_.show(n);
+  }));
+  paint();
+  return api_;
+})();
 
 (async () => {
   const user = await guardRole(["admin", "staff"]);

@@ -354,12 +354,31 @@
   (async () => {
     me = await guardRole(["admin", "staff"]); if (!me) return;
     renderAdminNav("/admin/settings.html", me);
-    try { hub = (await api("/admin/settings/hub")).data; } catch (e) { toast(e.message, "error"); return; }
+    // If the hub request fails we STILL draw the page (tabs, staff, billing, help) and show the real reason,
+    // instead of leaving a blank screen.
+    let loadErr = "";
+    try { hub = (await api("/admin/settings/hub")).data; }
+    catch (e) {
+      loadErr = (e && e.message) || "Could not load your settings.";
+      hub = { organizationId: me.organizationId || "", isOwner: me.role === "admin", extrasReady: false,
+        profile: { libraryName: "", ownerFirstName: me.firstName || "", ownerLastName: me.lastName || "", ownerRole: me.role, loginEmail: me.email || "", ownerPhone: me.phone || "",
+          contactPhone: "", contactEmail: "", contactAddress: "", altPhone: "", whatsapp: "", website: "", establishedYear: "", openingHours: "" },
+        home: { tagline: "", aboutText: "", features: [], social: {}, showLeaderboard: true }, wifi: [], seats: null, platforms: [] };
+    }
+    if (loadErr) {
+      const box = document.createElement("div");
+      box.className = "mb-5 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800";
+      box.innerHTML = `<b>⚠️ Some settings could not be loaded.</b><div class="mt-1 break-words">${esc(loadErr)}</div><button type="button" class="btn btn-p btn-sm mt-3" id="hub-retry">↻ Try again</button>`;
+      const main = document.querySelector("main"); if (main) main.insertBefore(box, main.children[1] || null);
+      $("hub-retry").onclick = () => location.reload();
+    }
     const vh = document.querySelector('a[href="/index.html"][target]'); if (vh) vh.href = "/center.html?org=" + hub.organizationId;
     $("no-access-notice").classList.toggle("hidden", can("settings") || can("seats") || can("homepage"));
-    buildNav(); fillProfile();
-    if (can("homepage")) fillHome();
-    if (can("settings")) { wifiData = hub.wifi; drawWifi(); }
+    buildNav();
+    const safe = (fn) => { try { fn(); } catch (e) { console.error("Settings:", e); } };
+    safe(fillProfile);
+    if (can("homepage")) safe(fillHome);
+    if (can("settings")) safe(() => { wifiData = hub.wifi; drawWifi(); });
     go((location.hash || "#profile").slice(1), true);
     window.addEventListener("hashchange", () => go(location.hash.slice(1), true));
   })();

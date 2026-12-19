@@ -300,14 +300,14 @@
   Core.icons = ICON;
 
   var sheetEl = null;
-  function closeSheet() { if (sheetEl) { sheetEl.remove(); sheetEl = null; } }
+  function closeSheet() { if (sheetEl) { sheetEl.remove(); sheetEl = null; } try { document.documentElement.classList.remove("sheet"); } catch (e) {} }
   // sheet({title, text, rows:[{icon,color,title,desc}], buttons:[{label, kind:'p'|'s', run}]})
   function sheet(o) {
     closeSheet();
     sheetEl = document.createElement("div"); sheetEl.id = "ss-sheet";
     var rows = (o.rows || []).map(function (r) { return '<div class="row"><div class="ic" style="background:' + r.color + '">' + r.icon + '</div><div><b>' + r.title + '</b><span class="d">' + r.desc + '</span></div></div>'; }).join("");
     sheetEl.innerHTML = '<div class="panel"><h3>' + o.title + '</h3><p>' + (o.text || "") + '</p>' + rows + (o.buttons || []).map(function (b, i) { return '<button class="btn ' + (b.kind || "s") + '" data-i="' + i + '">' + b.label + '</button>'; }).join("") + '</div>';
-    document.body.appendChild(sheetEl);
+    document.body.appendChild(sheetEl); try { document.documentElement.classList.add("sheet"); } catch (e) {}
     return new Promise(function (resolve) {
       sheetEl.addEventListener("click", async function (e) {
         var b = e.target.closest && e.target.closest("button[data-i]");
@@ -374,7 +374,7 @@
     if (o.actionLabel && (o.actionPath || o.actionUrl)) btns += '<button class="btn p" data-a="go">' + esc(o.actionLabel) + '</button>';
     btns += '<button class="btn s" data-a="x">Close</button>';
     sheetEl.innerHTML = '<div class="panel det"><div class="hd"><div class="big ' + (dev ? "" : "lib") + '">' + esc(o.icon || (dev ? "🧑‍💻" : "🔔")) + '</div><div style="min-width:0"><span class="pill ' + (dev ? "dev" : "") + '">' + who + '</span>' + (o.important ? '<span class="pill imp">Important</span>' : "") + '<h3>' + esc(o.title || "Notification") + '</h3>' + (when ? '<div class="when">' + esc(when) + '</div>' : "") + '</div></div><div class="bd">' + Core.md(o.body || "") + '</div><div class="ft">' + btns + '</div></div>';
-    document.body.appendChild(sheetEl);
+    document.body.appendChild(sheetEl); try { document.documentElement.classList.add("sheet"); } catch (e) {}
     var el = sheetEl;
     el.addEventListener("click", function (e) {
       var a = e.target.closest && e.target.closest("a[data-ext]");
@@ -446,12 +446,12 @@
   Core.photo = {
     available: function () { return isNative && !!(N.Camera && N.Camera.getPhoto); },
     // source: "camera" | "photos"  ->  resolves a File (JPEG) or null when the user cancels
-    pick: async function (source, front) {
+    pick: async function (source, front, big) {
       if (!Core.photo.available()) return null;
       try {
         if (source === "camera" && !(await perm.need("camera"))) return null;
         var r = await N.Camera.getPhoto({
-          quality: 82, width: 1280, height: 1280, allowEditing: false, correctOrientation: true,
+          quality: big ? 90 : 82, width: big ? 2000 : 1280, height: big ? 2000 : 1280, allowEditing: false, correctOrientation: true,
           resultType: "base64", source: source === "camera" ? "CAMERA" : "PHOTOS",
           direction: front ? "FRONT" : "REAR", saveToGallery: false, presentationStyle: "fullscreen"
         });
@@ -478,7 +478,7 @@
     try { await N.LocalNotifications.createChannel({ id: "general", name: "Study Space alerts", description: "New requests and messages", importance: 4, visibility: 1, vibration: true }); } catch (e) {}
   }
   var baseBadge = 0;
-  function badge(n) { if (n !== undefined) baseBadge = n || 0; Core.badge = baseBadge + (Core.devUnread || 0); try { window.dispatchEvent(new CustomEvent("ss:badge", { detail: { count: Core.badge } })); } catch (e) {} }
+  function badge(n) { if (n !== undefined) baseBadge = n || 0; Core.badge = baseBadge + (Core.devUnread || 0) + (Core.appUnread || 0); try { window.dispatchEvent(new CustomEvent("ss:badge", { detail: { count: Core.badge } })); } catch (e) {} }
   async function show(items) {
     if (!isNative || LS.get("ss_notif_on", "1") !== "1") return;
     try {
@@ -613,21 +613,64 @@
 
   /* "What's new" from the developer: shown in Settings, and once as a notification after each update */
   var NEWS = [
-    { v: "2.10.0", date: "Dec 2026", title: "Study Space 2.10: compact, faster, safer", items: ["Home: compact stats, seat ring and one-tap Quick actions (Admit, Seats, Students, Shifts)", "Student cards are now slim: one glance shows fee, paid, due and days; more details open with a tap", "One \"Sort & filter\" sheet replaces the colour legend and filter chips on Home and Students", "Seat layout: compact capacity card, two-column shift tiles and smaller seat boxes; side-by-side on tablets", "Shifts: new card layout with a 24-hour timeline, on/off switch and an easy add / edit form", "\"Send alert\" button to notify everyone who is due", "Faster lists, safer links and a hardened Android build"] },
-    { v: "2.9.0", date: "Dec 2026", title: "Study Space 2.9: the app now matches the website", items: ["New compact student cards: fee, paid, due, extra days and \"if he leaves today\" at a glance, coloured by how overdue", "Money overview on every student: fee, total paid, due now, advance held, month-wise status and payment history", "Renew / receive payment works inside the app, with the pop-up above the bottom bar", "📤 Bill: send the full statement with history and calculation on WhatsApp to the student or parent", "Smart seat layout, new dashboard colours and student admit updates from the website", "Smart search with instant suggestions, Deleted accounts and Admit New Account side by side"] },
-    { v: "2.7.1", date: "Dec 2026", title: "Study Space 2.7.1: photo upload fixed", items: ["Admitting a student with a photo no longer freezes on \"Uploading photo...\"; it uses the phone's own network with a real timeout and one automatic retry", "If the photo host is down you can try again or admit without a photo, nothing is half-created", "WhatsApp buttons open the WhatsApp app directly"] },
-    { v: "2.7.0", date: "Dec 2026", title: "Study Space 2.7 is here", items: ["Colour-coded renewal list: white is safe, then yellow, amber, orange and red. More than 7 days overdue is dark red, 30+ days is deepest maroon", "Fixed the \"20,000 days left\" bug that made every student look green", "Compact student cards with fee paid, seat, shift, phone and parent phone", "Students screen: Deleted accounts on the left, Admit New Account on the right, smart search with instant suggestions, status and sort side by side", "Deleted accounts no longer appear in the Students list", "Admitting a student with a photo no longer fails; the account is always created", "Study Buddy, the AI helper from the website, now works inside the app","Smooth animations on every screen", "Smarter updates: a pop-up with what's new, and a required-update screen for very old versions"] },
-    { v: "2.6.0", date: "Dec 2026", title: "Study Space 2.6 is here", items: ["Dashboard now lists every expiring and overdue student, with no day limit and full details", "New \"Student left\" option that moves the profile to the recycle bin", "Student photo camera opens the back camera first, with a switch-camera button beside the shutter and a flashlight at the top right", "Crop and resize photos from every corner and side", "Built-in update check in Settings"] },
-    { v: "2.3.0", date: "Oct 2026", title: "Study Space 2.3 is here", items: ["Messages from the developer arrive as notifications, with a full details popup and an Inbox", "A brand-new Clock: alarms with schedules and wake-up tasks, many timers, stopwatch laps, and a keypad to type any time", "Alarm, timer and stopwatch show on the lock screen", "Clock works fully offline", "Admission photo camera: pick any camera, flip front/back, round face guide", "Search inside Settings"] },
-    { v: "2.2.0", date: "Oct 2026", title: "Study Space 2.2 is here", items: ["Calmer, cleaner alarms & a new Focus timer with a draggable dial", "Compact student list with colour-coded renewal status", "Better dark mode, offline mode with saved data", "Push alerts even when the app is closed", "Passcode can now be turned on or off in Settings"] }
+    { v: "2.11.0", date: "Dec 2026", title: "Study Space 2.11: new admission flow, smarter bottom bar", items: [
+      "Admit Student is now 3 clear steps: 1 Photos (student + Aadhaar front/back) → 2 Details → 3 Seat & fees, then a review and Admit",
+      "Aadhaar card scan: corners found, card straightened and read on the phone; name, father, address, state, district, pincode and number fill in for you",
+      "State and district lists with automatic pincode help; photos and Aadhaar cards are stored privately on your server",
+      "Aadhaar box on every student profile (masked number, front/back pictures)",
+      "Bottom bar is colourful, hides while you scroll down and comes back when you scroll up; it is fully hidden in every sheet, pop-up and while typing",
+      "Study Buddy has a new full-height chat that never overlaps the keyboard or the bar",
+      "Tap anywhere on a student card to open the full profile; a Call button on every student list",
+      "Full bill after every payment / settlement with WhatsApp sharing; Settings page no longer goes blank",
+      "Read updates disappear from the Inbox and the notification clears"] },
+    { v: "2.10.0", at: "2026-12-15", date: "Dec 2026", title: "Study Space 2.10: compact, faster, safer", items: ["Home: compact stats, seat ring and one-tap Quick actions (Admit, Seats, Students, Shifts)", "Student cards are now slim: one glance shows fee, paid, due and days; more details open with a tap", "One \"Sort & filter\" sheet replaces the colour legend and filter chips on Home and Students", "Seat layout: compact capacity card, two-column shift tiles and smaller seat boxes; side-by-side on tablets", "Shifts: new card layout with a 24-hour timeline, on/off switch and an easy add / edit form", "\"Send alert\" button to notify everyone who is due", "Faster lists, safer links and a hardened Android build"] },
+    { v: "2.9.0", at: "2026-12-12", date: "Dec 2026", title: "Study Space 2.9: the app now matches the website", items: ["New compact student cards: fee, paid, due, extra days and \"if he leaves today\" at a glance, coloured by how overdue", "Money overview on every student: fee, total paid, due now, advance held, month-wise status and payment history", "Renew / receive payment works inside the app, with the pop-up above the bottom bar", "📤 Bill: send the full statement with history and calculation on WhatsApp to the student or parent", "Smart seat layout, new dashboard colours and student admit updates from the website", "Smart search with instant suggestions, Deleted accounts and Admit New Account side by side"] },
+    { v: "2.7.1", at: "2026-12-09", date: "Dec 2026", title: "Study Space 2.7.1: photo upload fixed", items: ["Admitting a student with a photo no longer freezes on \"Uploading photo...\"; it uses the phone's own network with a real timeout and one automatic retry", "If the photo host is down you can try again or admit without a photo, nothing is half-created", "WhatsApp buttons open the WhatsApp app directly"] },
+    { v: "2.7.0", at: "2026-12-07", date: "Dec 2026", title: "Study Space 2.7 is here", items: ["Colour-coded renewal list: white is safe, then yellow, amber, orange and red. More than 7 days overdue is dark red, 30+ days is deepest maroon", "Fixed the \"20,000 days left\" bug that made every student look green", "Compact student cards with fee paid, seat, shift, phone and parent phone", "Students screen: Deleted accounts on the left, Admit New Account on the right, smart search with instant suggestions, status and sort side by side", "Deleted accounts no longer appear in the Students list", "Admitting a student with a photo no longer fails; the account is always created", "Study Buddy, the AI helper from the website, now works inside the app","Smooth animations on every screen", "Smarter updates: a pop-up with what's new, and a required-update screen for very old versions"] },
+    { v: "2.6.0", at: "2026-12-03", date: "Dec 2026", title: "Study Space 2.6 is here", items: ["Dashboard now lists every expiring and overdue student, with no day limit and full details", "New \"Student left\" option that moves the profile to the recycle bin", "Student photo camera opens the back camera first, with a switch-camera button beside the shutter and a flashlight at the top right", "Crop and resize photos from every corner and side", "Built-in update check in Settings"] },
+    { v: "2.3.0", at: "2026-10-20", date: "Oct 2026", title: "Study Space 2.3 is here", items: ["Messages from the developer arrive as notifications, with a full details popup and an Inbox", "A brand-new Clock: alarms with schedules and wake-up tasks, many timers, stopwatch laps, and a keypad to type any time", "Alarm, timer and stopwatch show on the lock screen", "Clock works fully offline", "Admission photo camera: pick any camera, flip front/back, round face guide", "Search inside Settings"] },
+    { v: "2.2.0", at: "2026-10-08", date: "Oct 2026", title: "Study Space 2.2 is here", items: ["Calmer, cleaner alarms & a new Focus timer with a draggable dial", "Compact student list with colour-coded renewal status", "Better dark mode, offline mode with saved data", "Push alerts even when the app is closed", "Passcode can now be turned on or off in Settings"] }
   ];
   Core.news = NEWS;
+  /* app-update notes: shown in the Inbox until read; reading removes them and clears the notification */
+  var APP_READ_KEY = "ss_app_read";
+  function appReadSet() { var v = LS.get(APP_READ_KEY, ""); return v ? v.split(",").filter(Boolean) : []; }
+  function appSave(a) { LS.set(APP_READ_KEY, a.slice(-80).join(",")); }
+  (function migrate() {                                // older versions' notes are superseded: hide them once
+    if (LS.get("ss_app_mig", "") === CFG.VERSION) return; LS.set("ss_app_mig", CFG.VERSION);
+    var r = appReadSet(); NEWS.forEach(function (n) { if (n.v !== CFG.VERSION && r.indexOf("nw" + n.v) < 0) r.push("nw" + n.v); }); appSave(r);
+  })();
+  function installDate(v) {
+    var k = "ss_vat_" + v, d = LS.get(k, "");
+    if (!d) { d = new Date().toISOString(); LS.set(k, d); }
+    return d;
+  }
+  Core.appItems = function () {
+    var out = [], cur = CFG.VERSION, seen = appReadSet();
+    try {
+      var up = JSON.parse(LS.get("ss_update_info", "null"));
+      if (up && up.version && up.version !== cur && seen.indexOf("up" + up.version) < 0) out.push({ k: "app", t: up.date || installDate("pending-" + up.version), un: true, a: { id: "up" + up.version, icon: up.forced ? "⚠️" : "🚀", title: (up.forced ? "Update needed: Study Space " : "Update available: Study Space ") + up.version, body: (String(up.notes || "").replace(/\[(force|required|mandatory)\]/ig, "").trim() || "New features and fixes are ready.") + "\n\nTap Update to download.", update: up } });
+    } catch (e) {}
+    NEWS.forEach(function (n) {
+      if (seen.indexOf("nw" + n.v) > -1 || n.v !== cur) return;
+      out.push({ k: "app", t: installDate(n.v), un: true, a: { id: "nw" + n.v, icon: "🎉", title: n.title, body: n.items.map(function (i) { return "• " + i; }).join("\n") } });
+    });
+    return out;
+  };
+  Core.appCount = function () { Core.appUnread = Core.appItems().length; badge(); };
+  Core.appMarkRead = function (id) {
+    var r = appReadSet(); if (r.indexOf(id) < 0) { r.push(id); appSave(r); }
+    Core.appCount();
+    try { if (isNative && N.LocalNotifications) { N.LocalNotifications.cancel({ notifications: [{ id: 900001 }] }); N.LocalNotifications.removeDeliveredNotifications({ notifications: [{ id: 900001, title: "Study Space updated 🎉", body: "" }] }); } } catch (e) {}
+  };
+  Core.appMarkAll = function () { Core.appItems().forEach(function (x) { Core.appMarkRead(x.a.id); }); };
+  setTimeout(function () { try { Core.appCount(); } catch (e) {} }, 0);
   function updatesNotice() {
     var v = CFG.VERSION, seen = LS.get("ss_news_seen", "");
     if (seen === v) return;
     LS.set("ss_news_seen", v);
     if (!seen) return;                       // brand-new install: nothing to announce
-    show([{ id: 900001, title: "Study Space updated 🎉", body: "Version " + v + " — tap to see what's new.", path: "/app-settings.html?news=1" }]);
+    show([{ id: 900001, title: "Study Space updated 🎉", body: "Version " + v + " — tap to see what's new.", path: "/inbox.html" }]);
   }
   Core.updatesNotice = updatesNotice;
 

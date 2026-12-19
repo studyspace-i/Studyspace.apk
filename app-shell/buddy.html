@@ -1,0 +1,27 @@
+<!doctype html><html lang="en"><head><meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/><title>Study Buddy</title>
+<style>
+html,body{height:100%;margin:0;overflow:hidden;background:#f5f6fb}
+html.in-shell body{padding:0!important}
+html.in-shell main{padding:0!important}
+#root{height:100%}
+html.in-shell .psa-bub,html.in-shell .psa-card{-webkit-user-select:text;user-select:text}
+html[data-theme=dark],html[data-theme=dark] body{background:#0b1020}
+</style></head><body>
+<div id="root"></div>
+<script src="/assets/assistant.js?v=3"></script>
+<script>
+(function () {
+  var S = null, root = document.getElementById("root"), api = null;
+  try { S = window.parent.AppShell; } catch (e) {}
+  function role() { try { var u = S && S.user && S.user(); return (u && u.role) || "student"; } catch (e) { return "student"; } }
+  function close() { try { S.closeBuddy(); } catch (e) {} }
+  function developer() { close(); setTimeout(function () { try { S.go(role() === "student" ? "/student/contact.html" : "/admin/contact.html"); } catch (e) {} }, 260); }
+  function start() {
+    if (!window.PSW_AI) { root.innerHTML = '<div style="padding:40px 24px;text-align:center;font:600 14px system-ui;color:#64748b">Study Buddy could not start. Please close and open it again.</div>'; return; }
+    try { api = window.PSW_AI.mount(root, { onDeveloper: developer, onClose: close, compact: true }); } catch (e) { root.textContent = "Study Buddy could not start."; }
+  }
+  window.addEventListener("message", function (e) { if (e && e.data && e.data.ss === "buddy-open" && api && api.focusSoon) api.focusSoon(); });
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
+})();
+</script></body></html>

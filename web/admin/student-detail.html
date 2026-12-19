@@ -35,6 +35,10 @@
             <h2 class="text-lg font-bold" id="dc-name">–</h2>
           </div>
         </div>
+        <div class="mb-3">
+          <button type="button" id="btn-change-photo" class="rounded-md border border-white/40 bg-white/10 px-3 py-1 text-xs font-medium text-white hover:bg-white/20">📷 Change photo</button>
+          <input type="file" id="change-photo-input" accept="image/*" class="hidden" />
+        </div>
         <div class="mb-3 text-sm text-blue-100" id="dc-card">–</div>
         <div class="flex justify-between text-sm">
           <span>Seat: <strong id="dc-seat">–</strong></span>
@@ -52,6 +56,11 @@
         <p class="mb-1 text-gray-600">🎓 <span id="s-education">–</span></p>
         <p class="mb-1 text-gray-600">👪 <span id="s-parent">–</span> (<span id="s-parent-phone">–</span>)</p>
         <p class="mt-2 border-t border-gray-100 pt-2 text-xs text-gray-400">🕒 Admitted: <span id="s-admitted-at">–</span></p>
+      </div>
+
+      <div class="mt-4 rounded-xl bg-white p-5 shadow-sm text-sm">
+        <h3 class="mb-2 font-semibold text-gray-700">🪪 Aadhaar Card</h3>
+        <div id="aadhaar-box"></div>
       </div>
 
       <div class="mt-4 rounded-xl bg-white p-5 shadow-sm">
@@ -108,9 +117,10 @@
 </main>
 
 <script src="/assets/main.js?v=10"></script>
-<script src="/assets/dashboard.js?v=12"></script>
-<script src="/assets/student-actions.js?v=1"></script>
-<script src="/assets/billing.js?v=1"></script>
+<script src="/assets/aadhaar.js?v=1"></script>
+<script src="/assets/dashboard.js?v=14"></script>
+<script src="/assets/student-actions.js?v=3"></script>
+<script src="/assets/billing.js?v=2"></script>
 <script src="/assets/app-student.js?v=1"></script>
 <script>
 const studentId = new URLSearchParams(window.location.search).get("id");
@@ -140,6 +150,35 @@ function renderRenewalWhatsApp(s, d) {
     + `<a href="/admin/notifications.html?student=${s._id}" class="mt-2 flex w-full items-center justify-center gap-1.5 rounded-md border border-primary px-2.5 py-2 text-sm font-semibold text-primary hover:bg-blue-50">🔔 Send in-app alert to ${nEscSafe(s.userId.firstName)}</a>`;
 }
 
+// ---------- change the student's photo (stored privately; only this center can see it) ----------
+async function shrinkPhoto(file) {
+  if (file.size <= 900 * 1024) return file;
+  const bmp = await createImageBitmap(file);
+  const scale = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+  const c = document.createElement("canvas");
+  c.width = Math.round(bmp.width * scale); c.height = Math.round(bmp.height * scale);
+  c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+  return await new Promise((res) => c.toBlob(res, "image/jpeg", 0.85));
+}
+document.getElementById("btn-change-photo").addEventListener("click", () => document.getElementById("change-photo-input").click());
+document.getElementById("change-photo-input").addEventListener("change", async (e) => {
+  const file = e.target.files[0]; e.target.value = "";
+  if (!file) return;
+  if (!file.type.startsWith("image/")) { toast("Please choose an image file", "error"); return; }
+  try {
+    toast("Uploading photo...", "info");
+    const blob = await shrinkPhoto(file);
+    const fd = new FormData();
+    fd.append("photo", blob, "photo.jpg");
+    fd.append("studentId", studentId);
+    const res = await fetch("/api/admin/media/student-photo", { method: "POST", credentials: "include", headers: { "X-CSRF-Token": getCookie("csrf_token") || "" }, body: fd });
+    const json = await res.json();
+    if (!res.ok || json.success === false) throw new Error(json.message || "Photo upload failed");
+    toast("Photo updated");
+    loadDetail();
+  } catch (err) { toast(err.message, "error"); }
+});
+
 async function loadDetail() {
   try {
     const { data: d } = await api(`/admin/students/${studentId}`);
@@ -154,7 +193,8 @@ async function loadDetail() {
     document.getElementById("dc-card").textContent = s.libraryCardNumber;
     document.getElementById("s-phone").textContent = s.userId.phone;
     document.getElementById("s-email").textContent = s.userId.email || "–";
-    const addressParts = [s.address, s.city, s.state, s.pincode].filter(Boolean);
+    const addressParts = [s.address, s.city, s.district, s.state, s.pincode].filter(Boolean);
+    if (!window.__aadhaarMounted && window.Aadhaar) { window.__aadhaarMounted = true; Aadhaar.mountCard(document.getElementById("aadhaar-box"), { studentId }); }
     document.getElementById("s-address").textContent = addressParts.length ? addressParts.join(", ") : "–";
     document.getElementById("s-education").textContent = s.education || "–";
     document.getElementById("s-parent").textContent = s.parentName || "–";

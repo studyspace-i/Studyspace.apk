@@ -66,7 +66,10 @@ const Billing = (() => {
     const send = async (button, body, question) => {
       if (question && !confirm(question)) return;
       button.disabled = true;   // stops double payment on double click
-      try { await post(body); toast("Saved"); reload(); }
+      try {
+        const r = await post(body); toast("Saved"); reload();
+        if (r && r.data && r.data.bill && window.StudentActions) setTimeout(() => StudentActions.showBill(r.data.bill, {}), 250);
+      }
       catch (e) { toast(e.message, "error"); button.disabled = false; }
     };
     $("b-pay").onclick = (e) => send(e.target, { action: "pay", ...money() }, `Record ${rs(val("b-amt") || 0)} received?`);

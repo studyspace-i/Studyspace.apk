@@ -33,19 +33,8 @@
   function api(u, o) { return Core.fetch("/api" + u, o || {}).then(function (r) { return r.json(); }).catch(function () { return null; }); }
   function strip(t) { return String(t || "").replace(/[*_`#]/g, "").replace(/\s+/g, " ").trim(); }
   function when(t) { try { var d = new Date(String(t).replace(" ", "T")); var s = (Date.now() - d) / 1000; if (s < 60) return "now"; if (s < 3600) return Math.floor(s / 60) + "m"; if (s < 86400) return Math.floor(s / 3600) + "h"; if (s < 604800) return Math.floor(s / 86400) + "d"; return d.toLocaleDateString([], { day: "numeric", month: "short" }); } catch (e) { return ""; } }
-  // "App updates": a newer version waiting to be installed + what's new in versions already installed
-  function appItems() {
-    var out = [], cur = Core.cfg.VERSION, seen = Core.LS.get("ss_app_read", "");
-    try {
-      var up = JSON.parse(Core.LS.get("ss_update_info", "null"));
-      if (up && up.version && up.version !== cur) out.push({ k: "app", t: up.date || new Date().toISOString(), un: seen.indexOf("up" + up.version) < 0, a: { id: "up" + up.version, icon: up.forced ? "⚠️" : "🚀", title: (up.forced ? "Update needed: Study Space " : "Update available: Study Space ") + up.version, body: (String(up.notes || "").replace(/\[(force|required|mandatory)\]/ig, "").trim() || "New features and fixes are ready.") + "\n\nTap Update to download.", update: up } });
-    } catch (e) {}
-    (Core.news || []).slice(0, 4).forEach(function (n) {
-      var d = new Date(); try { d = new Date(n.date + " 1"); } catch (e) {}
-      out.push({ k: "app", t: isNaN(d) ? "" : d.toISOString(), un: n.v === cur && seen.indexOf("nw" + n.v) < 0, a: { id: "nw" + n.v, icon: "🎉", title: n.title, body: n.items.map(function (i) { return "• " + i; }).join("\n") } });
-    });
-    return out;
-  }
+  // "App updates": only unread ones are listed; opening one removes it and clears its notification
+  function appItems() { try { return Core.appItems(); } catch (e) { return []; } }
   function items() {
     var a = [];
     appItems().forEach(function (x) { a.push(x); });
@@ -53,7 +42,8 @@
     if (isStu) lib.forEach(function (n) { a.push({ k: "lib", t: n.createdAt, un: !n.read, n: n }); });
     else reqs.forEach(function (r) { a.push({ k: "req", t: r.createdAt || r.created_at, un: true, r: r }); });
     a = a.filter(function (x) { return filter === "all" || x.k === filter; });
-    a.sort(function (x, y) { return String(y.t).localeCompare(String(x.t)); });
+    function ts(v) { var d = new Date(String(v || "").replace(" ", "T")); return isNaN(d) ? 0 : d.getTime(); }
+    a.sort(function (x, y) { return ts(y.t) - ts(x.t); });
     return a;
   }
   function draw() {
@@ -72,7 +62,7 @@
   }
   function open(x) {
     if (x.k === "app") {
-      var rd = Core.LS.get("ss_app_read", ""); if (rd.indexOf(x.a.id) < 0) Core.LS.set("ss_app_read", rd + "," + x.a.id);
+      Core.appMarkRead(x.a.id);
       Core.sheet.detail({ title: x.a.title, body: x.a.body, icon: x.a.icon, from: "developer", time: x.t, important: !!(x.a.update && x.a.update.forced), actionLabel: x.a.update ? "Update now" : "", actionUrl: x.a.update ? x.a.update.url : "" });
     } else if (x.k === "dev") { dev.open(x.m); }
     else if (x.k === "lib") {
@@ -87,7 +77,7 @@
     var b = e.target.closest("[data-i]"); if (b) { var a = document.getElementById("list")._a; if (a && a[+b.dataset.i]) open(a[+b.dataset.i]); }
   });
   document.getElementById("mk").onclick = function () {
-    dev.markAll(); lib.forEach(function (n) { n.read = true; });
+    dev.markAll(); Core.appMarkAll(); lib.forEach(function (n) { n.read = true; });
     if (isStu) api("/student/notifications/read-all", { method: "POST" }).then(function () { Core.notify.now(); });
     draw();
   };

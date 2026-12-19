@@ -52,18 +52,47 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 .ld.off{opacity:0}
 .ld b{display:block;border-radius:22px;margin-bottom:14px;background:linear-gradient(90deg,rgba(255,255,255,.55) 25%,rgba(255,255,255,.95) 50%,rgba(255,255,255,.55) 75%);background-size:200% 100%;animation:shm 1.2s infinite linear}
 @keyframes shm{to{background-position:-200% 0}}
-/* dock (liquid glass) */
-#dock{will-change:transform;contain:layout;position:fixed;z-index:40;left:20px;right:20px;margin:0 auto;max-width:440px;bottom:calc(var(--sab) + 12px);height:62px;border-radius:31px;display:flex;padding:5px}
-#dock .bub{position:absolute;top:5px;bottom:5px;left:5px;border-radius:26px;background:linear-gradient(135deg,rgba(255,255,255,.95),rgba(224,231,255,.8));box-shadow:0 8px 20px -8px rgba(79,70,229,.55),inset 0 1px 0 #fff,inset 0 0 0 1px rgba(165,180,252,.55);transition:transform .42s cubic-bezier(.3,1.35,.5,1)}
-#dock .bub.wob{animation:wob .45s}
-@keyframes wob{40%{scale:1.18 .9}70%{scale:.97 1.04}}
-#dock button{position:relative;z-index:1;flex:1;display:grid;place-items:center;border-radius:26px;color:#475569;transition:color .2s,transform .2s}
-#dock button svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;transition:transform .3s cubic-bezier(.3,1.5,.5,1)}
-#dock button.on{color:var(--ind)}
-#dock button.on svg{transform:scale(1.08);stroke-width:2}
-#dock button:active svg{transform:scale(.9)}
-#dock .dot{display:none;position:absolute;bottom:6px;left:50%;width:4px;height:4px;margin-left:-2px;border-radius:2px;background:var(--ind);opacity:0;transition:.2s}
-#dock button.on .dot{opacity:1}
+/* dock: colourful liquid-glass bar. Hides smoothly while scrolling down, in sheets, with the keyboard and in Study Buddy */
+#dock{contain:layout;position:fixed;z-index:40;left:14px;right:14px;margin:0 auto;max-width:460px;bottom:calc(var(--sab) + 12px);height:66px;border-radius:33px;display:flex;align-items:center;gap:3px;padding:6px;
+  background:linear-gradient(135deg,rgba(255,255,255,.86),rgba(238,242,255,.62))!important;
+  box-shadow:0 22px 44px -14px rgba(49,46,129,.45),0 2px 0 rgba(255,255,255,.9) inset,0 0 0 1px rgba(129,140,248,.22);
+  transition:transform .42s cubic-bezier(.3,1.05,.4,1),opacity .28s ease;will-change:transform,opacity}
+#dock::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(100deg,rgba(99,102,241,.10),rgba(236,72,153,.08) 50%,rgba(20,184,166,.10))}
+#dock button{position:relative;z-index:1;flex:1 1 0;min-width:0;height:100%;display:flex;align-items:center;justify-content:center;gap:7px;border-radius:27px;color:color-mix(in srgb,var(--c1) 62%,#64748b);
+  transition:flex-grow .45s cubic-bezier(.3,1.25,.45,1),background .3s,color .25s,box-shadow .3s}
+#dock button svg{flex:none;width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;transition:transform .3s cubic-bezier(.3,1.5,.5,1)}
+#dock button em{font-style:normal;font-size:12.5px;font-weight:800;letter-spacing:.01em;max-width:0;opacity:0;overflow:hidden;white-space:nowrap;transition:max-width .42s cubic-bezier(.3,1.1,.4,1),opacity .25s}
+#dock button.on{flex-grow:2.35;color:#fff;background:linear-gradient(135deg,var(--c1),var(--c2));box-shadow:0 12px 22px -10px var(--c1),inset 0 1px 0 rgba(255,255,255,.45)}
+#dock button.on svg{stroke-width:2.1;transform:scale(1.04)}
+#dock button.on em{max-width:84px;opacity:1}
+#dock button:active svg{transform:scale(.86)}
+#dock .bdg{top:7px;right:calc(50% - 26px);border-color:#fff}
+#dock button.on .bdg{right:10px}
+/* study buddy launcher: sits right above the dock and moves with it */
+#buddy{position:fixed;z-index:41;right:16px;bottom:calc(var(--sab) + 92px);width:56px;height:56px;border-radius:50%;display:none;place-items:center;color:#fff;
+  background:linear-gradient(135deg,#06b6d4,#6366f1 55%,#a855f7);box-shadow:0 16px 30px -10px rgba(99,102,241,.85),inset 0 1px 0 rgba(255,255,255,.55);
+  transition:transform .42s cubic-bezier(.3,1.05,.4,1),opacity .28s ease,bottom .35s}
+#buddy.on{display:grid}
+#buddy svg{width:30px;height:30px}
+#buddy::before{content:"";position:absolute;inset:-6px;border-radius:50%;border:2px solid rgba(99,102,241,.45);animation:bdPulse 2.8s ease-out infinite;pointer-events:none}
+@keyframes bdPulse{0%{transform:scale(.88);opacity:.9}100%{transform:scale(1.35);opacity:0}}
+#buddy:active{transform:scale(.92)}
+#buddy .spk{position:absolute;top:-2px;right:-2px;width:18px;height:18px;border-radius:50%;background:#fbbf24;color:#78350f;display:grid;place-items:center;font-size:10px;font-weight:900;box-shadow:0 4px 8px rgba(0,0,0,.25);border:2px solid #fff}
+/* hide states */
+html.dk-off #dock,html.kb #dock,html.sheet #dock,html.bd #dock,html.ss-hold #dock{transform:translateY(calc(100% + var(--sab) + 32px));opacity:0;pointer-events:none}
+html.dk-off #buddy,html.kb #buddy,html.sheet #buddy,html.bd #buddy,html.ss-hold #buddy{transform:translateY(calc(100% + var(--sab) + 120px));opacity:0;pointer-events:none}
+html.dk-off #pop,html.kb #pop,html.sheet #pop,html.bd #pop{display:none}
+/* study buddy full-height sheet */
+#bsheet{position:fixed;inset:0;z-index:70;display:none;flex-direction:column;justify-content:flex-end;background:rgba(15,23,42,.42);opacity:0;transition:opacity .3s}
+#bsheet.on{display:flex}#bsheet.show{opacity:1}
+#bsheet .bp{position:relative;margin:0 auto;width:100%;max-width:600px;height:calc(100% - var(--sat) - 8px);border-radius:26px 26px 0 0;overflow:hidden;background:#f5f6fb;transform:translateY(100%);transition:transform .42s cubic-bezier(.2,.9,.25,1);box-shadow:0 -24px 60px rgba(15,23,42,.4)}
+#bsheet.show .bp{transform:none}
+#bsheet iframe{display:block;width:100%;height:100%;border:0;background:#f5f6fb}
+@media (min-width:700px){#bsheet{justify-content:center;align-items:center}#bsheet .bp{height:min(760px,calc(100% - 60px));border-radius:26px}}
+/* a page that is taking too long: friendly retry card instead of an endless skeleton */
+.ld .rt{pointer-events:auto;margin:40px auto 0;max-width:320px;padding:26px 22px;border-radius:26px;text-align:center;background:linear-gradient(135deg,rgba(255,255,255,.92),rgba(255,255,255,.7));border:1px solid rgba(255,255,255,.9);box-shadow:0 18px 40px -20px rgba(49,46,129,.5)}
+.ld .rt i{display:block;font-style:normal;font-size:38px;margin-bottom:6px}.ld .rt b{display:block;font-size:16px;margin-bottom:4px}.ld .rt p{margin:0 0 16px;font-size:13px;color:#64748b;line-height:1.5}
+.ld .rt button{padding:12px 26px;border-radius:22px;font-weight:800;font-size:14px;color:#fff;background:linear-gradient(135deg,var(--a1),var(--a2));box-shadow:0 12px 22px -12px var(--a1)}
 /* hub popover */
 #pop{position:fixed;z-index:39;left:14px;right:14px;margin:0 auto;max-width:520px;bottom:calc(var(--sab) + 86px);display:flex;justify-content:center;pointer-events:none}
 #pop .card{pointer-events:auto;display:flex;gap:10px;padding:12px;border-radius:30px;transform:translateY(24px) scale(.9);opacity:0;visibility:hidden;transition:.28s cubic-bezier(.3,1.3,.5,1);transform-origin:bottom center}
@@ -78,7 +107,7 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 @media (min-width:700px){:root{--max:820px}}
 @media (min-width:1000px){:root{--max:960px}}
 /* keyboard open -> hide the dock so it never covers what you type */
-html.kb #dock,html.kb #pop{display:none}
+
 /* older / low-memory phones: lighter effects, same look */
 html.lite .glass{backdrop-filter:none;-webkit-backdrop-filter:none;background:rgba(255,255,255,.94)}
 html.lite #bg i{display:none}
@@ -91,8 +120,7 @@ html[data-theme=dark] .glass{background:linear-gradient(135deg,rgba(30,34,64,.82
 html[data-theme=dark] #top small{color:#94a3b8}html[data-theme=dark] #top h1{color:#f8fafc}
 html[data-theme=dark] .rb{color:#c7d2fe}html[data-theme=dark] .bdg{border-color:#0b1020}
 html[data-theme=dark] #seg button{color:#cbd5e1}html[data-theme=dark] #seg button.on{color:#fff}
-html[data-theme=dark] #dock button{color:#94a3b8}html[data-theme=dark] #dock button.on{color:#fff}
-html[data-theme=dark] #dock .bub{background:linear-gradient(135deg,rgba(255,255,255,.2),rgba(255,255,255,.08));box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 8px 20px -8px rgba(0,0,0,.6)}
+html[data-theme=dark] #dock{background:linear-gradient(135deg,rgba(30,34,64,.9),rgba(20,24,48,.78))!important;box-shadow:0 22px 44px -14px rgba(0,0,0,.8),inset 0 1px 0 rgba(255,255,255,.12),0 0 0 1px rgba(255,255,255,.08)}html[data-theme=dark] #dock button{color:color-mix(in srgb,var(--c1) 55%,#cbd5e1)}html[data-theme=dark] #dock button.on{color:#fff}html[data-theme=dark] #dock .bdg{border-color:#171c38}html[data-theme=dark] #bsheet .bp,html[data-theme=dark] #bsheet iframe{background:#0b1020}html[data-theme=dark] .ld .rt{background:linear-gradient(135deg,rgba(38,43,80,.9),rgba(26,30,58,.8));border-color:rgba(255,255,255,.1)}html[data-theme=dark] .ld .rt p{color:#a3b0c4}
 html[data-theme=dark] #pop .it{color:#e2e8f0}
 html[data-theme=dark] .ld b{background:linear-gradient(90deg,rgba(255,255,255,.06) 25%,rgba(255,255,255,.14) 50%,rgba(255,255,255,.06) 75%);background-size:200% 100%}
 /* no-connection screen */
@@ -144,7 +172,9 @@ html[data-theme=dark] #off.sad{background:linear-gradient(175deg,#0b1020,#1e293b
   <main id="stage"></main>
   <div id="scrim"></div>
   <div id="pop"><div class="card glass"></div></div>
-  <nav id="dock" class="glass"><span class="bub"></span></nav>
+  <nav id="dock" class="glass" aria-label="Main navigation"></nav>
+  <button id="buddy" type="button" aria-label="Ask Study Buddy"><svg viewBox="0 0 64 64" aria-hidden="true"><line x1="32" y1="9" x2="32" y2="4" stroke="#fff" stroke-width="3" stroke-linecap="round"/><circle cx="32" cy="4" r="3" fill="#fde68a"/><rect x="8" y="12" width="48" height="40" rx="13" fill="#fff"/><rect x="14" y="18" width="36" height="26" rx="9" fill="#1e1b4b"/><circle cx="25" cy="30" r="4.5" fill="#67e8f9"/><circle cx="39" cy="30" r="4.5" fill="#67e8f9"/><path d="M25 38 Q32 43 39 38" fill="none" stroke="#67e8f9" stroke-width="2.6" stroke-linecap="round"/><rect x="2" y="26" width="5" height="12" rx="2.5" fill="#fff"/><rect x="57" y="26" width="5" height="12" rx="2.5" fill="#fff"/></svg><span class="spk">AI</span></button>
+  <div id="bsheet" role="dialog" aria-modal="true" aria-label="Study Buddy"><div class="bp"></div></div>
 </div>
 <div id="off" class="sad" role="alert"><svg class="scene" viewBox="0 0 360 260" aria-hidden="true">
 <g id="sun"><circle cx="306" cy="46" r="20" fill="#fbbf24"/><g class="rays" stroke="#fbbf24" stroke-width="4" stroke-linecap="round"><path d="M306 14v8M306 70v8M274 46h8M330 46h8M283 23l6 6M323 63l6 6M329 23l-6 6M289 63l-6 6"/></g></g>

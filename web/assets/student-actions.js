@@ -49,6 +49,35 @@
   const methodSelect = () => { const s = el("select", inputCls); s.innerHTML = '<option value="cash">Cash</option><option value="online">Online / UPI</option>'; return s; };
   const who = (name, sub) => { const d = el("div", "rounded-lg bg-gray-50 px-3 py-2"); d.appendChild(el("div", "font-semibold text-gray-800", name)); if (sub) d.appendChild(el("div", "text-xs text-gray-500", sub)); return d; };
 
+  /** After a payment / settlement: shows what was sent and offers WhatsApp (student or parent) + copy. */
+  function showBill(bill, opts) {
+    if (!bill) return;
+    opts = opts || {};
+    const waUrl = (phone) => {
+      const d = String(phone || "").replace(/\D/g, "");
+      const n = d.length === 10 ? "91" + d : d.length === 11 && d.startsWith("0") ? "91" + d.slice(1) : d;
+      return n.length >= 11 ? "https://wa.me/" + n + "?text=" + encodeURIComponent(bill.whatsappText) : "";
+    };
+    modal({
+      icon: "🧾", title: bill.title || "Bill", tone: "green",
+      build: (b) => {
+        const st = el("div", "rounded-lg px-3 py-2 text-xs font-semibold " + (bill.emailSent ? "bg-emerald-50 text-emerald-800" : "bg-amber-50 text-amber-800"));
+        st.textContent = bill.emailSent ? "📧 Full bill emailed to " + bill.email : (bill.email ? "⚠️ Email could not be sent to " + bill.email + " — send it on WhatsApp below." : "⚠️ This student has no email — send the bill on WhatsApp below.");
+        b.appendChild(st);
+        const pre = el("pre", "max-h-64 overflow-auto whitespace-pre-wrap rounded-lg border border-gray-200 bg-gray-50 p-3 text-xs leading-5 text-gray-800");
+        pre.textContent = bill.whatsappText; b.appendChild(pre);
+      },
+      actions: [
+        { label: "Close" },
+        { label: "Copy", onClick: async () => { try { await navigator.clipboard.writeText(bill.whatsappText); toast("Bill copied"); } catch (e) { toast("Could not copy", "error"); } return false; } },
+        ...(opts.parentPhone && waUrl(opts.parentPhone) ? [{ label: "📲 Parent", cls: "rounded-lg border border-emerald-600 px-4 py-2 text-sm font-semibold text-emerald-700 hover:bg-emerald-50", onClick: () => { window.open(waUrl(opts.parentPhone), "_blank"); return false; } }] : []),
+        { label: "📲 Send on WhatsApp", cls: "rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700", onClick: () => {
+          const u = waUrl(bill.phone || opts.phone); if (!u) throw new Error("No valid WhatsApp number for this student");
+          window.open(u, "_blank"); return false; } },
+      ],
+    });
+  }
+
   /** Record a payment / renew. opts: { name, studentId, membershipId, onDone } */
   async function renew(opts) {
     if (!opts.membershipId) { toast("This student has no membership to renew.", "error"); return; }
@@ -75,9 +104,10 @@
         label: "Record payment", cls: "rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700",
         onClick: async () => {
           if (!(Number(amt.value) > 0 || Number(disc.value) > 0)) throw new Error("Enter the amount received");
-          await api("/admin/billing/" + opts.membershipId, { method: "POST", body: { action: "pay", amountPaid: amt.value || 0, discount: disc.value || 0, paymentMethod: method.value } });
+          const r = await api("/admin/billing/" + opts.membershipId, { method: "POST", body: { action: "pay", amountPaid: amt.value || 0, discount: disc.value || 0, paymentMethod: method.value } });
           toast("Payment saved — membership renewed.");
           if (opts.onDone) opts.onDone();
+          if (r.data && r.data.bill) setTimeout(() => showBill(r.data.bill, opts), 250);
         },
       }],
     });
@@ -86,7 +116,7 @@
   /** Student left the center. opts: { name, studentId, membershipId, closed, removeAccount (default ticked?), onDone } */
   async function left(opts) {
     const canSettle = !!opts.membershipId && !opts.closed;
-    let last, amt, disc, method, note, quote, remove;
+    let last, amt, disc, method, note, quote, remove, leaveBill = null;
     const preview = async () => {
       if (!canSettle || !last.value) return;
       try {
@@ -125,7 +155,8 @@
           if (!canSettle && !remove.checked) throw new Error("Nothing to do — tick “remove from center” or cancel.");
           if (canSettle) {
             if (!last.value) throw new Error("Choose the last day");
-            await api("/admin/billing/" + opts.membershipId, { method: "POST", body: { action: "leave", date: last.value, amountPaid: amt.value || 0, discount: disc.value || 0, paymentMethod: method.value, note: note.value } });
+            const r = await api("/admin/billing/" + opts.membershipId, { method: "POST", body: { action: "leave", date: last.value, amountPaid: amt.value || 0, discount: disc.value || 0, paymentMethod: method.value, note: note.value } });
+            leaveBill = r.data && r.data.bill;
           }
           if (remove.checked) {
             await api("/admin/students/" + opts.studentId, { method: "DELETE", body: { reason: "Left the center", allowSelfRestore: true } });
@@ -134,11 +165,12 @@
             toast(opts.name + " marked as left — seat freed.");
           }
           if (opts.onDone) opts.onDone(!!remove.checked);
+          if (leaveBill) setTimeout(() => showBill(leaveBill, opts), 250);
         },
       }],
     });
     preview();
   }
 
-  window.StudentActions = { renew, left };
+  window.StudentActions = { renew, left, showBill };
 })();

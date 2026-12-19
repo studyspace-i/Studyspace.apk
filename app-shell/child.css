@@ -83,7 +83,7 @@ html.in-shell [class*="rounded-full"][class*="bg-red"],html.in-shell [class*="ro
 @media (min-width:1000px){html.in-shell table.ss-cards tr{grid-template-columns:repeat(3,1fr)}}
 
 /* bottom sheets of every page sit ABOVE the floating dock */
-html.in-shell .mask{padding-bottom:calc(92px + env(safe-area-inset-bottom,0px))!important}
+html.in-shell .mask{padding-bottom:calc(14px + env(safe-area-inset-bottom,0px))!important}
 html.in-shell .toast{bottom:112px!important}
 
 /* =====================  DARK THEME (real colours, no inversion)  ===================== */
@@ -200,3 +200,26 @@ html.in-shell #expiring-body,html.in-shell #students-body,html.in-shell #shift-l
 html.in-shell img{content-visibility:auto}
 @media (max-width:420px){html.in-shell main{padding-left:12px!important;padding-right:12px!important}}
 @media (prefers-reduced-motion:reduce){html.in-shell .xc,html.in-shell .sh-c{animation:none!important}}
+
+
+/* ================= v2.11: sticky bars, sheets, bottom space ================= */
+/* the shell already draws the top bar, so pages must not leave a gap for their own */
+html.in-shell{--topbar-h:0px!important;scroll-padding-top:70px!important}
+/* Settings / Account holder: the section bar sticks to the very top of the page as one tidy glass pill */
+html.in-shell #tabs-wrap{top:0!important;position:sticky;z-index:30;margin:0 -2px 12px!important;padding:6px 2px 4px!important;background:none!important}
+html.in-shell #tabs{gap:4px;padding:6px!important;border-radius:22px!important;background:linear-gradient(135deg,rgba(255,255,255,.93),rgba(238,242,255,.82))!important;-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);box-shadow:0 14px 30px -18px rgba(49,46,129,.55),0 0 0 1px rgba(129,140,248,.2)!important;overflow-x:auto;scrollbar-width:none}
+html.in-shell #tabs::-webkit-scrollbar{display:none}
+html.in-shell #tabs .nav-i{border-radius:16px;transition:background .25s,transform .15s,box-shadow .25s}
+html.in-shell #tabs .nav-i:active{transform:scale(.92)}
+html.in-shell #tabs .nav-i .ic{background:#eef2ff}
+html.in-shell #tabs .nav-i.on{background:linear-gradient(135deg,#6366f1,#8b5cf6)!important;box-shadow:0 10px 18px -10px #6366f1!important}
+html.in-shell #tabs .nav-i.on .ic{background:rgba(255,255,255,.25)}
+html.in-shell [id^="sec-"],html.in-shell section[id]{scroll-margin-top:84px}
+html[data-theme=dark].in-shell #tabs,html[data-theme=dark] .in-shell #tabs{background:linear-gradient(135deg,rgba(38,43,80,.92),rgba(26,30,58,.85))!important}
+/* the bottom bar slides away in sheets, so sheets use the full height */
+html.in-shell .sf-back{padding-bottom:env(safe-area-inset-bottom,0px)}
+/* student cards: whole card is tappable */
+html.in-shell .xc{cursor:pointer}
+html.in-shell .tap-row{cursor:pointer}
+/* wizard pages should not have extra bottom space once the bar is hidden */
+html.in-shell body{padding-bottom:calc(120px + env(safe-area-inset-bottom,0px))!important}

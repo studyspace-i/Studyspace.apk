@@ -1,0 +1,7 @@
+# Card-reader files (PaddleOCR models, cut in pieces). They never change, so let browsers keep them for a year.
+<IfModule mod_headers.c>
+  Header set Cache-Control "public, max-age=31536000, immutable"
+</IfModule>
+<IfModule mod_mime.c>
+  AddType application/octet-stream .bin
+</IfModule>

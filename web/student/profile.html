@@ -32,7 +32,7 @@
     <div class="md:col-span-2">
       <div class="mb-4 rounded-xl bg-white p-6 shadow-sm">
         <div class="mb-4 flex items-center justify-between">
-          <h2 class="text-sm font-semibold text-gray-700">Personal Details</h2>
+          <div class="flex items-center gap-3"><img id="p-photo" class="hidden h-12 w-12 rounded-full border border-gray-200 object-cover" alt="My photo" /><h2 class="text-sm font-semibold text-gray-700">Personal Details</h2></div>
           <span class="text-xs text-gray-400">Set by the library — request a change below if anything's wrong</span>
         </div>
         <dl class="grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
@@ -77,6 +77,11 @@
         </div>
       </div>
 
+      <div class="mb-4 rounded-xl bg-white p-6 shadow-sm">
+        <h3 class="mb-2 text-sm font-semibold text-gray-700">🪪 Aadhaar Card</h3>
+        <div id="aadhaar-box"></div>
+      </div>
+
       <div class="rounded-xl bg-white p-6 shadow-sm">
         <div class="mb-3 flex items-center justify-between">
           <h2 class="text-sm font-semibold text-gray-700">🧾 Payment History</h2>
@@ -116,6 +121,7 @@
 </main>
 
 <script src="/assets/main.js?v=10"></script>
+<script src="/assets/aadhaar.js?v=1"></script>
 <script src="/assets/dashboard.js?v=11"></script>
 <script src="/assets/my-account.js?v=1"></script>
 <script src="/assets/delete-ui.js?v=1"></script>
@@ -129,9 +135,12 @@ const FIELD_LABELS = {
 };
 const STATUS_BADGE = { pending: "bg-amber-100 text-amber-700", approved: "bg-emerald-100 text-emerald-700", rejected: "bg-red-100 text-red-700" };
 
+let aadhaarMounted = false;
 async function loadProfile() {
+  if (!aadhaarMounted) { aadhaarMounted = true; Aadhaar.mountCard(document.getElementById("aadhaar-box"), {}); }
   const { data: p } = await api("/student/profile");
   document.getElementById("p-firstName").textContent = p.userId.firstName;
+  if (p.userId.profilePhotoUrl) { const ph = document.getElementById("p-photo"); ph.src = p.userId.profilePhotoUrl; ph.classList.remove("hidden"); }  // private photo: only this student can load it
   document.getElementById("p-lastName").textContent = p.userId.lastName || "–";
   document.getElementById("p-email").textContent = p.userId.email;
   document.getElementById("p-phone").textContent = p.userId.phone;
@@ -139,7 +148,7 @@ async function loadProfile() {
   document.getElementById("p-parentPhone").textContent = p.parentPhone || "–";
   document.getElementById("p-education").textContent = p.education || "–";
   document.getElementById("p-card").textContent = p.libraryCardNumber;
-  const addressParts = [p.address, p.city, p.state, p.pincode].filter(Boolean);
+  const addressParts = [p.address, p.city, p.district, p.state, p.pincode].filter(Boolean);
   document.getElementById("p-address").textContent = addressParts.length ? addressParts.join(", ") : "–";
 }
 

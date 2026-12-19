@@ -30,32 +30,32 @@
   var MODE = "public", USER = null, TABS = [], cur = null;
   function build(mode) {
     if (mode === "admin") return [
-      { id: "home", icon: "home", label: "Home", segs: [{ p: "/admin/dashboard.html", t: "Home" }], home: true },
-      { id: "students", icon: "students", label: "Students", segs: [{ p: "/admin/students.html", t: "Students" }, { p: "/admin/add-student.html", t: "New student" }], extra: ["/admin/student-detail.html"] },
-      { id: "seats", icon: "seat", label: "Seats", segs: [{ p: "/admin/seats.html", t: "Seat layout" }, { p: "/admin/shifts.html", t: "Shifts" }] },
-      { id: "hub", icon: "hub", label: "Requests, notifications and donations", hub: true, segs: [
+      { id: "home", icon: "home", label: "Home", short: "Home", c: ["#6366f1", "#8b5cf6"], segs: [{ p: "/admin/dashboard.html", t: "Home" }], home: true },
+      { id: "students", icon: "students", label: "Students", short: "Students", c: ["#0ea5e9", "#2563eb"], segs: [{ p: "/admin/students.html", t: "Students" }, { p: "/admin/add-student.html", t: "New student" }], extra: ["/admin/student-detail.html"] },
+      { id: "seats", icon: "seat", label: "Seats", short: "Seats", c: ["#10b981", "#0d9488"], segs: [{ p: "/admin/seats.html", t: "Seat layout" }, { p: "/admin/shifts.html", t: "Shifts" }] },
+      { id: "hub", icon: "hub", label: "Requests, notifications and donations", short: "More", c: ["#f59e0b", "#ef4444"], hub: true, segs: [
         { p: "/admin/change-requests.html", t: "Requests", i: "req", c: "#6366f1,#8b5cf6" },
         { p: "/admin/notifications.html", t: "Notifications", i: "bell", c: "#f59e0b,#ef4444" },
         { p: "/my-donations.html", t: "Donations", i: "heart", c: "#ec4899,#f43f5e" }], extra: ["/invoice.html", "/pay-now.html"] },
-      { id: "settings", icon: "settings", label: "Settings", segs: [{ p: "/app-settings.html", t: "Settings" }], extra: ["/inbox.html", "/me.html", "/admin/settings.html", "/admin/manage-home.html", "/admin/security.html", "/pay-now.html"] }
+      { id: "settings", icon: "settings", label: "Settings", short: "Settings", c: ["#64748b", "#6366f1"], segs: [{ p: "/app-settings.html", t: "Settings" }], extra: ["/inbox.html", "/me.html", "/admin/settings.html", "/admin/manage-home.html", "/admin/security.html", "/pay-now.html"] }
     ];
     if (mode === "student") return [
-      { id: "home", icon: "home", label: "Home", segs: [{ p: "/student/dashboard.html", t: "Home" }], home: true },
-      { id: "cal", icon: "calendar", label: "Study calendar", segs: [{ p: "/student/calendar.html", t: "Study calendar" }] },
-      { id: "focus", icon: "clock", label: "Clock, alarm, timer and focus", segs: [{ p: "/clock.html", t: "Clock" }] },
-      { id: "me", icon: "user", label: "My profile", segs: [{ p: "/me.html", t: "My profile" }], extra: ["/student/profile.html"] },
-      { id: "settings", icon: "settings", label: "Settings", segs: [{ p: "/app-settings.html", t: "Settings" }], extra: ["/inbox.html", "/student/notifications.html", "/my-donations.html", "/supporters.html", "/invoice.html", "/donate.html", "/pay-now.html", "/donate-return.html"] }
+      { id: "home", icon: "home", label: "Home", short: "Home", c: ["#6366f1", "#8b5cf6"], segs: [{ p: "/student/dashboard.html", t: "Home" }], home: true },
+      { id: "cal", icon: "calendar", label: "Study calendar", short: "Calendar", c: ["#0ea5e9", "#2563eb"], segs: [{ p: "/student/calendar.html", t: "Study calendar" }] },
+      { id: "focus", icon: "clock", label: "Clock, alarm, timer and focus", short: "Clock", c: ["#f59e0b", "#f97316"], segs: [{ p: "/clock.html", t: "Clock" }] },
+      { id: "me", icon: "user", label: "My profile", short: "Profile", c: ["#10b981", "#0d9488"], segs: [{ p: "/me.html", t: "My profile" }], extra: ["/student/profile.html"] },
+      { id: "settings", icon: "settings", label: "Settings", short: "Settings", c: ["#64748b", "#6366f1"], segs: [{ p: "/app-settings.html", t: "Settings" }], extra: ["/inbox.html", "/student/notifications.html", "/my-donations.html", "/supporters.html", "/invoice.html", "/donate.html", "/pay-now.html", "/donate-return.html"] }
     ];
     return [
-      { id: "home", icon: "home", label: "Home", home: true, segs: [
+      { id: "home", icon: "home", label: "Home", short: "Home", c: ["#6366f1", "#8b5cf6"], home: true, segs: [
         { p: "/public.html", a: "features", t: "Features" }, { p: "/public.html", a: "how-it-works", t: "How it works" }, { p: "/public.html", a: "who-its-for", t: "Who it’s for" }] },
-      { id: "hub", icon: "heart", label: "Donate, support and supporters wall", hub: true, segs: [
+      { id: "hub", icon: "heart", label: "Donate, support and supporters wall", short: "Support", c: ["#ec4899", "#f43f5e"], hub: true, segs: [
         { p: "/pay-now.html", t: "Pay Now", i: "heart", c: "#ec4899,#8b5cf6" },
         { p: "/public.html", a: "support", t: "Support", i: "spark", c: "#f59e0b,#f97316" },
         { p: "/supporters.html", t: "Supporters wall", i: "trophy", c: "#10b981,#14b8a6" }], extra: ["/donate.html", "/donate-return.html", "/invoice.html"] },
-      { id: "clock", icon: "clock", label: "Clock, alarm, timer and focus", segs: [{ p: "/clock.html", t: "Clock" }] },
-      { id: "find", icon: "pin", label: "Find a study center", segs: [{ p: "/find-centers.html", t: "Find a center" }], extra: ["/center.html"] },
-      { id: "acct", icon: "user", label: "Account", segs: [{ p: "/account.html", t: "Account" }] }
+      { id: "clock", icon: "clock", label: "Clock, alarm, timer and focus", short: "Clock", c: ["#f59e0b", "#f97316"], segs: [{ p: "/clock.html", t: "Clock" }] },
+      { id: "find", icon: "pin", label: "Find a study center", short: "Find", c: ["#10b981", "#0d9488"], segs: [{ p: "/find-centers.html", t: "Find a center" }], extra: ["/center.html"] },
+      { id: "acct", icon: "user", label: "Account", short: "Account", c: ["#0ea5e9", "#2563eb"], segs: [{ p: "/account.html", t: "Account" }] }
     ];
   }
   function rootOf(t) { if (t.home && MODE === "public") return "/public.html"; return t.segs[0].p + (t.segs[0].a ? "#" + t.segs[0].a : ""); }
@@ -87,7 +87,7 @@
       if (!f.getAttribute("src") || loc.href === "about:blank") return;
       if (loc.pathname === "/login.html" && MODE !== "public") { AppShell.sessionLost(t); return; }
       if (TOP_LEVEL.indexOf(loc.pathname) > -1 || loc.pathname === "/index.html") { location.href = loc.pathname === "/index.html" ? "/shell.html" : loc.pathname; return; }
-      f.dataset.loaded = "1"; t.loadedAt = Date.now(); ld.classList.add("off"); try { Core.theme.apply(f.contentDocument); } catch (e) {}
+      f.dataset.loaded = "1"; clearTimeout(t.tmo); t.loadedAt = Date.now(); ld.classList.add("off"); dockShow(); try { Core.theme.apply(f.contentDocument); } catch (e) {}
       t.path = loc.pathname + loc.search + (t.path && t.path.indexOf("#") > -1 && t.path.split("#")[0] === loc.pathname + loc.search ? "#" + t.path.split("#")[1] : loc.hash);
       var h = loc.hash.replace("#", ""); if (h) setTimeout(function () { scrollIn(t, h); }, 350);
       if (t === cur) chrome();
@@ -105,7 +105,7 @@
       if (hash) scrollIn(t, hash); else { try { t.frame.contentWindow.scrollTo({ top: 0, behavior: "smooth" }); } catch (e) {} }
       return;
     }
-    t.frame.dataset.base = base; t.frame.dataset.loaded = ""; t.ld.classList.remove("off");
+    t.frame.dataset.base = base; t.frame.dataset.loaded = ""; t.ld.innerHTML = SKEL; t.ld.classList.remove("off"); armTimeout(t);
     t.frame.src = base + (hash ? "#" + hash : "");
   }
   function select(t) {
@@ -115,7 +115,7 @@
     t.fw.classList.add("on");
     if (t.loadedAt && (Date.now() - t.loadedAt > 10 * 60 * 1000 || t.loadedAt === 1) && !/add-|settings|clock|pay-now/.test(t.path || "")) { try { t.frame.contentWindow.location.reload(); t.loadedAt = Date.now(); } catch (e) {} }
     LS.set("ss_tab_" + MODE, t.id);
-    chrome(); closePop();
+    dockShow(); chrome(); closePop(); buddyBtn();
   }
 
   /* ---------- navigation ---------- */
@@ -133,6 +133,7 @@
   }
   function goBack() {
     if (window.AppFocus && window.AppFocus.active()) return true;      // focus mode: the back key does nothing (hold "End" to leave)
+    if (bOpen) { closeBuddy(); return true; }
     if (!cur) return false;
     if (pop.classList.contains("on")) { closePop(); return true; }
     if (cur.stack && cur.stack.length) { var p = cur.stack.pop(); load(cur, p); chrome(); return true; }
@@ -203,21 +204,21 @@
     // dock
     var dock = $("#dock");
     dock.querySelectorAll("button").forEach(function (b) { b.classList.toggle("on", b.dataset.id === t.id); });
-    var i = TABS.indexOf(t), bub = $(".bub", dock), w = (dock.clientWidth - 12) / TABS.length;
-    bub.style.width = w + "px"; bub.style.transform = "translateX(" + (i * w) + "px)";
   }
   var lastTab = null;
   function renderDock() {
     var dock = $("#dock"); dock.querySelectorAll("button").forEach(function (b) { b.remove(); });
     TABS.forEach(function (t) {
-      var b = document.createElement("button"); b.dataset.id = t.id; b.setAttribute("aria-label", t.label);
-      b.innerHTML = svg(t.icon) + '<span class="dot"></span>' + (t.hub && MODE !== "public" ? '<span class="bdg" id="hbadge" style="top:8px;right:calc(50% - 24px)"></span>' : "");
+      var b = document.createElement("button"); b.type = "button"; b.dataset.id = t.id; b.setAttribute("aria-label", t.label);
+      var c = t.c || ["#6366f1", "#8b5cf6"]; b.style.setProperty("--c1", c[0]); b.style.setProperty("--c2", c[1]);
+      b.innerHTML = svg(t.icon) + "<em>" + (t.short || "") + "</em>" + (t.hub && MODE !== "public" ? '<span class="bdg" id="hbadge"></span>' : "");
       b.onclick = function () {
-        var wasCur = cur === t;
-        if (t.hub) { if (wasCur && !pop.classList.contains("on")) openPop(t); else if (wasCur) closePop(); else { select(t); openPop(t); } return; }
-        if (wasCur) { var r = rootOf(t); if (t.path !== r || (t.stack && t.stack.length)) { t.stack = []; load(t, r); chrome(); } else { try { t.frame.contentWindow.scrollTo({ top: 0, behavior: "smooth" }); } catch (e) {} } return; }
-        select(t);
-        var bub = $(".bub", dock); bub.classList.remove("wob"); void bub.offsetWidth; bub.classList.add("wob");
+        try {
+          var wasCur = cur === t; dockShow();
+          if (t.hub) { if (wasCur && !pop.classList.contains("on")) openPop(t); else if (wasCur) closePop(); else { select(t); openPop(t); } return; }
+          if (wasCur) { var r = rootOf(t); if (t.path !== r || (t.stack && t.stack.length)) { t.stack = []; load(t, r); chrome(); } else { try { t.frame.contentWindow.scrollTo({ top: 0, behavior: "smooth" }); } catch (e) {} } return; }
+          select(t);
+        } catch (e) {}
       };
       dock.appendChild(b);
     });
@@ -299,8 +300,65 @@
     });
   }
 
+  /* ---------- floating bar: hides on scroll down, returns on scroll up, never shows over sheets / keyboard ---------- */
+  var root = document.documentElement, dockOff = false, sheetWins = [];
+  function dockShow() { if (dockOff) { dockOff = false; root.classList.remove("dk-off"); } }
+  function dockHide() { if (!dockOff) { dockOff = true; root.classList.add("dk-off"); closePop(); } }
+  // called by every page frame while it scrolls: y = scroll position, max = furthest it can scroll
+  function onFrameScroll(win, y, max) {
+    try {
+      if (!cur || !cur.frame || cur.frame.contentWindow !== win) return;
+      var dy = y - (win.__ssY || 0); win.__ssY = y;
+      if (y < 30 || max - y < 12) { dockShow(); return; }          // at the very top or bottom: always visible
+      if (dy > 6) dockHide(); else if (dy < -6) dockShow();
+    } catch (e) {}
+  }
+  // a page (or the shell itself) reports that a bottom sheet / pop-up / dialog is open or closed
+  function setSheet(win, open) {
+    var i = sheetWins.indexOf(win);
+    if (open && i < 0) sheetWins.push(win); else if (!open && i > -1) sheetWins.splice(i, 1);
+    root.classList.toggle("sheet", sheetWins.length > 0);
+    if (sheetWins.length) closePop();
+  }
+
+  /* ---------- Study Buddy: one launcher + one full-height sheet for the whole app ---------- */
+  var bs = $("#bsheet"), bpanel = $(".bp", bs), bframe = null, bOpen = false, bBtn = $("#buddy");
+  function buddyBtn() { if (bBtn) bBtn.classList.toggle("on", MODE !== "public"); }
+  function openBuddy() {
+    if (MODE === "public" || bOpen) return;
+    try {
+      closePop(); bOpen = true;
+      if (!bframe) { bframe = document.createElement("iframe"); bframe.setAttribute("title", "Study Buddy"); bframe.setAttribute("allow", "microphone *"); bpanel.appendChild(bframe); bframe.src = "/buddy.html"; }
+      else { try { bframe.contentWindow.postMessage({ ss: "buddy-open" }, "*"); } catch (e) {} }
+      bs.classList.add("on"); root.classList.add("bd");
+      requestAnimationFrame(function () { requestAnimationFrame(function () { bs.classList.add("show"); }); });
+    } catch (e) { bOpen = false; }
+  }
+  function closeBuddy() {
+    if (!bOpen) return; bOpen = false;
+    bs.classList.remove("show"); root.classList.remove("bd");
+    try { var ae = document.activeElement; if (ae && ae.blur) ae.blur(); if (bframe && bframe.contentDocument && bframe.contentDocument.activeElement) bframe.contentDocument.activeElement.blur(); } catch (e) {}
+    setTimeout(function () { if (!bOpen) bs.classList.remove("on"); }, 420);
+  }
+  bs.addEventListener("click", function (e) { if (e.target === bs) closeBuddy(); });
+  bBtn.addEventListener("click", openBuddy);
+
+  /* ---------- a page that never finishes loading: friendly retry card ---------- */
+  var SKEL = '<b style="height:96px"></b><b style="height:150px"></b><b style="height:70px"></b><b style="height:70px"></b>';
+  function armTimeout(t) {
+    clearTimeout(t.tmo);
+    t.tmo = setTimeout(function () {
+      if (!t.frame || t.frame.dataset.loaded === "1") return;
+      t.ld.classList.remove("off");
+      t.ld.innerHTML = '<div class="rt"><i>⏳</i><b>This page is taking a while</b><p>Your connection may be slow. Nothing is lost — try again.</p><button type="button">Try again</button></div>';
+      t.ld.querySelector("button").onclick = function () {
+        t.ld.innerHTML = SKEL; var base = t.frame.dataset.base || rootOf(t); t.frame.dataset.loaded = ""; t.frame.src = base; armTimeout(t);
+      };
+    }, 22000);
+  }
+
   /* ---------- public API for pages in frames ---------- */
-  window.AppShell = { sessionLost: sessionLost, applyTheme: applyTheme, go: go, back: goBack, pages: [], mode: function () { return MODE; }, user: function () { return USER; }, refresh: function () { if (cur) { try { cur.frame.contentWindow.location.reload(); } catch (e) {} } } };
+  window.AppShell = { scroll: onFrameScroll, sheet: setSheet, openBuddy: openBuddy, closeBuddy: closeBuddy, showDock: dockShow, sessionLost: sessionLost, applyTheme: applyTheme, go: go, back: goBack, pages: [], mode: function () { return MODE; }, user: function () { return USER; }, refresh: function () { if (cur) { try { cur.frame.contentWindow.location.reload(); } catch (e) {} } } };
   Core.onBack(goBack);
 
   /* ---------- start ---------- */
@@ -313,7 +371,7 @@
     }
     MODE = has && USER ? (USER.role === "student" ? "student" : "admin") : "public";
     if (MODE === "public") document.documentElement.classList.remove("ss-hold");
-    TABS = build(MODE); renderDock();
+    TABS = build(MODE); renderDock(); buddyBtn();
     var saved = LS.get("ss_tab_" + MODE, ""), t0 = TABS.filter(function (x) { return x.id === saved; })[0] || TABS[0];
     var q = new URLSearchParams(location.search).get("go");
     select(t0); chrome();
@@ -330,5 +388,7 @@
     await new Promise(function (r) { setTimeout(r, 1500); });
     (function warm() { if (k >= rest.length) return; var t = rest[k++]; ensureFrame(t); if (!t.frame.getAttribute("src")) { t.stack = []; load(t, rootOf(t)); } setTimeout(warm, 1100); })();
   }
+  window.addEventListener("error", function (e) { try { e.preventDefault(); } catch (x) {} });
+  window.addEventListener("unhandledrejection", function (e) { try { e.preventDefault(); } catch (x) {} });
   setTimeout(start, 0);
 })();
