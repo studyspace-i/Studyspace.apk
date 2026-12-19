@@ -450,11 +450,12 @@
       if (!Core.photo.available()) return null;
       try {
         if (source === "camera" && !(await perm.need("camera"))) return null;
-        var r = await N.Camera.getPhoto({
+        guard.on();                                     // the phone's camera / gallery is NOT "leaving the app": never ask for the passcode after it
+        var r; try { r = await N.Camera.getPhoto({
           quality: big ? 90 : 82, width: big ? 2000 : 1280, height: big ? 2000 : 1280, allowEditing: false, correctOrientation: true,
           resultType: "base64", source: source === "camera" ? "CAMERA" : "PHOTOS",
           direction: front ? "FRONT" : "REAR", saveToGallery: false, presentationStyle: "fullscreen"
-        });
+        }); } finally { guard.off(8000); }
         if (!r || !r.base64String) return null;
         var bin = atob(r.base64String), u8 = new Uint8Array(bin.length);
         for (var i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
@@ -613,6 +614,14 @@
 
   /* "What's new" from the developer: shown in Settings, and once as a notification after each update */
   var NEWS = [
+    { v: "2.12.0", date: "Dec 2026", title: "Study Space 2.12: faster card reader, full-screen photo editor, cleaner profiles", items: [
+      "New Aadhaar card reader: loads all files at once, shows a clear progress bar and reads front and back much faster",
+      "Photo editor is now a full-screen page: corners (or the face) are selected automatically, drag to adjust, tap Auto to redo",
+      "Choosing a photo or the camera never asks for the passcode again",
+      "Student cards are simpler: tap the card to open the profile; Call and Bill stay on the card",
+      "Profile has a proper Membership panel: Renew, Student left, Call and WhatsApp",
+      "Seat layout bookings are now clear cards with seat badge, shift colour, expiry and a Call button",
+      "Smoother, quicker pages and a tidier bottom bar"] },
     { v: "2.11.0", date: "Dec 2026", title: "Study Space 2.11: new admission flow, smarter bottom bar", items: [
       "Admit Student is now 3 clear steps: 1 Photos (student + Aadhaar front/back) → 2 Details → 3 Seat & fees, then a review and Admit",
       "Aadhaar card scan: corners found, card straightened and read on the phone; name, father, address, state, district, pincode and number fill in for you",

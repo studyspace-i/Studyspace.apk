@@ -94,7 +94,7 @@
     var parts = [];
     for (var i = Math.max(0, start); i < txt.length && start >= 0; i++) {
       var t = txt[i];
-      if (/(uidai|www\.|help@|1947|1800|aadhaar is|proof of|verify|download|\bvid\b)/i.test(t)) { if (parts.length) break; else continue; }
+      if (/(uidai|\bwww\b|help@|1947|1800|aadhaar is|proof of|verify|download|\bvid\b)/i.test(t)) { if (parts.length) break; else continue; }
       if (/^\d{4}\s?\d{4}\s?\d{4}$/.test(t.replace(/[Oo]/g, "0"))) continue;      // the number printed on the back
       if (!isEnglish(t) && !/\d{6}/.test(t)) continue;                             // Hindi / regional lines
       parts.push(t);
@@ -148,14 +148,34 @@
       if (i === 0 && REL.test(tk) && careOfFrom(tk)) {                   // "S/O: Ram Kumar" itself
         var rest = tk.replace(REL, "").replace(out.careOf ? new RegExp(out.careOf.name.replace(/\s+/g, "\\s+"), "i") : /$^/, "").trim(); if (rest.length > 3) keep.push(rest); return;
       }
+      tk = tk.replace(/\b\d{3}\s?\d{3}\b/g, " ").replace(/\s+/g, " ").trim();          // a pincode that landed inside a word group
+      if (!tk || /^(www|https?|help|gov|in|uidai|india)\b\.?$/i.test(tk)) return;       // footer scraps
       if (drop(tk)) return;
       keep.push(tk.replace(/^(vtc|p\.?\s?o\.?)\s*[:\-.]\s*/i, "").trim());
     });
-    keep = keep.filter(function (v, i, a) { return v && a.map(function (x) { return x.toLowerCase(); }).indexOf(v.toLowerCase()) === i; });
+    // OCR often repeats / splits words ("Dayal Bagh", "Dayal", "Bagh"): drop a piece when a longer piece already holds all its words
+    var wordsOf = function (t) { return t.toLowerCase().split(/\s+/).filter(Boolean); };
+    keep = keep.filter(function (v, i, a) {
+      var w = wordsOf(v);
+      return !a.some(function (o, j) { if (j === i) return false; var ow = wordsOf(o); return (ow.length > w.length || (ow.length === w.length && j < i)) && w.every(function (x) { return ow.indexOf(x) > -1; }); });
+    });
+    // a village name cut in two by OCR ("Kaushal", "pur") -> "Kaushalpur"
+    var TAIL = /^(pur|pura|puri|garh|gadh|nagar|ganj|abad|wala|khera|kheda|pali|gaon|ganv|ka|ki|nai|pet|palli|halli|wadi|kot|bad|ram|dih|tola|chak)$/i;
+    var merged = [];
+    keep.forEach(function (v) {
+      var last = merged.length - 1;
+      if (last >= 0 && /^[A-Za-z]+$/.test(v) && v.length <= 5 && (TAIL.test(v) || /^[a-z]/.test(v)) && /^[A-Za-z]+$/.test(merged[last])) merged[last] = merged[last] + v.toLowerCase();
+      else merged.push(v);
+    });
+    keep = merged;
     out.city = vtc || (po && !/^\d+$/.test(po) ? po : "");
-    if (!out.city) { // "Village Rampur" / "Vill. Rampur" / "Post Rampur"
-      for (var k = 0; k < keep.length && !out.city; k++) { var m2 = keep[k].match(/^(?:village|vill)\b\.?\s*[:\-]?\s*(.+)$/i); if (m2) out.city = title(m2[1]); }
+    var HOUSE = /^(h\.?\s?no|house|flat|plot|ward|gali|street|st\.?|lane|road|rd|sector|block|near|opp|behind|room|door|\d)/i;
+    if (!out.city) {                                                    // 1st choice: a labelled "Village X" / "Vill. X"
+      for (var k = 0; k < keep.length && !out.city; k++) { var m2 = keep[k].match(/^(?:village|vill)\b\.?\s*[:\-]?\s*(.+)$/i); if (m2) { out.city = title(m2[1]); keep.splice(k, 1); } }
       for (var k2 = 0; k2 < keep.length && !out.city; k2++) { var m3 = keep[k2].match(/^(?:post|p\.?\s?o\.?)\b\.?\s*[:\-]?\s*(.+)$/i); if (m3) out.city = title(m3[1]); }
+    }
+    if (!out.city) {                                                    // 2nd choice: the first name right after "S/O: …" that is not a house / street
+      for (var k3 = 0; k3 < keep.length; k3++) { if (keep[k3].length > 2 && !HOUSE.test(keep[k3])) { out.city = title(keep[k3]); keep.splice(k3, 1); break; } }
     }
     out.city = out.city ? title(out.city) : "";
     out.address = keep.filter(Boolean).join(", ").replace(/\s+/g, " ").trim();

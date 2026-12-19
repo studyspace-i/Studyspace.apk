@@ -14,6 +14,22 @@
 <script>tailwind.config = { theme: { extend: { colors: { primary: "#2563eb" } } } };</script>
 <link rel="stylesheet" href="/assets/responsive.css?v=7" />
 <style>.call-chip{display:inline-flex;align-items:center;gap:4px;height:26px;padding:0 10px;border-radius:13px;background:#dcfce7;color:#047857;font-size:11.5px;font-weight:800;text-decoration:none;white-space:nowrap}.tap-row{cursor:pointer}.tap-row:active{background:rgba(99,102,241,.06)}</style>
+<style>
+.sd-list{display:grid;gap:10px}
+.sd-empty{padding:18px;text-align:center;color:#94a3b8;font-weight:600}
+.sd-card{position:relative;display:flex;align-items:center;gap:12px;padding:12px 12px 12px 10px;border-radius:20px;background:linear-gradient(135deg,#fff,color-mix(in srgb,var(--c1) 7%,#fff));border:1px solid color-mix(in srgb,var(--c1) 22%,#e5e7eb);box-shadow:0 12px 24px -18px color-mix(in srgb,var(--c1) 80%,#000);overflow:hidden;transition:transform .15s}
+.sd-card::before{content:"";position:absolute;left:0;top:14px;bottom:14px;width:4px;border-radius:0 4px 4px 0;background:linear-gradient(var(--c1),var(--c2))}
+.sd-card:active{transform:scale(.985)}
+.sd-seat{flex:none;width:54px;height:58px;border-radius:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;background:linear-gradient(135deg,var(--c1),var(--c2));box-shadow:0 10px 18px -10px var(--c1)}
+.sd-seat small{font-size:8.5px;font-weight:800;letter-spacing:.12em;opacity:.9}.sd-seat b{font-size:20px;line-height:1.05;font-weight:900}
+.sd-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.sd-name{display:flex;align-items:center;gap:8px;min-width:0}.sd-name span{font-size:15.5px;font-weight:800;color:#0f172a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sd-name em{flex:none;font-style:normal;font-size:10.5px;font-weight:800;color:#475569;background:#f1f5f9;border-radius:8px;padding:2px 7px}
+.sd-meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:12px}.sd-shift{font-weight:800;color:var(--c1);background:color-mix(in srgb,var(--c1) 12%,#fff);border-radius:10px;padding:2px 9px}.sd-time{color:#64748b;font-weight:600}
+.sd-exp{align-self:flex-start;font-size:11.5px;font-weight:700;border-radius:10px;padding:2px 9px}.sd-exp.ok{background:#dcfce7;color:#047857}.sd-exp.warn{background:#fef3c7;color:#b45309}.sd-exp.bad{background:#fee2e2;color:#b91c1c}
+.sd-call{flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;width:52px;height:52px;border-radius:50%;text-decoration:none;font-size:18px;color:#047857;background:linear-gradient(135deg,#d1fae5,#a7f3d0);box-shadow:0 8px 14px -8px #059669}.sd-call span{font-size:9.5px;font-weight:800}
+.sd-go{flex:none;font-size:26px;color:#94a3b8;padding:0 6px}
+html[data-theme=dark] .sd-card{background:linear-gradient(135deg,#1a1f3b,#171c38);border-color:rgba(255,255,255,.1)}html[data-theme=dark] .sd-name span{color:#f1f5f9}html[data-theme=dark] .sd-name em{background:rgba(255,255,255,.1);color:#cbd5e1}
+</style>
 </head>
 <body class="min-h-screen bg-gray-50">
 
@@ -59,14 +75,7 @@
       <h2 class="text-sm font-semibold text-gray-700" id="detail-table-title">Details</h2>
       <button id="close-detail-table" class="text-sm text-gray-500 hover:text-primary">Close</button>
     </div>
-    <div class="overflow-x-auto">
-      <table class="w-full text-left text-sm">
-        <thead class="border-b border-gray-200 text-xs uppercase text-gray-500">
-          <tr><th class="py-2 pr-4">Seat</th><th class="py-2 pr-4">Shift</th><th class="py-2 pr-4">Student</th><th class="py-2 pr-4">Phone</th><th class="py-2 pr-4">Card No.</th><th class="py-2 pr-4">Expiry</th><th class="py-2"></th></tr>
-        </thead>
-        <tbody id="detail-table-body" class="divide-y divide-gray-100"></tbody>
-      </table>
-    </div>
+    <div id="detail-table-body" class="sd-list"></div>
   </div>
 </main>
 
@@ -155,6 +164,40 @@ function renderSummaryCards(summary, isShiftView) {
   });
 }
 
+
+// one rich card per booking: seat badge, student, shift, expiry state and a Call button. Tap the card = open the profile.
+function shiftTone(name) {
+  const n = String(name || "").toLowerCase();
+  if (/morning/.test(n)) return ["#f59e0b", "#fbbf24", "🌅"];
+  if (/after/.test(n)) return ["#0ea5e9", "#38bdf8", "☀️"];
+  if (/even/.test(n)) return ["#f97316", "#fb923c", "🌇"];
+  if (/night/.test(n)) return ["#6366f1", "#818cf8", "🌙"];
+  if (/full/.test(n)) return ["#10b981", "#34d399", "⏱️"];
+  return ["#8b5cf6", "#a78bfa", "🕘"];
+}
+function expiryState(d) {
+  if (!d) return { cls: "ok", text: "—" };
+  const left = Math.round((new Date(String(d).slice(0, 10) + "T00:00:00") - new Date(new Date().toDateString())) / 86400000);
+  if (isNaN(left)) return { cls: "ok", text: fmtDate(d) };
+  if (left < 0) return { cls: "bad", text: `${fmtDate(d)} · expired ${-left} d ago` };
+  if (left <= 7) return { cls: "warn", text: `${fmtDate(d)} · ${left} d left` };
+  return { cls: "ok", text: `${fmtDate(d)} · ${left} d left` };
+}
+function bookingCard(r) {
+  const t = shiftTone(r.shiftName), ex = expiryState(r.expiryDate), nm = String(r.studentName || "Student");
+  const href = "/admin/student-detail.html?id=" + encodeURIComponent(r.studentId);
+  const ph = String(r.studentPhone || "").replace(/[^\d+]/g, "");
+  return `<div class="sd-card tap-row" data-href="${href}" style="--c1:${t[0]};--c2:${t[1]}">
+    <div class="sd-seat"><small>SEAT</small><b>${esc(r.seat)}</b></div>
+    <div class="sd-main">
+      <div class="sd-name"><span>${esc(nm)}</span>${r.libraryCardNumber ? `<em>${esc(r.libraryCardNumber)}</em>` : ""}</div>
+      <div class="sd-meta"><span class="sd-shift">${t[2]} ${esc(r.shiftName)}</span><span class="sd-time">${esc(r.shiftTime || "")}</span></div>
+      <div class="sd-exp ${ex.cls}">⏳ ${esc(ex.text)}</div>
+    </div>
+    ${ph ? `<a class="sd-call" href="tel:${esc(ph)}" aria-label="Call ${esc(nm)}">📞<span>Call</span></a>` : `<span class="sd-go">›</span>`}
+  </div>`;
+}
+
 function showDetailTable(status) {
   if (status === "free" || status === "blocked") {
     document.getElementById("detail-table-card").classList.add("hidden");
@@ -169,18 +212,7 @@ function showDetailTable(status) {
   seatsWithStatus.forEach((seat) => (seat.occupants || []).forEach((o) => rows.push({ seat: seat.seatNumber, ...o })));
 
   document.getElementById("detail-table-title").textContent = `${STATUS_META[status].label} Seats (${seatsWithStatus.length} seat(s), ${rows.length} booking(s))`;
-  document.getElementById("detail-table-body").innerHTML = rows.length
-    ? rows.map((r) => `
-      <tr class="tap-row" data-href="/admin/student-detail.html?id=${encodeURIComponent(r.studentId)}">
-        <td class="py-2 pr-4 font-semibold">#${r.seat}</td>
-        <td class="py-2 pr-4">${esc(r.shiftName)}<div class="text-xs text-gray-400">${esc(r.shiftTime)}</div></td>
-        <td class="py-2 pr-4">${esc(r.studentName)}</td>
-        <td class="py-2 pr-4">${esc(r.studentPhone)}${r.studentPhone ? ` <a class="call-chip" href="tel:${esc(r.studentPhone)}" aria-label="Call">📞 Call</a>` : ""}</td>
-        <td class="py-2 pr-4">${esc(r.libraryCardNumber)}</td>
-        <td class="py-2 pr-4">${fmtDate(r.expiryDate)}</td>
-        <td class="py-2"><a href="/admin/student-detail.html?id=${encodeURIComponent(r.studentId)}" class="text-sm font-medium text-primary hover:underline">View</a></td>
-      </tr>`).join("")
-    : `<tr><td colspan="7" class="py-3 text-center text-gray-400">No bookings found</td></tr>`;
+  document.getElementById("detail-table-body").innerHTML = rows.length ? rows.map(bookingCard).join("") : `<div class="sd-empty">No bookings found</div>`;
 
   document.getElementById("detail-table-card").classList.remove("hidden");
   document.getElementById("detail-table-card").scrollIntoView({ behavior: "smooth" });

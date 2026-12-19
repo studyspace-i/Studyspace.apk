@@ -321,6 +321,14 @@
     if (sheetWins.length) closePop();
   }
 
+  // a page asks to be shown full screen (photo editor / camera): the top bar goes away too
+  var immWins = [];
+  function setImmersive(win, on) {
+    var i = immWins.indexOf(win);
+    if (on && i < 0) immWins.push(win); else if (!on && i > -1) immWins.splice(i, 1);
+    root.classList.toggle("imm", immWins.length > 0);
+  }
+
   /* ---------- Study Buddy: one launcher + one full-height sheet for the whole app ---------- */
   var bs = $("#bsheet"), bpanel = $(".bp", bs), bframe = null, bOpen = false, bBtn = $("#buddy");
   function buddyBtn() { if (bBtn) bBtn.classList.toggle("on", MODE !== "public"); }
@@ -358,7 +366,7 @@
   }
 
   /* ---------- public API for pages in frames ---------- */
-  window.AppShell = { scroll: onFrameScroll, sheet: setSheet, openBuddy: openBuddy, closeBuddy: closeBuddy, showDock: dockShow, sessionLost: sessionLost, applyTheme: applyTheme, go: go, back: goBack, pages: [], mode: function () { return MODE; }, user: function () { return USER; }, refresh: function () { if (cur) { try { cur.frame.contentWindow.location.reload(); } catch (e) {} } } };
+  window.AppShell = { immersive: setImmersive, scroll: onFrameScroll, sheet: setSheet, openBuddy: openBuddy, closeBuddy: closeBuddy, showDock: dockShow, sessionLost: sessionLost, applyTheme: applyTheme, go: go, back: goBack, pages: [], mode: function () { return MODE; }, user: function () { return USER; }, refresh: function () { if (cur) { try { cur.frame.contentWindow.location.reload(); } catch (e) {} } } };
   Core.onBack(goBack);
 
   /* ---------- start ---------- */

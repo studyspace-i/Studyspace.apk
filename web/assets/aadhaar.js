@@ -10,7 +10,7 @@
  */
 (function () {
   "use strict";
-  var OCR_BASE = "/assets/ocr/", VER = "2";
+  var OCR_BASE = "/assets/ocr/", VER = "2", WARP_W = 880;
 
   // ---------- number helpers ----------
   var D = [[0,1,2,3,4,5,6,7,8,9],[1,2,3,4,0,6,7,8,9,5],[2,3,4,0,1,7,8,9,5,6],[3,4,0,1,2,8,9,5,6,7],[4,0,1,2,3,9,5,6,7,8],[5,9,8,7,6,0,4,3,2,1],[6,5,9,8,7,1,0,4,3,2],[7,6,5,9,8,2,1,0,4,3],[8,7,6,5,9,3,2,1,0,4],[9,8,7,6,5,4,3,2,1,0]];
@@ -34,30 +34,37 @@
   function note(msg, type) { if (typeof toast === "function") toast(msg, type || "success"); else alert(msg); }
 
   // ---------- reader engine (downloaded once, then cached by the browser) ----------
-  var enginePromise = null;
+  var enginePromise = null, engineListeners = [], engineReady = false;
+  function onEngine(fn) { engineListeners.push(fn); return function () { engineListeners = engineListeners.filter(function (x) { return x !== fn; }); }; }
+  function emitEngine(msg, frac) { engineListeners.slice().forEach(function (f) { try { f(msg, frac); } catch (e) {} }); }
   function loadEngine(setStatus) {
-    if (enginePromise) return enginePromise;
-    enginePromise = (async function () {
-      var man = await (await fetch(OCR_BASE + "manifest.json?v=" + VER, { cache: "no-cache" })).json();
-      var total = 0, done = 0, urls = {};
-      Object.keys(man).forEach(function (k) { total += man[k].size; });
-      for (var k in man) {
-        var chunks = [];
-        for (var i = 0; i < man[k].parts.length; i++) {
-          var r = await fetch(OCR_BASE + man[k].parts[i] + "?v=" + VER, { cache: "force-cache" });
-          if (!r.ok) throw new Error("Reader file missing: " + man[k].parts[i]);
-          var b = await r.arrayBuffer();
-          chunks.push(b); done += b.byteLength;
-          setStatus && setStatus("Preparing the card reader… " + Math.round(done * 100 / total) + "%  (only the first time)");
-        }
-        urls[k] = URL.createObjectURL(new Blob(chunks, { type: man[k].type }));
-      }
-      var mod = await import(urls.engine);
-      mod.configure({ base: OCR_BASE, urls: { det: urls.det, rec: urls.rec, dict: urls.dict, wasmMjs: urls.wasmMjs, wasmWasm: urls.wasmWasm } });
-      return mod;
-    })();
-    enginePromise.catch(function () { enginePromise = null; });
-    return enginePromise;
+    var off = setStatus ? onEngine(setStatus) : null;
+    if (!enginePromise) {
+      enginePromise = (async function () {
+        var man = await (await fetch(OCR_BASE + "manifest.json?v=" + VER, { cache: "no-cache" })).json();
+        var total = 0, done = 0, urls = {};
+        Object.keys(man).forEach(function (k) { total += man[k].size; });
+        emitEngine("Preparing the card reader…", 0);
+        await Promise.all(Object.keys(man).map(async function (k) {           // all files at the same time
+          var parts = await Promise.all(man[k].parts.map(async function (p) {
+            var r = await fetch(OCR_BASE + p + "?v=" + VER, { cache: "force-cache" });
+            if (!r.ok) throw new Error("Reader file missing: " + p);
+            var b = await r.arrayBuffer(); done += b.byteLength;
+            emitEngine("Preparing the card reader… " + Math.round(done * 100 / total) + "%", done / total);
+            return b;
+          }));
+          urls[k] = URL.createObjectURL(new Blob(parts, { type: man[k].type }));
+        }));
+        var mod = await import(urls.engine);
+        mod.configure({ base: OCR_BASE, urls: { det: urls.det, rec: urls.rec, dict: urls.dict, wasmMjs: urls.wasmMjs, wasmWasm: urls.wasmWasm } });
+        engineReady = true; emitEngine("Card reader ready", 1);
+        return mod;
+      })();
+      enginePromise.catch(function () { enginePromise = null; engineReady = false; });
+    }
+    var p = enginePromise;
+    if (off) { var done = function () { off(); }; p.then(done, done); }
+    return p;
   }
 
   async function fileToCanvas(file, max) {
@@ -208,8 +215,16 @@
   }
 
   // ---------- serialises the card reader (one picture at a time) ----------
-  var queue = Promise.resolve();
-  function enqueue(fn) { var p = queue.then(fn, fn); queue = p.catch(function () {}); return p; }
+  var lockQ = Promise.resolve();
+  /** the text model reads one picture at a time (one CPU thread); decoding, straightening and the cloud call of the other picture run meanwhile */
+  function oneAtATime(fn) { var p = lockQ.then(fn, fn); lockQ = p.catch(function () {}); return p; }
+
+  function fitCanvas(c, max) {
+    var m = Math.max(c.width, c.height); if (m <= max) return c;
+    var k = max / m, o = document.createElement("canvas"); o.width = Math.round(c.width * k); o.height = Math.round(c.height * k);
+    o.getContext("2d").drawImage(c, 0, 0, o.width, o.height); return o;
+  }
+  var tick = function () { return new Promise(function (r) { setTimeout(r, 0); }); };
 
   function rotateCanvas(c, deg) {
     var o = document.createElement("canvas"), r = deg % 180 !== 0;
@@ -218,177 +233,345 @@
     return o;
   }
 
-  /** The whole background job for ONE picture: corners -> straighten -> read text -> pick out the fields. */
-  async function processCard(file, side, say, straight) {
-    var engine = await loadEngine(say);
-    var src = file.getContext ? file : await fileToCanvas(file, 1800);
-    say("Finding the card…");
-    var corners = null; try { corners = straight ? null : await engine.detectCorners(src); } catch (e) { console.warn(e); }
-    var card = corners ? await engine.warpCard(src, corners) : src;
-    var best = null;
-    var score = function (p) { return side === "front" ? (p.valid ? 100 : 0) + (p.name ? 10 : 0) + (p.dob ? 5 : 0) : (p.pincode ? 50 : 0) + (p.careOf ? 20 : 0) + (p.address ? 10 : 0); };
-    var rots = [0, 180, 90, 270];
-    for (var i = 0; i < rots.length; i++) {
-      var c = rots[i] ? rotateCanvas(card, rots[i]) : card;
-      say(i ? "Turning the card to read it…" : "Reading the " + side + " of the card…");
-      var lines = await engine.readLines(c);
-      var parsed = side === "front" ? AadhaarParse.front(lines) : AadhaarParse.back(lines);
-      var sc = score(parsed);
-      if (!best || sc > best.sc) best = { sc: sc, parsed: parsed, card: c, lines: lines };
-      if (side === "front" ? parsed.valid : (parsed.pincode && parsed.careOf)) break;      // good enough, stop turning
-      if (i === 0 && lines.length < 3) continue;
-    }
-    return { src: src, corners: corners, card: best.card, parsed: best.parsed, ok: best.sc >= (side === "front" ? 100 : 30) };
+  // ---------- optional cloud help (your Cloudflare worker, called through YOUR server) ----------
+  var cloud = { on: null, ask: null };
+  function cloudEnabled() {
+    if (!cloud.ask) cloud.ask = fetch("/api/admin/aadhaar/ocr-status", { credentials: "include", cache: "no-store" })
+      .then(function (r) { return r.json(); }).then(function (j) { cloud.on = !!(j && j.data && j.data.enabled); return cloud.on; }).catch(function () { cloud.on = false; return false; });
+    return cloud.ask;
+  }
+  async function cloudLines(canvas) {
+    var blob = await canvasBlob(canvas, 0.85), ctl = new AbortController(), timer = setTimeout(function () { ctl.abort(); }, 11000);
+    try {
+      var r = await fetch("/api/admin/aadhaar/ocr", { method: "POST", credentials: "include", signal: ctl.signal, headers: { "X-CSRF-Token": getCookie("csrf_token") || "", "Content-Type": "image/jpeg" }, body: blob });
+      var j = await r.json(); if (!r.ok || !j.data || !j.data.lines) throw new Error("cloud");
+      return j.data.lines.map(function (t, i) { return { text: t, mean: 0.9, x: 0, y: i * 40, h: 30 }; });
+    } finally { clearTimeout(timer); }
   }
 
-  // ---------- Admit Student: front / back tiles (right of the photo) + details section (bottom) ----------
+  /** The whole background job for ONE picture: corners -> straighten -> read text -> pick out the fields.
+   *  The on-device reader and (if switched on) the cloud reader run side by side; the first GOOD answer wins.
+   *  say(message, percent) drives the progress bar. */
+  async function processCard(file, side, say, straight) {
+    var useCloud = cloudEnabled();                                                // asked once, in parallel with loading
+    var off = onEngine(function (m, f) { say(m, 3 + Math.round(f * 17)); });
+    var engine; try { engine = await loadEngine(); } finally { off(); }
+    var src = file.getContext ? file : await fileToCanvas(file, 1400);
+    say("Finding the card…", 22); await tick();
+    var corners = null; try { corners = straight ? null : await engine.detectCorners(src); } catch (e) { console.warn(e); }
+    say("Straightening the card…", 34); await tick();
+    var card = corners ? await engine.warpCard(src, corners, WARP_W) : fitCanvas(src, WARP_W + 100);
+    // every candidate reading is judged as a FRONT and as a BACK, so a picture put on the wrong side is still understood
+    var scoreF = function (p) { return (p.valid ? 100 : 0) + (p.name ? 10 : 0) + (p.dob ? 5 : 0); };
+    var scoreB = function (p) { return (p.pincode ? 50 : 0) + (p.careOf ? 20 : 0) + (p.address ? 10 : 0); };
+    var enoughF = function (p) { return p.valid; }, enoughB = function (p) { return p.pincode && (p.careOf || p.address); };
+    var goodF = function (p) { return p.valid && (p.name || p.dob); };
+    var judgeLines = function (lines, c, via) {
+      var pf = AadhaarParse.front(lines), pb = AadhaarParse.back(lines), sf = scoreF(pf), sb = scoreB(pb);
+      var wantF = side === "front";
+      return { pf: pf, pb: pb, card: c, lines: lines, via: via, sc: wantF ? Math.max(sf, sb * 2) : Math.max(sb * 2, sf), scF: sf, scB: sb,
+               enough: !!(enoughF(pf) || enoughB(pb)), good: !!(goodF(pf) || enoughB(pb)) };
+    };
+    var cancelled = false;
+
+    var cloudP = null;
+    if (await useCloud) {
+      cloudP = cloudLines(card).then(function (lines) { return judgeLines(lines, card, "cloud"); }).catch(function () { return null; });
+    }
+    var localP = (async function () {
+      var best = null, rots = [0, 180, 90, 270];
+      for (var i = 0; i < rots.length && !cancelled; i++) {
+        var c = rots[i] ? rotateCanvas(card, rots[i]) : card;
+        say(i ? "Card looks turned — trying another angle…" : (cloudP ? "Reading the " + side + " (device + cloud)…" : "Reading the text on the " + side + "…"), i ? 50 + i * 12 : 45); await tick();
+        var lines = await oneAtATime(function () { return engine.readLines(c); }), cand = judgeLines(lines, c, "device");
+        if (!best || cand.sc > best.sc) best = cand;
+        if (cand.enough) break;
+      }
+      return best;
+    })();
+
+    var racers = cloudP ? [localP, cloudP] : [localP];
+    var first = null;
+    if (racers.length > 1) {
+      first = await Promise.race([
+        Promise.any(racers.map(function (pr) { return pr.then(function (r) { return r && r.good ? r : Promise.reject(); }); })).catch(function () { return null; }),
+        Promise.all(racers).then(function () { return null; }),
+      ]);
+    }
+    if (!first) { var all = (await Promise.all(racers)).filter(Boolean); first = all.sort(function (a, b) { return b.sc - a.sc; })[0]; }
+    cancelled = true;
+    say("Filling the details…", 95); await tick();
+    return { src: src, corners: corners, card: first.card, pf: first.pf, pb: first.pb, parsed: side === "front" ? first.pf : first.pb, lines: first.lines || null, via: first.via, ok: side === "front" ? first.scF >= 100 : first.scB >= 30 };
+  }
+
+  // ---------- comparing what was typed with what the card says ----------
+  function normName(s) { return String(s || "").toLowerCase().replace(/[^a-z\u0900-\u097f ]/g, " ").replace(/\s+/g, " ").trim(); }
+  function lev(a, b) { var m = a.length, n = b.length, d = []; for (var i = 0; i <= m; i++) { d[i] = [i]; } for (var j = 1; j <= n; j++) d[0][j] = j;
+    for (i = 1; i <= m; i++) for (j = 1; j <= n; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); return d[m][n]; }
+  /** "ok" | "near" | "diff" | "empty" (nothing typed) | "nocard" (card gave nothing) */
+  function cmpName(typed, card) {
+    var t = normName(typed), c = normName(card);
+    if (!c) return "nocard"; if (!t) return "empty";
+    var ts = t.split(" ").sort().join(" "), cs = c.split(" ").sort().join(" ");
+    if (ts === cs) return "ok";
+    var tt = t.split(" "), ct = c.split(" ");
+    if (tt.length >= 2 && tt.every(function (w) { return ct.indexOf(w) > -1; })) return "near";       // middle name missing
+    if (ct.length >= 2 && ct.every(function (w) { return tt.indexOf(w) > -1; })) return "near";
+    var r = 1 - lev(ts, cs) / Math.max(ts.length, cs.length);
+    return r >= 0.8 ? "near" : "diff";
+  }
+  function parseDob(s) { var m = String(s || "").match(/(\d{1,2})\D+(\d{1,2})\D+(\d{4})/); if (m) return { d: +m[1], m: +m[2], y: +m[3] }; m = String(s || "").match(/^\s*(\d{4})\s*$/); return m ? { y: +m[1] } : null; }
+  function cmpDob(typed, card) {
+    var c = parseDob(card.dob || card.yob); if (!c) return "nocard"; var t = parseDob(typed); if (!t) return "empty";
+    if (c.d == null || t.d == null) return t.y === c.y ? "ok" : "diff";
+    return t.d === c.d && t.m === c.m && t.y === c.y ? "ok" : "diff";
+  }
+  function cmpNum(typed, card) { typed = clean(typed); if (!card) return "nocard"; if (!typed) return "empty"; return typed === card ? "ok" : "diff"; }
+
+  // ---------- Admit Student ----------
+  //  o.tiles   : front / back picture tiles (right of the student photo)
+  //  o.fields  : Aadhaar number + date of birth (inside Personal Details)
+  //  o.verify  : "Verification with Aadhaar" panel (inside Personal Details)
+  //  o.addr    : permanent address block (bottom of the page)
+  //  o.getForm(): {name, father}   o.onFill(values, force)   o.watch: ids of inputs to re-verify on typing
   function mountAdmission(o) {
     var st = {
       sides: { front: { blob: null, src: null, ref: "", refBlob: null, busy: false }, back: { blob: null, src: null, ref: "", refBlob: null, busy: false } },
-      f: { number: "", name: "", father: "", rel: "", address: "", city: "", district: "", state: "", pincode: "" }, checked: false, consent: false,
+      f: { number: "", name: "", father: "", rel: "", dob: "", yob: "", address: "", city: "", district: "", state: "", pincode: "", raw: "" },
+      card: { name: "", father: "", number: "", dob: "", yob: "" }, read: { front: false, back: false }, consent: false,
     };
     var btn = "rounded-md border border-gray-300 px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50 w-full text-left";
+    var inpc = "w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none bg-white";
+    var lab = "mb-1 block text-xs font-medium text-gray-600";
+    var STEPS = ["Prepare", "Find card", "Read text", "Fill"];
+
     function tile(side, title) {
       return '<div class="rounded-xl border border-gray-200 p-3" data-side="' + side + '">' +
-        '<p class="mb-2 text-xs font-semibold text-gray-600">' + title + '</p>' +
+        '<p class="mb-2 flex items-center justify-between text-xs font-semibold text-gray-600"><span>' + title + '</span><span class="t-badge hidden rounded-full bg-green-100 px-2 py-0.5 text-[10px] font-bold text-green-700">READ ✓</span></p>' +
         '<div class="relative mb-2 flex aspect-[1.586/1] w-full items-center justify-center overflow-hidden rounded-lg border-2 border-dashed border-gray-300 bg-gray-50 text-gray-400">' +
         '<span class="t-ph px-2 text-center text-xs">No picture</span><img class="t-img hidden h-full w-full object-cover" alt="Aadhaar ' + side + '" />' +
-        '<div class="t-busy absolute inset-0 hidden items-center justify-center bg-white/70 text-xs font-medium text-blue-700"><span class="animate-pulse">Reading…</span></div></div>' +
+        '<div class="t-wait pointer-events-none absolute inset-0 hidden flex-col items-center justify-center gap-1 bg-white/60 text-blue-700"><svg class="aad-spin h-7 w-7" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-opacity=".2" stroke-width="3"/><path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg><span class="text-[11px] font-bold">⏳ Reading…</span></div><div class="t-scan pointer-events-none absolute inset-x-0 top-0 hidden h-1 bg-blue-500/80 shadow-[0_0_12px_3px_rgba(37,99,235,.55)]" style="animation:aadScan 1.6s ease-in-out infinite alternate"></div></div>' +
+        '<div class="t-prog mb-2 hidden"><div class="h-1.5 w-full overflow-hidden rounded-full bg-gray-200"><div class="t-bar h-full rounded-full bg-blue-600 transition-all duration-300" style="width:0%"></div></div>' +
+        '<div class="t-steps mt-1.5 flex justify-between text-[10px] font-medium text-gray-400">' + STEPS.map(function (x) { return "<span>" + x + "</span>"; }).join("") + '</div></div>' +
         '<p class="t-status mb-2 min-h-[1.1rem] text-[11px] text-gray-500"></p>' +
         '<div class="flex flex-col gap-1.5">' +
         '<button type="button" class="t-cam ' + btn + '">📷 Take Photo</button><button type="button" class="t-file ' + btn + '">📁 Choose File</button>' +
         '<button type="button" class="t-adj hidden ' + btn + '">✂️ Adjust corners</button><button type="button" class="t-del hidden px-1 text-left text-sm text-red-600 hover:underline">Remove</button>' +
-        '<input type="file" accept="image/*" capture="environment" class="t-in-cam hidden" /><input type="file" accept="image/*" class="t-in-file hidden" /></div></div>';
+        '<input type="file" accept="image/*" capture="environment" class="t-in-cam hidden" /><input type="file" accept="image/*" multiple class="t-in-file hidden" /></div></div>';
     }
+    if (!document.getElementById("aad-css")) { var cs = document.createElement("style"); cs.id = "aad-css"; cs.textContent = "@keyframes aadScan{from{transform:translateY(0)}to{transform:translateY(8.5rem)}}@keyframes aadPulse{50%{opacity:.45}}@keyframes aadSpin{to{transform:rotate(360deg)}}.aad-spin{animation:aadSpin .9s linear infinite}.aad-filled{background:#eff6ff!important;box-shadow:0 0 0 2px #bfdbfe}.aad-green{background:#f0fdf4!important;box-shadow:0 0 0 2px #86efac}"; document.head.appendChild(cs); }
+
     o.tiles.innerHTML =
-      '<h2 class="mb-1 text-sm font-semibold text-gray-700">Aadhaar Card <span class="font-normal text-gray-400">(optional)</span></h2>' +
-      '<p class="mb-3 text-xs text-gray-400">Add the <b>front</b> and <b>back</b> of the card. The corners are found, the card is straightened and the text is read <b>in the background</b> — name, father\'s name, address and the 12-digit number are filled in for you. Stored <b>privately</b>: only you and the student can see it.</p>' +
-      '<div class="grid grid-cols-2 gap-3">' + tile("front", "Front side") + tile("back", "Back side") + "</div>";
+      '<div class="mb-1 flex items-center justify-between gap-2"><h2 class="text-sm font-semibold text-gray-700">Aadhaar Card <span class="font-normal text-gray-400">(optional)</span></h2><span id="ad-ready" class="rounded-full bg-gray-100 px-2 py-0.5 text-[10px] font-semibold text-gray-500">⚡ Reader loading…</span></div>' +
+      '<ol id="ad-steps" class="mb-3 flex items-center gap-1.5 text-[11px] font-semibold"></ol>' +
+      '<div class="grid grid-cols-2 gap-3">' + tile("front", "Front side") + tile("back", "Back side") + "</div>" +
+      '<div id="ad-done" class="mt-3 hidden items-center justify-between gap-2 rounded-lg border border-green-200 bg-green-50 px-3 py-2 text-xs font-semibold text-green-800"><span>✓ Card read — details are filled in. Check them from top to bottom.</span><button type="button" id="ad-go" class="rounded border border-green-300 bg-white px-2 py-1 text-[11px] font-bold text-green-700 hover:bg-green-100">Go to details ↓</button></div>' +
+      '<label class="mt-3 flex items-start gap-2 text-xs text-gray-600"><input type="checkbox" id="ad-cons" class="mt-0.5" /><span>I have checked the Aadhaar details against the card, and the Aadhaar holder agrees that the study center keeps the card and number for admission records. Only the center admin and the student can see it; it can be removed any time.</span></label>';
 
-    o.details.innerHTML =
-      '<h2 class="mb-1 text-sm font-semibold text-gray-700">🪪 Aadhaar Details <span class="font-normal text-gray-400">(optional)</span></h2>' +
-      '<p id="ad-banner" class="mb-3 rounded-md bg-gray-50 px-3 py-2 text-xs text-gray-500">Add the Aadhaar card pictures above — the details appear here automatically. You can also type them yourself.</p>' +
-      '<div class="grid gap-3 sm:grid-cols-2">' +
-      '<div><label class="mb-1 block text-xs font-medium text-gray-600">Aadhaar number</label><input id="ad-num" inputmode="numeric" autocomplete="off" maxlength="14" placeholder="XXXX XXXX XXXX" class="w-full rounded-md border border-gray-300 px-3 py-2 text-base font-semibold tracking-widest focus:border-blue-500 focus:outline-none" /><p id="ad-num-stat" class="mt-1 text-xs"></p></div>' +
-      '<div><label class="mb-1 block text-xs font-medium text-gray-600">Name on card</label><input id="ad-name" maxlength="120" class="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none" /></div>' +
-      '<div><label class="mb-1 block text-xs font-medium text-gray-600">Father / guardian name <span id="ad-rel" class="text-gray-400"></span></label><input id="ad-father" maxlength="120" class="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none" /></div>' +
-      '</div>' +
-      '<div class="mt-3 flex flex-wrap items-center gap-2"><button type="button" id="ad-apply" class="rounded-md border border-blue-300 px-3 py-1.5 text-sm font-medium text-blue-700 hover:bg-blue-50">⬆ Fill student name &amp; father from these details</button><span class="text-[11px] text-gray-400">Filled automatically; this button fills them again.</span></div>' +
-      '<label class="mt-4 flex items-start gap-2 text-sm text-gray-700"><input type="checkbox" id="ad-checked" class="mt-0.5" /><span><b>I have checked</b> the details above and the filled admission form against the Aadhaar card.</span></label>' +
-      '<label class="mt-2 flex items-start gap-2 text-xs text-gray-600"><input type="checkbox" id="ad-cons" class="mt-0.5" /><span>The Aadhaar holder agrees that the study center keeps this card and number for admission records. Only the center admin and the student can see it; it can be removed any time.</span></label>';
-
-
-    var inpc = "w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none bg-white";
-    if (o.addr) o.addr.innerHTML =
-      '<h3 class="mb-1 text-sm font-semibold text-gray-700">🪪 Aadhaar Card <span class="font-normal text-gray-400">— address on the card (home / permanent)</span></h3>' +
-      '<p class="mb-3 text-xs text-gray-400">Filled from the back of the Aadhaar card. This can be different from the address above, where the student lives now. Check it against the card.</p>' +
+    o.addr.innerHTML =
+      '<div class="mb-3 flex flex-wrap items-center justify-between gap-2"><h3 class="text-sm font-bold text-green-900">🏠 Permanent address <span class="font-normal text-green-700/70">— as on the Aadhaar card</span></h3><span id="aa-auto" class="hidden rounded-full bg-green-100 px-2.5 py-0.5 text-[10px] font-bold text-green-700">✓ Extracted from Aadhaar</span></div>' +
+      '<div id="aa-rawbox" class="mb-3 hidden rounded-lg border border-dashed border-green-300 bg-white/70 px-3 py-2"><p class="mb-0.5 text-[10px] font-bold uppercase tracking-wide text-green-700/70">As printed on the card</p><p id="aa-raw" class="text-sm leading-snug text-gray-700"></p></div>' +
       '<div class="grid grid-cols-2 gap-3">' +
-      '<div class="col-span-2"><label class="mb-1 block text-xs font-medium text-gray-600">Address line</label><input id="aa-line" maxlength="300" class="' + inpc + '" /></div>' +
-      '<div><label class="mb-1 block text-xs font-medium text-gray-600">City / Village</label><input id="aa-city" maxlength="100" class="' + inpc + '" /></div>' +
-      '<div><label class="mb-1 block text-xs font-medium text-gray-600">State / UT</label><select id="aa-state" class="' + inpc + '"></select></div>' +
-      '<div><label class="mb-1 block text-xs font-medium text-gray-600">District</label><select id="aa-district" class="' + inpc + '"></select><input id="aa-district-other" maxlength="100" placeholder="Type district name" class="mt-1 hidden ' + inpc + '" /></div>' +
-      '<div><label class="mb-1 block text-xs font-medium text-gray-600">Pincode</label><input id="aa-pin" inputmode="numeric" maxlength="6" placeholder="6-digit" class="' + inpc + '" /><p id="aa-hint" class="mt-1 text-[11px] text-gray-400"></p><button type="button" id="aa-unlock" class="hidden text-[11px] text-blue-600 hover:underline">My pincode starts differently</button></div>' +
-      '</div>' +
-      '<div class="mt-3"><button type="button" id="aa-copy" class="rounded-md border border-gray-300 px-3 py-1.5 text-sm text-gray-700 hover:bg-gray-50">⬆ Student lives at this address too — copy to the address above</button></div>';
-    var A = function (id) { return o.addr ? o.addr.querySelector("#" + id) : null; };
-    var geoA = null, pinA = null;
-    if (o.addr && window.IndiaGeo) {
-      geoA = IndiaGeo.bind({ state: A("aa-state"), district: A("aa-district"), other: A("aa-district-other") });
-      if (window.IndiaPins) pinA = IndiaPins.bindPincode({ input: A("aa-pin"), hint: A("aa-hint"), unlock: A("aa-unlock") }, function () { return { state: A("aa-state").value, district: geoA.district() }; });
-      var syncPlace = function () { st.f.state = A("aa-state").value; st.f.district = geoA.district(); pinA && pinA.refresh(); st.f.pincode = A("aa-pin").value; };
-      ["aa-state", "aa-district"].forEach(function (id) { A(id).addEventListener("change", syncPlace); });
-      A("aa-district-other").addEventListener("input", syncPlace);
-      A("aa-line").addEventListener("input", function (e) { st.f.address = e.target.value; });
-      A("aa-city").addEventListener("input", function (e) { st.f.city = e.target.value; });
-      A("aa-pin").addEventListener("input", function (e) { st.f.pincode = e.target.value.replace(/\D/g, "").slice(0, 6); });
-      A("aa-copy").onclick = function () { syncPlace(); o.onCopyAddress && o.onCopyAddress({ address: st.f.address, city: st.f.city, state: st.f.state, district: st.f.district, pincode: st.f.pincode }); note("Copied to the main address", "success"); };
-    }
+      '<div class="col-span-2"><label class="' + lab + '">Address line <span class="font-normal text-gray-400">(house, street, locality)</span></label><textarea id="aa-line" rows="2" maxlength="300" placeholder="Address as printed on the card" class="' + inpc + ' min-h-[3.5rem] resize-y text-base leading-snug"></textarea></div>' +
+      '<div class="col-span-1"><label class="' + lab + '">Village / City</label><input id="aa-city" maxlength="100" class="' + inpc + '" /></div>' +
+      '<div class="col-span-1"><label class="' + lab + '">State / UT</label><select id="aa-state" class="' + inpc + '"></select></div>' +
+      '<div class="col-span-1"><label class="' + lab + '">District</label><select id="aa-district" class="' + inpc + '"></select><input id="aa-district-other" maxlength="100" placeholder="Type district name" class="mt-1 hidden ' + inpc + '" /></div>' +
+      '<div class="col-span-1"><label class="' + lab + '">Pincode</label><input id="aa-pin" inputmode="numeric" maxlength="6" placeholder="6-digit" class="' + inpc + '" /><p id="aa-hint" class="mt-1 text-[11px] text-gray-500"></p><button type="button" id="aa-unlock" class="hidden text-[11px] text-blue-600 hover:underline">My pincode starts differently</button></div>' +
+      '</div>';
 
     var T = function (side) { return o.tiles.querySelector('[data-side="' + side + '"]'); };
-    var Q = function (id) { return o.details.querySelector("#" + id); };
+    var Q = function (id) { return document.getElementById(id); };
+    var geoA = IndiaGeo.bind({ state: Q("aa-state"), district: Q("aa-district"), other: Q("aa-district-other") });
+    var pinA = window.IndiaPins ? IndiaPins.bindPincode({ input: Q("aa-pin"), hint: Q("aa-hint"), unlock: Q("aa-unlock") }, function () { return { state: Q("aa-state").value, district: geoA.district() }; }) : null;
     function hasAny() { return !!(st.f.number || st.sides.front.blob || st.sides.back.blob); }
-    function paintNumber() { var j = judge(st.f.number); Q("ad-num-stat").className = "mt-1 text-xs " + j.cls; Q("ad-num-stat").textContent = j.text; }
-    function paintFields() {
-      Q("ad-num").value = fmt(st.f.number); Q("ad-name").value = st.f.name; Q("ad-father").value = st.f.father; Q("ad-rel").textContent = st.f.rel ? "(" + st.f.rel + ")" : "";
-      if (geoA) {
-        A("aa-line").value = st.f.address; A("aa-city").value = st.f.city;
-        geoA.set(st.f.state, st.f.district); pinA && pinA.refresh();
-        var pv = st.f.pincode; A("aa-pin").value = pv; pinA && pinA.refresh();
-        if (pv && A("aa-pin").value !== pv) { A("aa-unlock").click(); A("aa-pin").value = pv; pinA.refresh(); }
-        if (/^\d{6}$/.test(pv) && !st.f.state && window.IndiaPins) { var rv = IndiaPins.reverse(pv); if (rv) { st.f.state = rv.state; st.f.district = rv.district; geoA.set(rv.state, rv.district); pinA.refresh(); } }
-      }
-      paintNumber();
-    }
-    function banner(msg, cls) { var b = Q("ad-banner"); b.className = "mb-3 rounded-md px-3 py-2 text-xs " + (cls || "bg-gray-50 text-gray-500"); b.textContent = msg; }
-    function applyToForm(force) {
-      var first = st.f.name.split(" "), last = first.length > 1 ? first.pop() : "";
-      o.onFill && o.onFill({ firstName: first.join(" "), lastName: last, parentName: st.f.father }, !!force);
-    }
 
+    // ---- verification panel
+    var BADGE = {
+      ok: ['bg-green-100 text-green-700', "✓ Matches the card"], near: ['bg-amber-100 text-amber-700', "≈ Almost matches"],
+      diff: ['bg-red-100 text-red-700', "✗ Different from card"], empty: ['bg-gray-100 text-gray-500', "Not entered"], nocard: ['bg-gray-100 text-gray-400', "Not read from card"],
+    };
+    function formVals() { var f = o.getForm ? o.getForm() : {}; return { name: f.name || "", father: f.father || "" }; }
+    function rows() {
+      var f = formVals();
+      return [
+        { k: "name", label: "Full name", typed: f.name, card: st.card.name, st: cmpName(f.name, st.card.name) },
+        { k: "father", label: "Father / guardian", typed: f.father, card: st.card.father, st: cmpName(f.father, st.card.father) },
+        { k: "number", label: "Aadhaar number", typed: fmt(st.f.number), card: fmt(st.card.number), st: cmpNum(st.f.number, st.card.number) },
+        { k: "dob", label: "Date of birth", typed: st.f.dob, card: st.card.dob || st.card.yob, st: cmpDob(st.f.dob, st.card) },
+      ];
+    }
+    function verdict() {
+      var r = rows(), read = st.read.front || st.read.back;
+      if (!read) return "unverified";
+      var known = r.filter(function (x) { return x.st !== "nocard"; });
+      if (!known.length) return "unverified";
+      return known.every(function (x) { return x.st === "ok"; }) && known.some(function (x) { return x.k === "name"; }) ? "verified" : "partial";
+    }
+    function paintVerify() {
+      var box = Q("ad-vbox"); if (!box) return;
+      var read = st.read.front || st.read.back, v = verdict(), r = rows();
+      if (!read) {
+        box.innerHTML = '<div class="rounded-lg border border-dashed border-gray-300 bg-gray-50 p-3 text-xs text-gray-500">🛡️ <b>Verification with Aadhaar</b> — add the Aadhaar card picture (right side, above). Name, father name, number and date of birth are then checked against the card automatically — also for details typed by hand.</div>'; return;
+      }
+      var head = v === "verified" ? ['bg-green-50 border-green-200 text-green-800', "✓ Verified with Aadhaar card"] : ['bg-amber-50 border-amber-200 text-amber-800', "⚠ Please check the highlighted details"];
+      box.innerHTML = '<div class="rounded-lg border ' + head[0] + ' p-3"><p class="mb-2 text-sm font-bold">🛡️ ' + head[1] + '</p><div class="space-y-1.5">' +
+        r.map(function (x) {
+          var b = BADGE[x.st];
+          return '<div class="flex flex-wrap items-center gap-x-2 gap-y-0.5 rounded-md bg-white/70 px-2 py-1.5 text-xs"><span class="w-28 flex-shrink-0 font-semibold text-gray-700">' + x.label + '</span><span class="rounded-full px-2 py-0.5 text-[10px] font-bold ' + b[0] + '">' + b[1] + "</span>" +
+            ((x.st === "diff" || x.st === "near" || x.st === "empty") && x.card ? '<span class="text-gray-500">Card: <b class="text-gray-800">' + esc(x.card) + '</b></span><button type="button" data-use="' + x.k + '" class="ml-auto rounded border border-blue-300 px-2 py-0.5 text-[11px] font-semibold text-blue-700 hover:bg-blue-50">Use card value</button>' : "") + "</div>";
+        }).join("") + "</div></div>";
+      Array.prototype.forEach.call(box.querySelectorAll("[data-use]"), function (b) { b.onclick = function () { useCard(b.getAttribute("data-use")); }; });
+    }
+    function useCard(k) {
+      if (k === "name") o.onFill({ fullName: st.card.name }, true);
+      if (k === "father") o.onFill({ parentName: st.card.father }, true);
+      if (k === "number") { st.f.number = st.card.number; paintNumber(); Q("ad-num").value = fmt(st.f.number); }
+      if (k === "dob") { st.f.dob = st.card.dob || st.card.yob; Q("ad-dob").value = st.f.dob; }
+      paintVerify();
+    }
+    function paintNumber() { var j = judge(st.f.number); Q("ad-num-stat").className = "mt-1 text-xs " + j.cls; Q("ad-num-stat").textContent = j.text; }
+    function paintAddr() {
+      Q("aa-line").value = st.f.address; Q("aa-city").value = st.f.city;
+      geoA.set(st.f.state, st.f.district); pinA && pinA.refresh();
+      var pv = st.f.pincode; Q("aa-pin").value = pv; pinA && pinA.refresh();
+      if (pv && Q("aa-pin").value !== pv) { Q("aa-unlock").click(); Q("aa-pin").value = pv; pinA.refresh(); }
+      if (/^\d{6}$/.test(pv) && !st.f.state && window.IndiaPins) { var rv = IndiaPins.reverse(pv); if (rv) { st.f.state = rv.state; st.f.district = rv.district; geoA.set(rv.state, rv.district); pinA && pinA.refresh(); } }
+      Q("aa-rawbox").classList.toggle("hidden", !st.f.raw); Q("aa-raw").textContent = st.f.raw;
+    }
+    function paintAll() { Q("ad-num").value = fmt(st.f.number); Q("ad-dob").value = st.f.dob; paintNumber(); paintAddr(); paintVerify(); }
+
+    // ---- steps (1 Upload -> 2 Reading -> 3 Check), lock while reading, "done" banner
+    var lockBoxes = [o.addr].concat(o.lock || []);
+    lockBoxes.forEach(function (bx) {
+      bx.style.position = "relative";
+      var ov = document.createElement("div"); ov.className = "aad-lock hidden absolute inset-0 z-10 flex-col items-center justify-center gap-2 rounded-xl bg-white/80 text-blue-700 backdrop-blur-[2px]";
+      ov.innerHTML = '<svg class="aad-spin h-8 w-8" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-opacity=".2" stroke-width="3"/><path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg><p class="px-4 text-center text-xs font-bold">⏳ Reading the Aadhaar card… the details open here when it is done</p>';
+      bx.appendChild(ov);
+    });
+    function anyBusy() { return st.sides.front.busy || st.sides.back.busy; }
+    function paintFlow() {
+      var busy = anyBusy(), read = st.read.front || st.read.back, step = busy ? 1 : read ? 2 : 0;
+      lockBoxes.forEach(function (bx) { var ov = bx.querySelector(".aad-lock"); ov.classList.toggle("hidden", !busy); ov.classList.toggle("flex", busy); });
+      Q("ad-steps").innerHTML = ["Upload", "Reading", "Check details"].map(function (n, i) {
+        var cls = i < step ? "bg-green-100 text-green-700" : i === step ? "bg-blue-600 text-white" : "bg-gray-100 text-gray-400";
+        return '<li class="flex items-center gap-1.5"><span class="flex h-5 w-5 items-center justify-center rounded-full text-[10px] ' + cls + '">' + (i < step ? "✓" : i + 1) + '</span><span class="' + (i === step ? "text-gray-800" : "text-gray-400") + '">' + n + "</span></li>" + (i < 2 ? '<li class="h-px w-4 bg-gray-200"></li>' : "");
+      }).join("");
+      var d = Q("ad-done"); d.classList.toggle("hidden", !(step === 2));
+    }
+    function mark(ids) { ids.forEach(function (id) { var e = Q(id); if (e && e.value) e.classList.add(id.indexOf("aa-") === 0 ? "aad-green" : "aad-filled"); }); }
+    ["ad-num", "ad-dob", "aa-line", "aa-city", "aa-state", "aa-district", "aa-pin"].forEach(function (id) {
+      var e = Q(id); ["input", "change"].forEach(function (ev) { e.addEventListener(ev, function (x) { if (x.isTrusted) { e.classList.remove("aad-filled"); e.classList.remove("aad-green"); } }); });
+    });
+
+    // ---- tiles
     function paintTile(side) {
       var t = T(side), s = st.sides[side];
       t.querySelector(".t-ph").classList.toggle("hidden", !!s.preview); t.querySelector(".t-img").classList.toggle("hidden", !s.preview);
       if (s.preview) t.querySelector(".t-img").src = s.preview;
-      t.querySelector(".t-busy").classList.toggle("hidden", !s.busy); t.querySelector(".t-busy").classList.toggle("flex", !!s.busy);
+      t.querySelector(".t-scan").classList.toggle("hidden", !s.busy);
+      t.querySelector(".t-wait").classList.toggle("hidden", !s.busy); t.querySelector(".t-wait").classList.toggle("flex", !!s.busy);
+      t.querySelector(".t-prog").classList.toggle("hidden", !s.busy);
+      t.querySelector(".t-bar").style.width = (s.pct || 0) + "%";
+      var stepIdx = (s.pct || 0) < 20 ? 0 : (s.pct || 0) < 40 ? 1 : (s.pct || 0) < 92 ? 2 : 3;
+      Array.prototype.forEach.call(t.querySelectorAll(".t-steps span"), function (e, i) { e.className = i <= stepIdx ? "text-blue-700" : ""; });
+      t.querySelector(".t-badge").classList.toggle("hidden", !st.read[side]);
       t.querySelector(".t-adj").classList.toggle("hidden", !s.src || s.busy); t.querySelector(".t-del").classList.toggle("hidden", !s.preview || s.busy);
       t.querySelector(".t-status").textContent = s.msg || ""; t.querySelector(".t-status").className = "t-status mb-2 min-h-[1.1rem] text-[11px] " + (s.msgCls || "text-gray-500");
     }
 
     function merge(side, p) {
-      var f = st.f;
+      var f = st.f, c = st.card;
       if (side === "front") {
-        if (p.number && (p.valid || !f.number)) f.number = p.number;
-        if (p.name) f.name = p.name;
-        if (p.careOf && !f.father) { f.father = p.careOf.name; f.rel = p.careOf.rel; }
+        if (p.number && (p.valid || !f.number)) { c.number = p.number; f.number = p.number; }
+        if (p.name) { c.name = p.name; f.name = p.name; }
+        if (p.dob) { c.dob = p.dob; f.dob = p.dob; } else if (p.yob) { c.yob = p.yob; if (!f.dob) f.dob = p.yob; }
+        if (p.careOf && !c.father) { c.father = p.careOf.name; f.father = p.careOf.name; f.rel = p.careOf.rel; }
       } else {
-        if (p.number && !f.number) f.number = p.number;
-        if (p.careOf) { f.father = p.careOf.name; f.rel = p.careOf.rel; }
+        if (p.number && !f.number) { c.number = p.number; f.number = p.number; }
+        if (p.careOf) { c.father = p.careOf.name; f.father = p.careOf.name; f.rel = p.careOf.rel; }
         if (p.address) f.address = p.address; if (p.city) f.city = p.city;
         if (p.state) f.state = p.state; if (p.district) f.district = p.district; if (p.pincode) f.pincode = p.pincode;
+        if (p.raw) f.raw = p.raw;
+        Q("aa-auto").classList.remove("hidden");
       }
-      paintFields(); applyToForm(false);
+      st.read[side] = true; 
+      paintAll();
+      // the admission form: only EMPTY name / father boxes are filled (what you typed is kept and verified instead)
+      var nm = (st.f.name || "").split(" "), last = nm.length > 1 ? nm.pop() : "";
+      o.onFill && o.onFill({ fullName: st.f.name, parentName: st.f.father }, false);
+      paintVerify();
     }
 
     async function handle(side, file, manualCanvas) {
-      var s = st.sides[side];
-      s.busy = true; s.msg = "Starting…"; s.msgCls = "text-blue-600"; if (!manualCanvas) { s.preview = URL.createObjectURL(file); } paintTile(side);
-      banner("Reading the " + side + " of the card in the background — you can keep filling the form.", "bg-blue-50 text-blue-700");
+      var s = st.sides[side], t0 = Date.now();
+      var sd = function () { return st.sides.front === s ? "front" : "back"; };          // which tile this picture sits in right now
+      s.busy = true; s.pct = 2; s.msg = "Starting…"; s.msgCls = "text-blue-600"; if (!manualCanvas) s.preview = URL.createObjectURL(file); paintTile(side); paintFlow();
       try {
-        var r = await enqueue(function () { return processCard(manualCanvas || file, side, function (m) { s.msg = m; paintTile(side); }, !!manualCanvas); });
-        s.src = r.src; s.blob = await canvasBlob(r.card, 0.9); s.ref = ""; s.preview = URL.createObjectURL(s.blob);
-        merge(side, r.parsed);
-        s.msg = r.ok ? "✓ Card read" : "Could not read everything — check the details below or use “Adjust corners”."; s.msgCls = r.ok ? "text-green-600" : "text-amber-600";
-        banner(r.ok ? "✓ Details were filled from the " + side + " of the card. Please check them against the card." : "The " + side + " was read only partly. Check every field below (or press “Adjust corners” on the picture).", r.ok ? "bg-green-50 text-green-700" : "bg-amber-50 text-amber-700");
+        var r = await processCard(manualCanvas || file, side, function (m, pct) { s.msg = m; if (pct != null) s.pct = pct; paintTile(sd()); }, !!manualCanvas);
+        var parsed = r.parsed;
+        var at = sd();
+        var okNow = at === "front" ? !!parsed.valid : !!(parsed.pincode || (parsed.careOf && parsed.address));
+        s.src = r.src; s.blob = await canvasBlob(r.card, 0.88); s.ref = ""; s.preview = URL.createObjectURL(s.blob); s.pct = 100;
+        merge(at, parsed);
+        var secs = ((Date.now() - t0) / 1000).toFixed(1);
+        s.msg = okNow ? "✓ Read in " + secs + " s" + (r.via === "cloud" ? " (cloud)" : "") : "Read only partly — check the details, or use “Adjust corners”."; s.msgCls = okNow ? "text-green-600" : "text-amber-600";
       } catch (e) {
         console.error(e);
-        s.blob = s.blob || (file && file.size ? file : null); s.msg = "The card reader could not start. The picture is saved — please type the details below."; s.msgCls = "text-amber-600";
-        banner("Automatic reading is not available right now. Please type the Aadhaar details yourself.", "bg-amber-50 text-amber-700");
-        if (!s.src && file && file.size) { try { s.src = await fileToCanvas(file, 1800); } catch (e2) {} if (s.src && !s.blob) s.blob = await canvasBlob(s.src, 0.9); }
+        s.msg = "Automatic reading is not available — the picture is saved, please type the details."; s.msgCls = "text-amber-600";
+        if (file && file.size) { try { s.src = await fileToCanvas(file, 1400); s.blob = await canvasBlob(s.src, 0.88); } catch (e2) {} }
       }
-      s.busy = false; paintTile(side);
+      s.busy = false; paintTile(sd()); paintVerify(); paintFlow();
+      if (!anyBusy()) mark(["ad-num", "ad-dob", "aa-line", "aa-city", "aa-state", "aa-district", "aa-pin"]);
     }
 
     ["front", "back"].forEach(function (side) {
       var t = T(side);
       t.querySelector(".t-cam").onclick = function () { t.querySelector(".t-in-cam").click(); };
       t.querySelector(".t-file").onclick = function () { t.querySelector(".t-in-file").click(); };
-      [".t-in-cam", ".t-in-file"].forEach(function (c) { t.querySelector(c).onchange = function (e) { var f = e.target.files[0]; e.target.value = ""; if (f) handle(side, f); }; });
-      t.querySelector(".t-adj").onclick = async function () {              // manual corners, then read again
+      [".t-in-cam", ".t-in-file"].forEach(function (c) { t.querySelector(c).onchange = function (e) {
+        var fs = Array.prototype.slice.call(e.target.files); e.target.value = ""; if (!fs.length) return;
+        if (fs.length > 1) { handle("front", fs[0]); handle("back", fs[1]); } else handle(side, fs[0]);        // two pictures chosen -> both sides are read together
+      }; });
+      t.querySelector(".t-adj").onclick = async function () {
         var s = st.sides[side]; if (!s.src) return;
         var r = await scan(s.src, { needConsent: false, noNumber: true, title: "Adjust the corners — " + side }); if (!r || !r.canvas) return;
         handle(side, null, r.canvas);
       };
-      t.querySelector(".t-del").onclick = function () { st.sides[side] = { blob: null, src: null, ref: "", refBlob: null, busy: false }; paintTile(side); };
+      t.querySelector(".t-del").onclick = function () {
+        st.sides[side] = { blob: null, src: null, ref: "", refBlob: null, busy: false }; st.read[side] = false;
+        if (side === "front") { st.card.name = st.card.number = st.card.dob = st.card.yob = ""; if (!st.read.back) st.card.father = ""; }
+        paintTile(side); paintVerify(); paintFlow();
+      };
     });
 
-    var upd = function () { st.f.number = clean(Q("ad-num").value); Q("ad-num").value = fmt(st.f.number); paintNumber(); };
-    Q("ad-num").addEventListener("input", upd);
-    Q("ad-name").addEventListener("input", function (e) { st.f.name = e.target.value; applyToForm(false); });
-    Q("ad-father").addEventListener("input", function (e) { st.f.father = e.target.value; applyToForm(false); });
-    Q("ad-apply").onclick = function () { applyToForm(true); note("Name and father filled from the Aadhaar details", "success"); };
-    Q("ad-checked").addEventListener("change", function (e) { st.checked = e.target.checked; });
+    // ---- typing
+    Q("ad-num").addEventListener("input", function () { st.f.number = clean(Q("ad-num").value); Q("ad-num").value = fmt(st.f.number); paintNumber(); paintVerify(); });
+    Q("ad-dob").addEventListener("input", function (e) {
+      var d = e.target.value.replace(/\D/g, "").slice(0, 8), out = d.slice(0, 2) + (d.length > 2 ? "/" + d.slice(2, 4) : "") + (d.length > 4 ? "/" + d.slice(4) : "");
+      e.target.value = out; st.f.dob = out; paintVerify();
+    });
+    (o.watch || []).forEach(function (id) { var e = Q(id); if (e) e.addEventListener("input", paintVerify); });
+    var syncPlace = function () { st.f.state = Q("aa-state").value; st.f.district = geoA.district(); pinA && pinA.refresh(); st.f.pincode = Q("aa-pin").value; };
+    ["aa-state", "aa-district"].forEach(function (id) { Q(id).addEventListener("change", syncPlace); });
+    Q("aa-district-other").addEventListener("input", syncPlace);
+    Q("aa-line").addEventListener("input", function (e) { st.f.address = e.target.value; });
+    Q("aa-city").addEventListener("input", function (e) { st.f.city = e.target.value; });
+    Q("aa-pin").addEventListener("input", function (e) { st.f.pincode = e.target.value.replace(/\D/g, "").slice(0, 6); });
+    function permanent() { syncPlace(); return { address: st.f.address, city: st.f.city, state: st.f.state, district: st.f.district, pincode: st.f.pincode }; }
+    Q("ad-go").onclick = function () { o.fields.scrollIntoView({ behavior: "smooth", block: "center" }); };
     Q("ad-cons").addEventListener("change", function (e) { st.consent = e.target.checked; });
-    paintFields(); paintTile("front"); paintTile("back");
+
+    // ---- warm-up: load the reader while the admin fills the form, so the first card is read at once
+    var ready = Q("ad-ready");
+    function setReady(msg, ok) { ready.textContent = msg + (ok && cloud.on ? " + cloud" : ""); ready.className = "rounded-full px-2 py-0.5 text-[10px] font-semibold " + (ok ? "bg-green-100 text-green-700" : "bg-gray-100 text-gray-500"); }
+    if (engineReady) setReady("⚡ Reader ready", true);
+    else {
+      var off = onEngine(function (m, f) { if (f >= 1) { setReady("⚡ Reader ready", true); } else setReady("⚡ Reader loading " + Math.round(f * 100) + "%", false); });
+      var warm = function () { loadEngine().then(function (m) { try { m.loadOcr(); } catch (e) {} off(); setReady("⚡ Reader ready", true); }, function () { off(); setReady("Reader offline — type the details", false); }); };
+      if (window.requestIdleCallback) requestIdleCallback(warm, { timeout: 2500 }); else setTimeout(warm, 1200);
+    }
+    cloudEnabled().then(function (on) { if (on && engineReady) setReady("⚡ Reader ready", true); });
+    paintAll(); paintTile("front"); paintTile("back"); paintFlow();
 
     async function up(side) {
       var s = st.sides[side]; if (!s.blob) return "";
@@ -400,17 +583,22 @@
       s.ref = json.data.url; s.refBlob = s.blob; return s.ref;
     }
     return {
-      /** "" when fine, else a message for the admin */
       validate: function () {
         if (st.sides.front.busy || st.sides.back.busy) return "The Aadhaar card is still being read — please wait a few seconds.";
         var j = judge(st.f.number);
         if (st.f.number && j.ok === false) return "The Aadhaar number is not correct. Fix it or clear it (Aadhaar is optional).";
-        if (hasAny() && !st.checked) return "Please tick “I have checked the details” in the Aadhaar Details section.";
-        if (hasAny() && !st.consent) return "Please tick the Aadhaar consent box (or remove the Aadhaar details).";
+        if (hasAny() && !st.consent) return "Please tick the box under the Aadhaar pictures (details checked + consent), or remove the Aadhaar details.";
         return "";
       },
       upload: async function () { return { front: await up("front"), back: await up("back") }; },
-      data: function () { return { aadhaarNumber: st.f.number, aadhaarConsent: !!(st.consent && hasAny()), aadhaarAddress: hasAny() ? { name: st.f.name, relation: st.f.rel, father: st.f.father, line: st.f.address, city: st.f.city, state: st.f.state, district: st.f.district, pincode: st.f.pincode } : null }; },
+      data: function () {
+        var p = permanent();
+        return { aadhaarNumber: st.f.number, aadhaarConsent: !!(st.consent && hasAny()),
+          aadhaarAddress: hasAny() ? { name: st.f.name, relation: st.f.rel, father: st.f.father, dob: st.f.dob, line: p.address, city: p.city, state: p.state, district: p.district, pincode: p.pincode, verified: verdict() } : null };
+      },
+      permanentAddress: permanent,
+      verdict: verdict,
+      refreshVerify: paintVerify,
       busy: function () { return st.sides.front.busy || st.sides.back.busy; },
     };
   }
@@ -434,7 +622,7 @@
         '<div class="flex flex-wrap items-center gap-3">' + numText +
         (info && info.hasNumber ? '<button type="button" id="ac-show" class="rounded border border-gray-300 px-2 py-0.5 text-xs text-gray-600 hover:bg-gray-50">' + (shown ? "Hide" : "Show") + "</button>" : "") + "</div>" +
         (info && (info.cardUrl || info.backUrl) ? '<div class="mt-3 flex flex-wrap gap-3">' + [["cardUrl", "Front"], ["backUrl", "Back"]].map(function (x) { return info[x[0]] ? '<div><a href="' + esc(info[x[0]]) + '" target="_blank" rel="noopener"><img src="' + esc(info[x[0]]) + '" alt="Aadhaar ' + x[1] + '" class="max-h-44 rounded-lg border border-gray-200" /></a><p class="text-[11px] text-gray-400">' + x[1] + "</p></div>" : ""; }).join("") + "</div>" : '<p class="mt-2 text-xs text-gray-400">No card photo.</p>') +
-        (info && info.address ? '<div class="mt-3 rounded-lg bg-gray-50 p-3 text-sm text-gray-700"><p class="mb-0.5 text-xs font-semibold text-gray-500">Aadhaar address (home)</p>' + esc([info.address.line, info.address.city, info.address.district, info.address.state, info.address.pincode].filter(Boolean).join(", ")) + (info.address.father ? '<p class="mt-1 text-xs text-gray-500">' + esc((info.address.relation || "S/O") + " " + info.address.father) + "</p>" : "") + "</div>" : "") +
+        (info && info.address ? '<div class="mt-3 rounded-lg bg-gray-50 p-3 text-sm text-gray-700"><p class="mb-0.5 flex flex-wrap items-center gap-2 text-xs font-semibold text-gray-500">Permanent address (Aadhaar) ' + (info.address.verified === "verified" ? '<span class="rounded-full bg-green-100 px-2 py-0.5 text-[10px] font-bold text-green-700">✓ Verified with Aadhaar</span>' : '<span class="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-700">Not fully verified</span>') + '</p>' + esc([info.address.line, info.address.city, info.address.district, info.address.state, info.address.pincode].filter(Boolean).join(", ")) + (info.address.father || info.address.dob ? '<p class="mt-1 text-xs text-gray-500">' + esc([info.address.father ? (info.address.relation || "S/O") + " " + info.address.father : "", info.address.dob ? "DOB " + info.address.dob : ""].filter(Boolean).join(" · ")) + "</p>" : "") + "</div>" : "") +
         '<div class="mt-3 flex flex-wrap gap-2">' +
         '<button type="button" id="ac-cam" class="rounded-md border border-blue-300 px-3 py-1.5 text-xs font-medium text-blue-700 hover:bg-blue-50">📷 ' + (has ? "Update (take photo)" : "Add (take photo)") + "</button>" +
         '<button type="button" id="ac-file" class="rounded-md border border-blue-300 px-3 py-1.5 text-xs font-medium text-blue-700 hover:bg-blue-50">📁 ' + (has ? "Update (choose file)" : "Add (choose file)") + "</button>" +

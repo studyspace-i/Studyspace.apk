@@ -8,6 +8,10 @@
   if (P === window || !P.AppCore) { de.classList.add("standalone"); return; }
   var core = P.AppCore, shell = P.AppShell, CFG = core.cfg;
   de.classList.add("in-shell");
+  // Choosing a file / photo opens the phone's picker. Coming back from it must never ask for the passcode.
+  document.addEventListener("click", function (e) {
+    try { var g = e.target.closest && e.target.closest("input[type=file]"); if (g && core.guard) { core.guard.on(); var done = function () { core.guard.off(8000); window.removeEventListener("focus", done); g.removeEventListener("change", done); g.removeEventListener("cancel", done); }; g.addEventListener("change", done); g.addEventListener("cancel", done); window.addEventListener("focus", function f() { window.removeEventListener("focus", f); setTimeout(done, 1500); }); setTimeout(done, 180000); } } catch (x) {}
+  }, true);
   // The floating bar: (1) hides while this page scrolls down and returns when it scrolls up,
   // (2) is completely hidden while ANY sheet / pop-up / dialog of this page is open.
   (function () {
@@ -41,7 +45,7 @@
     function queue() { if (!st) st = setTimeout(check, 80); }
     function start() { try { new MutationObserver(queue).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ["class", "style", "hidden", "open"] }); } catch (e) {} check(); }
     if (document.body) start(); else document.addEventListener("DOMContentLoaded", start);
-    window.addEventListener("pagehide", function () { try { shell.sheet(window, false); } catch (e) {} });
+    window.addEventListener("pagehide", function () { try { shell.sheet(window, false); shell.immersive(window, false); } catch (e) {} });
   })();
 
   var path = location.pathname;
@@ -51,6 +55,9 @@
 
   var realFetch = window.fetch.bind(window);
   window.fetch = function (input, init) {
+    // The card reader runs fully ON THE PHONE (fast, works offline). The optional cloud reader sends a raw picture body,
+    // which the phone's native HTTP client cannot do, so it is switched off inside the app.
+    if (typeof input === "string" && input.indexOf("/api/admin/aadhaar/ocr-status") === 0) return Promise.resolve(new Response(JSON.stringify({ success: true, data: { enabled: false } }), { status: 200, headers: { "Content-Type": "application/json" } }));
     if (typeof input === "string" && input.indexOf("/api/") === 0) {
       return core.fetch(input, init || {}).catch(function (e) {
         if (/No connection/i.test(String(e && e.message)) && String((init && init.method) || "GET").toUpperCase() === "GET" && P.AppShellNet) P.AppShellNet.fail();

@@ -46,6 +46,15 @@
 .wz-bad{border-color:#f43f5e!important;box-shadow:0 0 0 3px rgba(244,63,94,.18)!important;animation:wzShake .35s}@keyframes wzShake{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
 @media (min-width:760px){#wiz{max-width:720px;margin:0 auto}}
 html[data-theme=dark] .wz-head{background:linear-gradient(135deg,rgba(38,43,80,.9),rgba(26,30,58,.8));border-color:rgba(255,255,255,.1)}html[data-theme=dark] .wz-c{background:#171c38;border-color:rgba(255,255,255,.2)}html[data-theme=dark] .wz-t{color:#a3b0c4}html[data-theme=dark] .wz-n.on .wz-t{color:#c7d2fe}html[data-theme=dark] .wz-intro{background:rgba(99,102,241,.16);border-color:rgba(255,255,255,.1)}html[data-theme=dark] .wz-intro b{color:#e0e7ff}html[data-theme=dark] .wz-btn.g{background:rgba(255,255,255,.08);color:#e2e8f0;border-color:rgba(255,255,255,.16)}
+/* ===== step 1: photo picker that looks and feels like an app ===== */
+.wz-step[data-step="1"] #photo-preview-box{border:2.5px dashed #a5b4fc!important;background:linear-gradient(135deg,#eef2ff,#faf5ff)!important;border-radius:22px!important;color:#6366f1!important;position:relative}
+.wz-step[data-step="1"] #photo-preview-box #photo-placeholder-text{font-weight:800;font-size:12px;line-height:1.4}
+.wz-step[data-step="1"] #photo-preview-box #photo-placeholder-text::before{content:"👤";display:block;font-size:34px;margin-bottom:4px}
+.wz-step[data-step="1"] #btn-open-camera,.wz-step[data-step="1"] #btn-choose-file{display:flex;align-items:center;justify-content:center;gap:8px;height:46px;border:0!important;border-radius:16px!important;font-size:13.5px!important;font-weight:800!important;text-align:center!important;color:#fff!important;transition:transform .15s}
+.wz-step[data-step="1"] #btn-open-camera{background:linear-gradient(135deg,#4f46e5,#7c3aed)!important;box-shadow:0 12px 20px -12px #4f46e5}
+.wz-step[data-step="1"] #btn-choose-file{background:linear-gradient(135deg,#0ea5e9,#2563eb)!important;box-shadow:0 12px 20px -12px #2563eb}
+.wz-step[data-step="1"] #btn-open-camera:active,.wz-step[data-step="1"] #btn-choose-file:active{transform:scale(.96)}
+.wz-step[data-step="1"] #btn-remove-photo{width:100%!important;height:38px;border-radius:14px;background:#fee2e2;text-decoration:none!important;font-weight:800;font-size:12.5px}
 </style>
 </head>
 <body class="min-h-screen bg-gray-50">
@@ -121,6 +130,12 @@ html[data-theme=dark] .wz-head{background:linear-gradient(135deg,rgba(38,43,80,.
         </div>
       </div>
 
+      <!-- Full student summary (filled by showAdmissionSuccess) -->
+      <div class="border-t border-gray-100 px-5 pb-6 pt-5 sm:px-7">
+        <div id="ok-checks" class="mb-5 flex flex-wrap gap-2"></div>
+        <div id="ok-summary" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"></div>
+      </div>
+
       <div class="flex flex-wrap justify-center gap-3 border-t border-gray-100 bg-gray-50 px-5 py-4">
         <a href="/admin/add-student.html" class="rounded-xl bg-primary px-5 py-2.5 text-sm font-bold text-white hover:bg-blue-700">+ Admit another student</a>
         <a id="ok-view" href="/admin/students.html" class="rounded-xl bg-white px-5 py-2.5 text-sm font-bold text-gray-700 ring-1 ring-gray-300 hover:bg-gray-100">View student profile</a>
@@ -130,48 +145,42 @@ html[data-theme=dark] .wz-head{background:linear-gradient(135deg,rgba(38,43,80,.
   </div>
 
   <div id="wiz">
-  <!-- 3-step progress -->
-  <div id="wiz-head" class="wz-head" role="tablist" aria-label="Admission steps">
-    <div class="wz-bar"><i id="wz-fill"></i></div>
-    <button type="button" class="wz-n on" data-go="1" role="tab"><span class="wz-c"><b>1</b><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg></span><span class="wz-t">Photos<small>Student &amp; Aadhaar</small></span></button>
-    <button type="button" class="wz-n" data-go="2" role="tab"><span class="wz-c"><b>2</b><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg></span><span class="wz-t">Details<small>Personal &amp; address</small></span></button>
-    <button type="button" class="wz-n" data-go="3" role="tab"><span class="wz-c"><b>3</b><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg></span><span class="wz-t">Seat &amp; fees<small>Shift, seat, payment</small></span></button>
-  </div>
-
+  <div id="wiz-head" class="wz-head" role="tablist" aria-label="Admission steps"><div class="wz-bar"><i id="wz-fill"></i></div><button type="button" class="wz-n on" data-go="1" role="tab"><span class="wz-c"><b>1</b><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg></span><span class="wz-t">Photos<small>Student &amp; Aadhaar</small></span></button><button type="button" class="wz-n" data-go="2" role="tab"><span class="wz-c"><b>2</b><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg></span><span class="wz-t">Details<small>Personal &amp; address</small></span></button><button type="button" class="wz-n" data-go="3" role="tab"><span class="wz-c"><b>3</b><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg></span><span class="wz-t">Seat &amp; fees<small>Shift, seat, payment</small></span></button></div>
   <form id="admit-form" class="wz-form" novalidate autocomplete="off">
     <section class="wz-step" data-step="1" aria-label="Step 1: photos">
-      <div class="wz-intro"><b>Step 1 · Photos</b><span>Take the student photo and scan the Aadhaar card. The card is read for you and fills the next step. Both are optional.</span></div>
-      <!-- Student photo (left) + Aadhaar card front/back (right) -->
-    <div class="grid gap-4 md:grid-cols-2">
-      <div class="rounded-xl bg-white p-6 shadow-sm">
-        <h2 class="mb-1 text-sm font-semibold text-gray-700">Student Photo <span class="font-normal text-gray-400">(optional)</span></h2>
-        <p class="mb-3 text-xs text-gray-400">Max 1MB — larger photos are compressed automatically.</p>
-        <div class="flex items-start gap-4">
-          <div id="photo-preview-box" class="flex h-40 w-32 flex-shrink-0 items-center justify-center overflow-hidden rounded-xl border-2 border-dashed border-gray-300 bg-gray-50 text-gray-400">
-            <span id="photo-placeholder-text" class="px-2 text-center text-xs">No photo<br>selected</span>
-            <img id="photo-preview-img" class="hidden h-full w-full object-cover" alt="Student photo preview" />
-          </div>
-          <div class="flex min-w-0 flex-1 flex-col gap-1.5">
-            <button type="button" id="btn-open-camera" class="w-full rounded-md border border-gray-300 px-3 py-1.5 text-left text-sm font-medium text-gray-700 hover:bg-gray-50">📷 Take Live Photo</button>
-            <button type="button" id="btn-choose-file" class="w-full rounded-md border border-gray-300 px-3 py-1.5 text-left text-sm font-medium text-gray-700 hover:bg-gray-50">📁 Choose File</button>
-            <input type="file" id="photo-file-input" accept="image/*" class="hidden" />
-            <button type="button" id="btn-remove-photo" class="hidden w-fit px-1 text-sm text-red-600 hover:underline">Remove photo</button>
-            <p id="photo-status-text" class="text-xs text-gray-500"></p>
+      <div class="wz-intro"><b>Step 1 · Photos</b><span>Add the student photo and scan the Aadhaar card. The card is read automatically and fills the next step. Both are optional.</span></div>
+      
+    <div class="rounded-xl bg-white p-5 shadow-sm ">
+      <div class="grid gap-5 md:grid-cols-[13rem_1fr]">
+        <div>
+          <h2 class="mb-2 text-sm font-semibold text-gray-700">Student Photo <span class="font-normal text-gray-400">(optional)</span></h2>
+          <div class="flex gap-3 md:flex-col">
+            <div id="photo-preview-box" class="flex aspect-[4/5] w-28 flex-shrink-0 items-center justify-center overflow-hidden rounded-xl border-2 border-dashed border-gray-300 bg-gray-50 text-gray-400 md:w-full">
+              <span id="photo-placeholder-text" class="px-2 text-center text-xs">No photo<br>selected</span>
+              <img id="photo-preview-img" class="hidden h-full w-full object-cover" alt="Student photo preview" />
+            </div>
+            <div class="flex min-w-0 flex-1 flex-col gap-1.5">
+              <button type="button" id="btn-open-camera" class="w-full rounded-md border border-gray-300 px-3 py-1.5 text-left text-sm font-medium text-gray-700 hover:bg-gray-50">📷 Take Live Photo</button>
+              <button type="button" id="btn-choose-file" class="w-full rounded-md border border-gray-300 px-3 py-1.5 text-left text-sm font-medium text-gray-700 hover:bg-gray-50">📁 Choose File</button>
+              <input type="file" id="photo-file-input" accept="image/*" class="hidden" />
+              <button type="button" id="btn-remove-photo" class="hidden w-fit px-1 text-sm text-red-600 hover:underline">Remove photo</button>
+              <p id="photo-status-text" class="text-xs text-gray-500"></p>
+              <p class="text-[11px] text-gray-400">Max 1 MB — bigger photos shrink automatically.</p>
+            </div>
           </div>
         </div>
+        <div id="aadhaar-tiles" class="md:border-l md:border-gray-100 md:pl-5"></div>
       </div>
-      <div id="aadhaar-tiles" class="rounded-xl bg-white p-6 shadow-sm"></div>
     </div>
       <div class="wz-nav"><span></span><button type="button" class="wz-btn p" data-next>Continue to details <i>→</i></button></div>
     </section>
-
     <section class="wz-step hidden" data-step="2" aria-label="Step 2: details">
       <div class="wz-intro"><b>Step 2 · Details</b><span>Check what was read from the card and fill the rest. Fields with * are required.</span></div>
       <div class="rounded-xl bg-white p-6 shadow-sm">
       <h2 class="mb-4 text-sm font-semibold text-gray-700">Personal Details</h2>
       <div class="grid grid-cols-2 gap-3">
-        <div class="col-span-1"><label class="mb-1 block text-xs font-medium text-gray-600">First Name *</label><input id="firstName" required class="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-primary focus:outline-none" /></div>
-        <div class="col-span-1"><label class="mb-1 block text-xs font-medium text-gray-600">Last Name</label><input id="lastName" class="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-primary focus:outline-none" /></div>
+        <div class="col-span-2 sm:col-span-1"><label class="mb-1 block text-xs font-medium text-gray-600">Full Name *</label><input id="fullName" required autocomplete="off" placeholder="As on Aadhaar card" class="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-primary focus:outline-none" /></div>
+        <div id="wrap-adnum" class="col-span-2 sm:col-span-1"><label class="mb-1 block text-xs font-medium text-gray-600">Aadhaar No. <span class="font-normal text-gray-400">(optional)</span></label><input id="ad-num" inputmode="numeric" autocomplete="off" maxlength="14" placeholder="XXXX XXXX XXXX" class="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-primary focus:outline-none font-semibold tracking-widest" /><p id="ad-num-stat" class="mt-1 text-xs"></p></div>
         <div class="col-span-1">
           <label class="mb-1 block text-xs font-medium text-gray-600">Phone * (10-digit mobile)</label>
           <div class="flex overflow-hidden rounded-md border border-gray-300 focus-within:border-primary">
@@ -198,14 +207,15 @@ html[data-theme=dark] .wz-head{background:linear-gradient(135deg,rgba(38,43,80,.
             <input id="parentPhone" inputmode="numeric" maxlength="10" placeholder="98765 43210" class="w-full border-0 px-3 py-2 text-sm focus:outline-none" />
           </div>
         </div>
-        <div class="col-span-2"><label class="mb-1 block text-xs font-medium text-gray-600">Education</label><input id="education" placeholder="e.g. 12th, B.Tech, NEET Aspirant" class="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-primary focus:outline-none" /></div>
+        <div id="wrap-addob" class="col-span-2 sm:col-span-1"><label class="mb-1 block text-xs font-medium text-gray-600">Date of Birth <span class="font-normal text-gray-400">(DD/MM/YYYY)</span></label><input id="ad-dob" inputmode="numeric" maxlength="10" placeholder="DD/MM/YYYY" class="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-primary focus:outline-none" /></div>
+        <div class="col-span-2 sm:col-span-1"><label class="mb-1 block text-xs font-medium text-gray-600">Education</label><input id="education" placeholder="e.g. 12th, B.Tech, NEET Aspirant" class="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-primary focus:outline-none" /></div>
 
         <!-- Structured address -->
         <div class="col-span-2 mt-2 border-t border-gray-100 pt-3">
-          <p class="mb-2 text-xs font-semibold uppercase tracking-wide text-gray-400">Address</p>
+          <div class="mb-2 flex flex-wrap items-center justify-between gap-2"><p class="text-xs font-semibold uppercase tracking-wide text-gray-400">Current address <span class="font-normal normal-case text-gray-400">— where the student lives now (type manually)</span></p></div>
         </div>
-        <div class="col-span-2"><label class="mb-1 block text-xs font-medium text-gray-600">Address Line <span class="font-normal text-gray-400">(where the student lives now)</span></label><input id="address" placeholder="House no., street, locality" class="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-primary focus:outline-none" /></div>
-        <div class="col-span-1"><label class="mb-1 block text-xs font-medium text-gray-600">City</label><input id="city" class="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-primary focus:outline-none" /></div>
+        <div class="col-span-2"><label class="mb-1 block text-xs font-medium text-gray-600">Address Line</label><input id="address" placeholder="House no., street, locality" class="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-primary focus:outline-none" /></div>
+        <div class="col-span-1"><label class="mb-1 block text-xs font-medium text-gray-600">Village / City</label><input id="city" class="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-primary focus:outline-none" /></div>
         <div class="col-span-1"><label class="mb-1 block text-xs font-medium text-gray-600">State / UT</label><select id="state" class="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-primary focus:outline-none bg-white"></select></div>
         <div class="col-span-1">
           <label class="mb-1 block text-xs font-medium text-gray-600">District</label>
@@ -218,13 +228,13 @@ html[data-theme=dark] .wz-head{background:linear-gradient(135deg,rgba(38,43,80,.
           <p id="pincode-hint" class="mt-1 text-[11px] text-gray-400"></p>
           <button type="button" id="pincode-unlock" class="hidden text-[11px] text-blue-600 hover:underline">My pincode starts differently</button>
         </div>
-        <div id="aadhaar-addr" class="col-span-2 mt-2 rounded-lg border border-orange-200 bg-orange-50/40 p-3"></div>
+
+        <!-- Permanent address: read from the Aadhaar card (green = taken from the card) -->
+        <div id="aadhaar-addr" class="col-span-2 mt-1 rounded-xl border border-green-200 bg-green-50/60 p-4"></div>
       </div>
     </div>
-      <div id="aadhaar-details" class="rounded-xl bg-white p-6 shadow-sm"></div>
       <div class="wz-nav"><button type="button" class="wz-btn g" data-back><i>←</i> Back</button><button type="button" class="wz-btn p" data-next>Continue to seat <i>→</i></button></div>
     </section>
-
     <section class="wz-step hidden" data-step="3" aria-label="Step 3: seat and fees">
       <div class="wz-intro"><b>Step 3 · Seat &amp; fees</b><span>Pick shift(s) first, then a green seat. Review everything and admit.</span></div>
       <div class="rounded-xl bg-white p-6 shadow-sm">
@@ -326,9 +336,9 @@ html[data-theme=dark] .wz-head{background:linear-gradient(135deg,rgba(38,43,80,.
 <script src="/assets/main.js?v=10"></script>
 <script src="/assets/india-geo.js?v=1"></script>
 <script src="/assets/india-pins.js?v=1"></script>
-<script src="/assets/aadhaar-parse.js?v=1"></script>
-<script src="/assets/aadhaar.js?v=2"></script>
-<script src="/assets/photo-editor.js?v=1"></script>
+<script src="/assets/aadhaar-parse.js?v=2"></script>
+<script src="/assets/aadhaar.js?v=7"></script>
+<script src="/assets/photo-editor.js?v=2"></script>
 <script src="/assets/dashboard.js?v=14"></script>
 <script>
 // Student photos are stored PRIVATELY by the server (ImageDB). No outside photo site and no API key in this page.
@@ -712,9 +722,9 @@ document.getElementById("photo-file-input").addEventListener("change", async (e)
   e.target.value = ""; // allow re-choosing the same file again later
   if (!file) return;
   if (!file.type.startsWith("image/")) { toast("Please choose an image file", "error"); return; }
-  // crop / resize editor (skipped when the in-app camera already edited it)
+  // full-screen editor: corners / face are selected automatically, the person can still adjust
   if (!/^ss-edited/.test(file.name) && window.PhotoTools) {
-    try { const edited = await PhotoTools.edit(file, { title: "Adjust photo", maxBytes: MAX_PHOTO_BYTES }); if (!edited) return; file = edited; } catch (err) { /* keep the original photo */ }
+    try { const edited = await PhotoTools.edit(file, { title: "Adjust photo", maxBytes: MAX_PHOTO_BYTES, aspect: 3 / 4 }); if (!edited) return; file = edited; } catch (err) { /* keep the original photo */ }
   }
 
   if (file.size <= MAX_PHOTO_BYTES) {
@@ -784,7 +794,7 @@ document.getElementById("btn-open-camera").addEventListener("click", async () =>
   if (!confirmReplaceIfNeeded()) return;
   if (window.PhotoTools && PhotoTools.camera) {
     try {
-      const f = await PhotoTools.camera({ title: "Student photo", maxBytes: MAX_PHOTO_BYTES });
+      const f = await PhotoTools.camera({ title: "Student photo", maxBytes: MAX_PHOTO_BYTES, aspect: 3 / 4 });
       if (!f) return;
       selectedPhotoBlob = f;
       showPhotoPreview(URL.createObjectURL(f), `${(f.size / 1024).toFixed(0)} KB — ready to upload`);
@@ -949,6 +959,26 @@ function showAdmissionSuccess(data, payload, shiftIds) {
     eye.textContent = hidden ? "Hide" : "Show";
   };
 
+  // ---- summary: who was admitted, with every detail grouped and easy to scan ----
+  const aadAddr = payload.aadhaarAddress || null, hasAad = !!(payload.aadhaarNumber || payload.aadhaarCardUrl || payload.aadhaarBackUrl);
+  const verdict = aadAddr && aadAddr.verified;
+  const chip = (ok, text) => `<span class="inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-bold ${ok === true ? "bg-emerald-100 text-emerald-700" : ok === false ? "bg-amber-100 text-amber-800" : "bg-gray-100 text-gray-500"}">${ok === true ? "✓" : ok === false ? "!" : "•"} ${escHtml(text)}</span>`;
+  document.getElementById("ok-checks").innerHTML =
+    chip(true, "Account created") + chip(true, "Seat #" + m.seatNumber + " booked") + chip(true, "Receipt generated") +
+    (payload.profilePhotoUrl ? chip(true, "Photo saved") : chip(null, "No photo")) +
+    (!hasAad ? chip(null, "Aadhaar not added") : verdict === "verified" ? chip(true, "Verified with Aadhaar") : chip(false, "Aadhaar added — details need a check"));
+  const row = (k, v) => v ? `<div class="flex justify-between gap-3 py-1.5 text-sm"><dt class="text-gray-500">${k}</dt><dd class="text-right font-semibold text-gray-800">${escHtml(v)}</dd></div>` : "";
+  const place = (a, c, d, st, pin) => [a, c, d, st, pin].filter(Boolean).join(", ");
+  const card = (icon, title, body) => body ? `<div class="rounded-2xl border border-gray-200 bg-white p-4"><h4 class="mb-1 flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-gray-400"><span class="text-base">${icon}</span>${title}</h4><dl class="divide-y divide-gray-100">${body}</dl></div>` : "";
+  const aadNum = payload.aadhaarNumber ? "XXXX XXXX " + payload.aadhaarNumber.slice(-4) : "";
+  document.getElementById("ok-summary").innerHTML =
+    card("👤", "Student", row("Name", fullName) + row("Phone", payload.phone && "+91 " + payload.phone) + row("Email", payload.email) + row("Education", payload.education) + row("Date of birth", aadAddr && aadAddr.dob)) +
+    card("👨‍👩‍👦", "Family", row("Parent / guardian", payload.parentName) + row("Parent phone", payload.parentPhone && "+91 " + payload.parentPhone)) +
+    card("📍", "Current address", row("Address", payload.address) + row("Village / City", payload.city) + row("District", payload.district) + row("State", payload.state) + row("Pincode", payload.pincode)) +
+    (aadAddr ? card("🏠", "Permanent address (Aadhaar)", row("Address", aadAddr.line) + row("Village / City", aadAddr.city) + row("District", aadAddr.district) + row("State", aadAddr.state) + row("Pincode", aadAddr.pincode)) : "") +
+    card("🪪", "Aadhaar", row("Number", aadNum) + row("Name on card", aadAddr && aadAddr.name) + row("Card pictures", [payload.aadhaarCardUrl ? "Front" : "", payload.aadhaarBackUrl ? "Back" : ""].filter(Boolean).join(" + ")) + row("Verification", !hasAad ? "" : verdict === "verified" ? "Verified ✓" : "Needs a check")) +
+    card("💺", "Seat & payment", row("Seat", "#" + m.seatNumber) + row("Shift(s)", shiftNames) + row("Starts", fmtDay(m.startDate)) + row("Valid till", fmtDay(m.expiryDate)) + row("Fee received", "₹" + Number(data.transaction.amount).toLocaleString("en-IN")));
+
   document.getElementById("success-box").classList.remove("hidden");
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
@@ -969,9 +999,9 @@ const autoSet = {};
 function autoFill(v, force) {
   const put = (id, val) => {
     const el = document.getElementById(id); if (!el || !val) return;
-    if (force || !el.value.trim() || el.value === autoSet[id]) { el.value = val; autoSet[id] = val; el.dispatchEvent(new Event("input", { bubbles: true })); }
+    if (force || !el.value.trim() || el.value === autoSet[id]) { el.value = val; autoSet[id] = val; el.dispatchEvent(new Event("input", { bubbles: true })); el.classList.add("aad-filled"); el.addEventListener("input", (ev) => { if (ev.isTrusted) el.classList.remove("aad-filled"); }, { once: false }); }
   };
-  put("firstName", v.firstName); put("lastName", v.lastName); put("parentName", v.parentName); put("address", v.address); put("city", v.city);
+  put("fullName", v.fullName); put("parentName", v.parentName); put("address", v.address); put("city", v.city);
   const stEl = document.getElementById("state");
   if (v.state && (force || !stEl.value || autoSet.state === stEl.value)) { geo.set(v.state, v.district); autoSet.state = v.state; }
   else if (v.district && stEl.value === v.state && !geo.district()) geo.set(v.state, v.district);
@@ -984,12 +1014,17 @@ function autoFill(v, force) {
     if (!stEl.value) { const r = IndiaPins.reverse(v.pincode); if (r) { geo.set(r.state, r.district); pinBind.refresh(); } }
   }
 }
-const aadhaarField = Aadhaar.mountAdmission({ tiles: document.getElementById("aadhaar-tiles"), details: document.getElementById("aadhaar-details"), addr: document.getElementById("aadhaar-addr"), onFill: autoFill, onCopyAddress: (v) => autoFill(v, true) });
+const aadhaarField = Aadhaar.mountAdmission({
+  tiles: document.getElementById("aadhaar-tiles"), addr: document.getElementById("aadhaar-addr"),
+  lock: [document.getElementById("wrap-adnum"), document.getElementById("wrap-addob")],
+  getForm: () => ({ name: document.getElementById("fullName").value.trim(), father: document.getElementById("parentName").value.trim() }),
+  watch: ["fullName", "parentName"], onFill: autoFill,
+});
 
 document.getElementById("admit-form").addEventListener("submit", async (e) => {
   e.preventDefault();
   if (Wiz.cur < 3) { Wiz.next(); return; }          // Enter key on step 1 or 2 just moves on
-  for (let n = 1; n <= 3; n++) { const bad = Wiz.check(n); if (bad) { Wiz.show(n); Wiz.flag(bad.el, bad.msg); return; } }
+  for (let n = 1; n <= 3; n++) { const bad = Wiz.check(n); if (bad) { Wiz.show(bad.step || n); Wiz.flag(bad.el, bad.msg); return; } }
   const shiftIds = Array.from(document.querySelectorAll(".shift-check:checked")).map((c) => c.value);
 
   const btn = document.getElementById("submit-btn");
@@ -1016,9 +1051,11 @@ document.getElementById("admit-form").addEventListener("submit", async (e) => {
   }
   const aad = aadhaarField.data();
 
+  const nameTokens = document.getElementById("fullName").value.trim().replace(/\s+/g, " ").split(" ").filter(Boolean);
+  const nameParts = nameTokens.length > 1 ? { first: nameTokens.slice(0, -1).join(" "), last: nameTokens[nameTokens.length - 1] } : { first: nameTokens[0] || "", last: "" };
   const payload = {
-    firstName: document.getElementById("firstName").value.trim(),
-    lastName: document.getElementById("lastName").value.trim(),
+    firstName: nameParts.first,
+    lastName: nameParts.last,
     phone: document.getElementById("phone").value.trim(),
     email: document.getElementById("email").value.trim(),
     parentName: document.getElementById("parentName").value.trim(),
@@ -1075,7 +1112,7 @@ const Wiz = (() => {
   function check(n) {
     if (n === 1) return null;                        // photo + Aadhaar are optional
     if (n === 2) {
-      if (!$("firstName").value.trim()) return { el: $("firstName"), msg: "Enter the student's first name" };
+      if (!$("fullName").value.trim()) return { el: $("fullName"), msg: "Enter the student's full name" };
       if (!/^[6-9]\d{9}$/.test($("phone").value.trim())) return { el: $("phone"), msg: "Enter a valid 10-digit mobile number (starts with 6, 7, 8 or 9)" };
       const em = $("email").value.trim();
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) return { el: $("email"), msg: "Enter a valid email — the student logs in with it" };
@@ -1085,7 +1122,7 @@ const Wiz = (() => {
       const pin = $("pincode").value.trim();
       if (pin && !/^\d{6}$/.test(pin)) return { el: $("pincode"), msg: "Pincode must be 6 digits" };
       let aadErr = ""; try { aadErr = aadhaarField.validate(); } catch (e) { aadErr = ""; }
-      if (aadErr) return { el: $("aadhaar-details"), msg: aadErr };
+      if (aadErr) return { el: $("aadhaar-tiles"), msg: aadErr, step: 1 };
       return null;
     }
     if (n === 3) {
@@ -1102,7 +1139,7 @@ const Wiz = (() => {
   function review() {
     const box = $("wz-review"); if (!box) return;
     const shifts = allShifts.filter((x) => checkedShiftIds().includes(String(x._id))).map((x) => x.name).join(", ") || "–";
-    const nm = (($("firstName").value + " " + $("lastName").value).trim()) || "Student";
+    const nm = $("fullName").value.trim().replace(/\s+/g, " ") || "Student";
     const photo = selectedPhotoBlob ? `<img alt="" src="${document.getElementById("photo-preview-img").src}">` : `<div class="ph">${escHtml(nm.charAt(0).toUpperCase())}</div>`;
     box.innerHTML = `<h3>Review before admitting</h3>
       <div class="rv">${photo}<div style="min-width:0"><b>${escHtml(nm)}</b><small>+91 ${escHtml($("phone").value)} · ${escHtml($("email").value)}</small></div></div>
@@ -1121,7 +1158,7 @@ const Wiz = (() => {
   ["input", "change", "click"].forEach((ev) => $("wiz").addEventListener(ev, () => { if (cur === 3) setTimeout(review, 120); }));
   api_.show = (n) => { cur = Math.max(1, Math.min(3, n)); reached = Math.max(reached, cur); paint(); };
   api_.check = check; api_.flag = flag;
-  api_.next = () => { const bad = check(cur); if (bad) { flag(bad.el, bad.msg); return false; } api_.show(cur + 1); return true; };
+  api_.next = () => { const bad = check(cur); if (bad) { if (bad.step && bad.step !== cur) api_.show(bad.step); flag(bad.el, bad.msg); return false; } api_.show(cur + 1); return true; };
   api_.back = () => api_.show(cur - 1);
   document.querySelectorAll("[data-next]").forEach((b) => b.addEventListener("click", api_.next));
   document.querySelectorAll("[data-back]").forEach((b) => b.addEventListener("click", api_.back));

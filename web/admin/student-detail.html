@@ -13,6 +13,22 @@
 <script src="https://cdn.tailwindcss.com"></script>
 <script>tailwind.config = { theme: { extend: { colors: { primary: "#2563eb" } } } };</script>
 <link rel="stylesheet" href="/assets/responsive.css?v=7" />
+<style>
+.ma{margin-top:16px;padding:14px;border-radius:24px;background:linear-gradient(135deg,#fff,#f5f3ff);border:1px solid #e0e7ff;box-shadow:0 18px 32px -22px rgba(79,70,229,.6)}
+.ma-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;font-size:11px;font-weight:900;letter-spacing:.1em;text-transform:uppercase;color:#6366f1}
+.ma-h b{font-size:12px;letter-spacing:0;text-transform:none;border-radius:99px;padding:3px 11px;background:#e0e7ff;color:#3730a3}
+.ma-h b.ok{background:#d1fae5;color:#047857}.ma-h b.warn{background:#fef3c7;color:#b45309}.ma-h b.bad{background:#fee2e2;color:#b91c1c}
+.ma-q{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.ma-qb{display:flex;align-items:center;justify-content:center;gap:7px;height:44px;border-radius:16px;font-size:13.5px;font-weight:800;text-decoration:none}.ma-qb i{font-style:normal}
+.ma-qb.call{background:#dcfce7;color:#047857}.ma-qb.wa{background:#d1fae5;color:#065f46}.ma-qb.off{opacity:.45;pointer-events:none}
+.ma-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ma-b{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:13px 14px;border-radius:20px;border:0;color:#fff;text-align:left;font-family:inherit;cursor:pointer;transition:transform .15s;-webkit-tap-highlight-color:transparent}
+.ma-b:active{transform:scale(.96)}.ma-b i{font-style:normal;font-size:22px;margin-bottom:4px}.ma-b b{font-size:15px;font-weight:900}.ma-b small{font-size:11px;opacity:.88;font-weight:600}
+.ma-b.renew{background:linear-gradient(135deg,#059669,#14b8a6);box-shadow:0 14px 22px -12px #059669}
+.ma-b.left{background:linear-gradient(135deg,#f59e0b,#ef4444);box-shadow:0 14px 22px -12px #f97316}
+.ma-b:disabled{opacity:.4;filter:grayscale(.5);cursor:not-allowed}
+html[data-theme=dark] .ma{background:linear-gradient(135deg,#1a1f3b,#171c38);border-color:rgba(255,255,255,.1)}
+</style>
 </head>
 <body class="min-h-screen bg-gray-50">
 
@@ -48,6 +64,18 @@
         <div class="mt-3 space-y-1 border-t border-white/20 pt-3 text-sm text-blue-100" id="dc-extra"></div>
       </div>
 
+      <div id="mem-panel" class="ma">
+        <div class="ma-h"><span>Membership</span><b id="ma-state">—</b></div>
+        <div class="ma-q">
+          <a id="ma-call" class="ma-qb call" href="#" aria-label="Call student"><i>📞</i>Call</a>
+          <a id="ma-wa" class="ma-qb wa" href="#" aria-label="WhatsApp student"><i>💬</i>WhatsApp</a>
+        </div>
+        <div class="ma-grid">
+          <button type="button" id="btn-renew" class="ma-b renew"><i>🔄</i><b>Renew</b><small>Record a payment</small></button>
+          <button type="button" id="btn-left" class="ma-b left"><i>🚪</i><b>Student left</b><small>Settle &amp; free the seat</small></button>
+        </div>
+      </div>
+
       <div class="mt-4 rounded-xl bg-white p-5 shadow-sm text-sm">
         <h3 class="mb-2 font-semibold text-gray-700">Contact</h3>
         <p class="mb-1 text-gray-600">📞 <span id="s-phone">–</span></p>
@@ -74,7 +102,6 @@
           <button id="btn-checkout" class="rounded-md border border-amber-300 px-3 py-1.5 text-sm font-medium text-amber-700 hover:bg-amber-50">Check-Out</button>
           <button id="btn-reset-pw" class="rounded-md border border-blue-300 px-3 py-1.5 text-sm font-medium text-primary hover:bg-blue-50 disabled:cursor-not-allowed disabled:opacity-50">Reset Password</button>
           <p id="reset-pw-cooldown-note" class="hidden text-center text-xs text-gray-400"></p>
-          <button id="btn-left" class="rounded-md border border-amber-400 bg-amber-50 px-3 py-1.5 text-sm font-semibold text-amber-800 hover:bg-amber-100">🚪 Student left / Remove from center</button>
           <button id="btn-delete" class="rounded-md border border-red-300 px-3 py-1.5 text-sm font-medium text-red-600 hover:bg-red-50">Delete Student</button>
         </div>
       </div>
@@ -298,6 +325,28 @@ async function loadResetPasswordStatus() {
     }
   } catch (e) { /* status is a nice-to-have — don't block the page on it */ }
 }
+document.getElementById("btn-renew").addEventListener("click", () => {
+  const nm = ((document.getElementById("dc-name") || {}).textContent || "this student").trim();
+  StudentActions.renew({ name: nm, studentId, membershipId: activeMembershipId, onDone: () => loadDetail() });
+});
+function paintMembershipPanel() {
+  try {
+    const ph = ((document.getElementById("s-phone") || {}).textContent || "").replace(/[^\d]/g, "");
+    const call = document.getElementById("ma-call"), wa = document.getElementById("ma-wa");
+    const okPh = ph.length >= 10;
+    call.classList.toggle("off", !okPh); wa.classList.toggle("off", !okPh);
+    if (okPh) { call.href = "tel:" + ph; wa.href = "https://wa.me/" + (ph.length === 10 ? "91" + ph : ph); }
+    const st = document.getElementById("ma-state"), txt = ((document.getElementById("dc-expiry") || {}).textContent || "").trim(), status = ((document.getElementById("dc-status") || {}).textContent || "").trim();
+    const label = status === "Left" ? "Left" : status === "Expired" ? "Expired" : (txt.split("·")[1] || status || "—").trim();
+    if (st.textContent !== label) st.textContent = label;
+    st.className = status === "Left" ? "bad" : status === "Expired" ? "bad" : /\b([0-9]|10)\s*d(ay)?/i.test(label) ? "warn" : "ok";
+    if (canManageStudents) {                                   // never re-enable for someone without permission
+      document.getElementById("btn-renew").disabled = !activeMembershipId;
+      document.getElementById("btn-left").disabled = !activeMembershipId || activeMembershipStatus === "cancelled";
+    }
+  } catch (e) {}
+}
+{ const mo = new MutationObserver(paintMembershipPanel); ["dc-expiry", "dc-status", "s-phone"].forEach((id) => { const el = document.getElementById(id); if (el) mo.observe(el, { childList: true, characterData: true, subtree: true }); }); }
 document.getElementById("btn-left").addEventListener("click", () => {
   const nm = ((document.getElementById("dc-name") || {}).textContent || "this student").trim();
   StudentActions.left({
@@ -320,7 +369,7 @@ document.getElementById("btn-delete").addEventListener("click", () => {
   const canManage = user.role === "admin" || (user.permissions || []).includes("students");
   canManageStudents = canManage;
   if (!canManage) {
-    ["btn-checkin", "btn-checkout", "btn-reset-pw", "btn-left", "btn-delete"].forEach((id) => {
+    ["btn-checkin", "btn-checkout", "btn-reset-pw", "btn-left", "btn-renew", "btn-delete"].forEach((id) => {
       const el = document.getElementById(id);
       if (el) el.disabled = true, el.classList.add("opacity-40", "cursor-not-allowed");
     });

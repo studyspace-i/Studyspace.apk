@@ -41,9 +41,9 @@
       (o.days == null ? "" : '<span class="xc-pill" style="background:' + t.pill + ";color:" + t.fg + '">' + daysText(o.days) + "</span>") + "</div>" +
       (hasMoney ? '<div class="xc-fin"><span>Fee<b>' + rs(o.fee) + '</b></span><span class="p">Paid<b>' + rs(o.paid) + '</b></span><span class="d ' + (due > 0 ? "" : "ok") + '">Due<b>' + (due > 0 ? rs(due) : "Nil") + "</b></span></div>" : "") +
       '<div class="xc-meta">' + (o.expiry ? "<span>📅 " + dshort(o.start) + " → <b>" + dshort(o.expiry) + "</b></span>" : "") + "<span>📞 " + E(o.phone || "–") + "</span></div>" +
-      '<div class="xc-act">' + (o.mid ? '<button type="button" class="renew" data-act="renew">Renew</button>' : "") + '<button type="button" class="bill" data-act="bill">Bill</button>' +
+      '<div class="xc-act">' + '<button type="button" class="bill" data-act="bill">Bill</button>' +
       (o.waHtml ? '<span class="wa-cell">' + o.waHtml + "</span>" : o.tones ? '<span class="wa-cell"></span>' : "") +
-      (String(o.phone || "").replace(/\D/g, "").length >= 10 ? '<a class="call" href="tel:' + E(String(o.phone).replace(/[^\d+]/g, "")) + '" aria-label="Call ' + E(o.name) + '">📞 Call</a>' : "") + '<a class="view" href="/admin/student-detail.html?id=' + E(o.sid) + '">View</a>' + (o.left ? "" : '<button type="button" class="left" data-act="left">Left</button>') +
+      (String(o.phone || "").replace(/\D/g, "").length >= 10 ? '<a class="call" href="tel:' + E(String(o.phone).replace(/[^\d+]/g, "")) + '" aria-label="Call ' + E(o.name) + '">📞 Call</a>' : "") + '<a class="view" style="display:none" href="/admin/student-detail.html?id=' + E(o.sid) + '">View</a>' +
       '<button type="button" class="more" data-act="more" aria-label="More">⌄</button></div>' +
       '<div class="xc-more">' + more + (o.tones ? '<select class="tone-select" aria-label="Message style">' + o.tones + "</select>" : "") + "</div></div>";
   }

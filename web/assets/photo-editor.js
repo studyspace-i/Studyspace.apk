@@ -47,7 +47,8 @@
     ".pt-row .lab{font-size:11px;color:#94a3b8;font-weight:700;text-transform:uppercase;letter-spacing:.04em;flex:none;padding-right:2px}",
     ".pt-chip{flex:none;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.06);color:#fff;border-radius:18px;padding:7px 13px;font-size:13px;font-weight:600;cursor:pointer}",
     ".pt-chip.on{background:#4f46e5;border-color:#4f46e5}",
-    ".pt-chip svg{width:16px;height:16px;vertical-align:-3px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}"
+    ".pt-auto{background:linear-gradient(135deg,#6366f1,#a855f7)!important;border-color:transparent!important;box-shadow:0 8px 16px -8px #6366f1}.pt-badge{position:absolute;left:50%;top:10px;transform:translateX(-50%);z-index:4;padding:6px 14px;border-radius:16px;background:rgba(15,23,42,.82);color:#e0e7ff;font-size:12px;font-weight:700;white-space:nowrap;pointer-events:none;transition:opacity .4s;backdrop-filter:blur(8px)}.pt-badge.off{opacity:0}",
+    ".pt-top{background:linear-gradient(#05060d,rgba(5,6,13,0))}.pt-chip svg{width:16px;height:16px;vertical-align:-3px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}"
   ].join("");
 
   var ICON = {
@@ -112,6 +113,71 @@
   }
   function toFile(blob) { return new File([blob], "ss-edited-" + Date.now() + ".jpg", { type: "image/jpeg" }); }
 
+  /* ------------------------------------------------------------------ automatic selection */
+  // Finds the main subject (a document / card / object on a plainer background) from where the picture has detail.
+  function subjectBox(src) {
+    try {
+      var sc = Math.min(1, 180 / Math.max(src.width, src.height)), w = Math.max(8, Math.round(src.width * sc)), hh = Math.max(8, Math.round(src.height * sc));
+      var c = document.createElement("canvas"); c.width = w; c.height = hh; var cx = c.getContext("2d"); cx.drawImage(src, 0, 0, w, hh);
+      var d = cx.getImageData(0, 0, w, hh).data, g = new Float32Array(w * hh), i, x, y;
+      for (i = 0; i < w * hh; i++) g[i] = .299 * d[i * 4] + .587 * d[i * 4 + 1] + .114 * d[i * 4 + 2];
+      var mags = new Float32Array(w * hh), sum = 0, n = 0;
+      for (y = 1; y < hh - 1; y++) for (x = 1; x < w - 1; x++) { i = y * w + x; var m = Math.abs(g[i + 1] - g[i - 1]) + Math.abs(g[i + w] - g[i - w]); mags[i] = m; sum += m; n++; }
+      var thr = (sum / Math.max(1, n)) * 1.15, row = new Float32Array(hh), col = new Float32Array(w), tot = 0;
+      for (y = 1; y < hh - 1; y++) for (x = 1; x < w - 1; x++) { var v = mags[y * w + x]; if (v > thr) { row[y] += v; col[x] += v; tot += v; } }
+      if (tot <= 0) return null;
+      function span(arr, len) {
+        var acc = 0, a = 0, b = len - 1, lo = tot * 0.025, hi = tot * 0.975;
+        for (var k = 0; k < len; k++) { acc += arr[k]; if (acc >= lo) { a = k; break; } }
+        acc = 0; for (k = 0; k < len; k++) { acc += arr[k]; if (acc >= hi) { b = k; break; } }
+        return [a, b];
+      }
+      var sx = span(col, w), sy = span(row, hh);
+      var padX = (sx[1] - sx[0]) * 0.03 + 1, padY = (sy[1] - sy[0]) * 0.03 + 1;
+      var l = Math.max(0, sx[0] - padX), t = Math.max(0, sy[0] - padY), r = Math.min(w, sx[1] + padX), b = Math.min(hh, sy[1] + padY);
+      var fw = (r - l) / w, fh = (b - t) / hh;
+      if ((fw > 0.94 && fh > 0.94) || fw < 0.14 || fh < 0.14) return null;     // nothing clearly separate: keep the whole picture
+      return { x: l / sc, y: t / sc, w: (r - l) / sc, h: (b - t) / sc };
+    } catch (e) { return null; }
+  }
+  var faceLib = null;
+  function loadFaceLib() {
+    if (faceLib) return faceLib;
+    faceLib = new Promise(function (res) {
+      try {
+        var fa = window.faceapi; if (fa) return res(fa);
+        var sc = document.createElement("script"); sc.src = "/vendor/face-api.js"; sc.onload = function () { res(window.faceapi || null); }; sc.onerror = function () { res(null); };
+        document.head.appendChild(sc);
+      } catch (e) { res(null); }
+    });
+    return faceLib;
+  }
+  // A face (only inside the Android app where the tiny face model is bundled) -> a neat portrait frame around it.
+  function faceBox(src, ratio) {
+    return new Promise(function (resolve) {
+      var done = false, fin = function (v) { if (!done) { done = true; resolve(v); } };
+      setTimeout(function () { fin(null); }, 4500);
+      loadFaceLib().then(function (fa) {
+        if (!fa || !fa.nets || !fa.nets.tinyFaceDetector) return fin(null);
+        var go = function () {
+          var sc = Math.min(1, 320 / Math.max(src.width, src.height)), c = document.createElement("canvas");
+          c.width = Math.round(src.width * sc); c.height = Math.round(src.height * sc); c.getContext("2d").drawImage(src, 0, 0, c.width, c.height);
+          fa.detectSingleFace(c, new fa.TinyFaceDetectorOptions({ inputSize: 224, scoreThreshold: 0.4 })).then(function (r) {
+            if (!r) return fin(null);
+            var bx = r.box, fw = bx.width / sc, fh = bx.height / sc, cx = (bx.x + bx.width / 2) / sc, cy = (bx.y + bx.height * 0.55) / sc;
+            var ar = ratio || 3 / 4, w = fw * 2.5, hgt = w / ar;
+            if (hgt < fh * 3.0) { hgt = fh * 3.0; w = hgt * ar; }
+            w = Math.min(w, src.width); hgt = Math.min(hgt, src.height); if (w / hgt > ar) w = hgt * ar; else hgt = w / ar;
+            fin({ x: clamp(cx - w / 2, 0, src.width - w), y: clamp(cy - hgt * 0.46, 0, src.height - hgt), w: w, h: hgt, face: true });
+          }, function () { fin(null); });
+        };
+        if (fa.nets.tinyFaceDetector.isLoaded) go(); else fa.nets.tinyFaceDetector.loadFromUri("/vendor/models").then(go, function () { fin(null); });
+      });
+    });
+  }
+  // tells the shell: this page is now full screen (hides the bottom bar, the top bar and the Study Buddy button)
+  function immersive(on) { try { var S = window.parent && window.parent !== window && window.parent.AppShell; if (S) { S.sheet && S.sheet(window, on); S.immersive && S.immersive(window, on); } } catch (e) {} }
+
   /* ------------------------------------------------------------------ crop / resize editor */
   function edit(input, opts) {
     opts = opts || {}; injectCss();
@@ -141,11 +207,14 @@
         var sizes = [["Small", 640], ["Medium", 1024], ["Large", 1600]];
         var sBtns = sizes.map(function (s) { var b = h("button", "pt-chip", s[0]); b.type = "button"; b.onclick = function () { outMax = s[1]; paintChips(); paintInfo(); }; rowB.appendChild(b); return [b, s[1]]; });
         rowB.append(bL, bR);
+        var bAuto = h("button", "pt-chip pt-auto", "✨ Auto"); bAuto.type = "button"; rowA.insertBefore(bAuto, rowA.children[1]);
+        var badge = h("div", "pt-badge off", "✨ Auto-selected — drag to adjust"); var touched = false;
         var bRetake = null;
         if (opts.allowRetake) { bRetake = h("button", "pt-chip", ICON.retake + " Retake"); bRetake.type = "button"; rowB.appendChild(bRetake); }
         rowB.appendChild(bRs);
         bar.append(info, rowA, rowB);
-        root.append(top, stage, bar); document.body.appendChild(root);
+        stage.appendChild(badge);
+        root.append(top, stage, bar); document.body.appendChild(root); immersive(true);
         var prevOverflow = document.documentElement.style.overflow; document.documentElement.style.overflow = "hidden";
 
         function paintChips() {
@@ -184,6 +253,7 @@
         var drag = null, MIN = 48;
         function down(e) {
           var t = e.target, hd = t.dataset && t.dataset.h;
+          touched = true; badge.classList.add("off");
           drag = { mode: hd || "move", sx: e.clientX, sy: e.clientY, c: { x: crop.x, y: crop.y, w: crop.w, h: crop.h }, id: e.pointerId, el: t };
           try { t.setPointerCapture(e.pointerId); } catch (x) {}
           e.preventDefault(); e.stopPropagation();
@@ -228,12 +298,12 @@
         box.addEventListener("pointerup", up); box.addEventListener("pointercancel", up);
 
         function close(val) {
-          window.removeEventListener("resize", layout); document.documentElement.style.overflow = prevOverflow; root.remove(); resolve(val);
+          window.removeEventListener("resize", layout); document.documentElement.style.overflow = prevOverflow; root.remove(); immersive(false); resolve(val);
         }
         bClose.onclick = function () { close(null); };
         if (bRetake) bRetake.onclick = function () { close("retake"); };
-        bL.onclick = function () { src = rotateCanvas(src, -1); fullCrop(); ratio && applyRatio(); layout(); paintInfo(); };
-        bR.onclick = function () { src = rotateCanvas(src, 1); fullCrop(); ratio && applyRatio(); layout(); paintInfo(); };
+        bL.onclick = function () { src = rotateCanvas(src, -1); fullCrop(); ratio && applyRatio(); layout(); paintInfo(); autoSelect(false); };
+        bR.onclick = function () { src = rotateCanvas(src, 1); fullCrop(); ratio && applyRatio(); layout(); paintInfo(); autoSelect(false); };
         bRs.onclick = function () { src = toCanvas(img, 3200); ratio = opts.aspect || 0; outMax = opts.outMax || 1024; fullCrop(); ratio && applyRatio(); layout(); paintChips(); paintInfo(); };
         bOk.onclick = function () {
           bOk.disabled = true; bOk.style.opacity = ".6";
@@ -242,9 +312,23 @@
           cx.drawImage(src, crop.x, crop.y, crop.w, crop.h, 0, 0, d[0], d[1]);
           encode(out, maxBytes).then(function (b) { if (!b) { close(null); return; } close(toFile(b)); });
         };
+        function say(t) { badge.textContent = t; badge.classList.remove("off"); clearTimeout(say.t); say.t = setTimeout(function () { badge.classList.add("off"); }, 3200); }
+        // picks the corners for the person: the face when there is one, otherwise the main object of the picture
+        function autoSelect(announce) {
+          var sb = subjectBox(src);
+          if (sb) { crop = { x: sb.x, y: sb.y, w: sb.w, h: sb.h }; if (ratio) applyRatio(); else { paintBox(); paintInfo(); } if (announce) say("✨ Corners selected automatically — drag to adjust"); }
+          else { fullCrop(); if (ratio) applyRatio(); else { paintBox(); paintInfo(); } if (announce) say("Whole picture selected — drag the corners to crop"); }
+          var mine = ++autoSelect.n;
+          if (opts.face !== false) faceBox(src, ratio || opts.aspect || 3 / 4).then(function (fb) {
+            if (!fb || mine !== autoSelect.n || (touched && !announce)) return;
+            crop = { x: fb.x, y: fb.y, w: fb.w, h: fb.h }; if (ratio) { var a = ratio; ratio = 0; paintBox(); ratio = a; } paintBox(); paintInfo(); say("✨ Face found and framed — drag to adjust");
+          });
+        }
+        autoSelect.n = 0;
+        bAuto.onclick = function () { touched = false; autoSelect(true); };
         window.addEventListener("resize", layout);
         fullCrop(); if (ratio) applyRatio();
-        paintChips(); requestAnimationFrame(function () { layout(); paintInfo(); });
+        paintChips(); requestAnimationFrame(function () { layout(); paintInfo(); if (opts.auto !== false) autoSelect(true); });
       }).catch(function (e) { toast(e && e.message || "Could not open this image"); resolve(null); });
     });
   }
@@ -263,7 +347,7 @@
       var dock = h("div", "pt-dock"), L = h("div", "pt-l"), R = h("div", "pt-r"), shut = h("button", "pt-shut"); shut.type = "button"; shut.setAttribute("aria-label", "Take photo");
       var bFlip = iconBtn("flip", "Switch camera");
       R.appendChild(bFlip); L.appendChild(h("div")); dock.append(L, shut, R);
-      root.append(top, stage, dock); document.body.appendChild(root);
+      root.append(top, stage, dock); document.body.appendChild(root); immersive(true);
 
       function say(t, ms) { msg.textContent = t; msg.style.display = "block"; if (ms) setTimeout(function () { msg.style.display = "none"; }, ms); }
       function stop() { if (stream) { stream.getTracks().forEach(function (t) { t.stop(); }); stream = null; } }
@@ -285,7 +369,7 @@
           return false;
         });
       }
-      function done(val) { if (finished) return; finished = true; stop(); root.remove(); resolve(val); }
+      function done(val) { if (finished) return; finished = true; stop(); root.remove(); immersive(false); resolve(val); }
 
       bClose.onclick = function () { done(null); };
       bTorch.onclick = function () {
