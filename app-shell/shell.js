@@ -361,7 +361,7 @@
   }
 
   /* ---------- public API for pages in frames ---------- */
-  window.AppShell = { immersive: setImmersive, scroll: onFrameScroll, sheet: setSheet, openBuddy: openBuddy, closeBuddy: closeBuddy, showDock: dockShow, sessionLost: sessionLost, applyTheme: applyTheme, go: go, back: goBack, pages: [], mode: function () { return MODE; }, user: function () { return USER; }, refresh: function () { if (cur) { try { cur.frame.contentWindow.location.reload(); } catch (e) {} } } };
+  window.AppShell = { active: function (win) { try { return !!cur && cur.frame && cur.frame.contentWindow === win; } catch (e) { return true; } }, immersive: setImmersive, scroll: onFrameScroll, sheet: setSheet, openBuddy: openBuddy, closeBuddy: closeBuddy, showDock: dockShow, sessionLost: sessionLost, applyTheme: applyTheme, go: go, back: goBack, pages: [], mode: function () { return MODE; }, user: function () { return USER; }, refresh: function () { if (cur) { try { cur.frame.contentWindow.location.reload(); } catch (e) {} } } };
   Core.onBack(goBack);
 
   /* ---------- start ---------- */

@@ -1,6 +1,8 @@
 /* Study Space — Aadhaar card scanner + boxes
  * ------------------------------------------------------------------------------------------------
- *  Reading the card happens INSIDE the browser (PaddleOCR PP-OCRv4 models through ONNX Runtime + OpenCV).
+ *  Reading the card happens INSIDE the browser (PaddleOCR PP-OCRv4 models through ONNX Runtime + OpenCV), in a background
+ *  Web Worker (assets/ocr-worker.js + ocr-pool.js) so the page never freezes and several students can work at once —
+ *  every device does its own reading, the server does none. Browsers without worker support use the old on-page reader.
  *  The picture is never sent to any OCR / third-party service. It goes only to YOUR server, which stores it
  *  PRIVATELY in ImageDB. Files for the reader live in /assets/ocr/ (cut in 4 MB pieces, see manifest.json).
  *
@@ -19,6 +21,20 @@
   function clean(s) { return String(s || "").replace(/\D+/g, "").slice(0, 12); }
   function valid(n) { return /^[2-9]\d{11}$/.test(n) && verhoeff(n); }
   function fmt(n) { return clean(n).replace(/(\d{4})(?=\d)/g, "$1 "); }
+  /** what the screen shows: only the last 4 digits (the full number stays in memory and is saved encrypted by the server) */
+  function maskNum(n) { n = clean(n); return n.length === 12 ? "XXXX XXXX " + n.slice(8) : ""; }
+  /** which side does a reading look like? ("front" has name / birth date / gender, "back" has the address) */
+  function sideKind(pf, pb) {
+    var f = (pf.name ? 1 : 0) + ((pf.dob || pf.yob) ? 1 : 0) + (pf.gender ? 1 : 0), b = (pb.pincode ? 1 : 0) + (pb.careOf ? 1 : 0) + (pb.address ? 1 : 0);
+    return f > b ? "front" : b > f ? "back" : "unknown";
+  }
+  var SIDE_MSG = {
+    ok: "Aadhaar number verified successfully. Both sides match.",
+    mismatch: "Aadhaar number mismatch. The front and back images do not contain the same Aadhaar number. Please upload the correct documents.",
+    unreadable: "Unable to extract the Aadhaar number. The uploaded image may be unclear or defective. Please upload a clear image.",
+    missing: "Both front and back sides of the Aadhaar card are required for verification.",
+    wrongside: "The two pictures look like the same side of the card. Please put the front side under “Front side” and the back side under “Back side”.",
+  };
   /** -> {ok, cls, text} for the little status line under the number box */
   function judge(n) {
     n = clean(n);
@@ -37,10 +53,11 @@
   var enginePromise = null, engineListeners = [], engineReady = false;
   function onEngine(fn) { engineListeners.push(fn); return function () { engineListeners = engineListeners.filter(function (x) { return x !== fn; }); }; }
   function emitEngine(msg, frac) { engineListeners.slice().forEach(function (f) { try { f(msg, frac); } catch (e) {} }); }
-  function loadEngine(setStatus) {
-    var off = setStatus ? onEngine(setStatus) : null;
-    if (!enginePromise) {
-      enginePromise = (async function () {
+  var legacyPromise = null;
+  /** the OLD way: the reader runs on the page itself. Now used only when the background reader cannot start. */
+  function loadLegacyEngine() {
+    if (!legacyPromise) {
+      legacyPromise = (async function () {
         var man = await (await fetch(OCR_BASE + "manifest.json?v=" + VER, { cache: "no-cache" })).json();
         var total = 0, done = 0, urls = {};
         Object.keys(man).forEach(function (k) { total += man[k].size; });
@@ -59,6 +76,31 @@
         mod.configure({ base: OCR_BASE, urls: { det: urls.det, rec: urls.rec, dict: urls.dict, wasmMjs: urls.wasmMjs, wasmWasm: urls.wasmWasm } });
         engineReady = true; emitEngine("Card reader ready", 1);
         return mod;
+      })();
+      legacyPromise.catch(function () { legacyPromise = null; engineReady = false; });
+    }
+    return legacyPromise;
+  }
+  var scriptLoads = {};
+  function loadScriptOnce(src) {
+    return scriptLoads[src] || (scriptLoads[src] = new Promise(function (res, rej) {
+      var s = document.createElement("script"); s.src = src; s.onload = res; s.onerror = function () { delete scriptLoads[src]; rej(new Error("Could not load " + src)); }; document.head.appendChild(s);
+    }));
+  }
+  function loadEngine(setStatus) {
+    var off = setStatus ? onEngine(setStatus) : null;
+    if (!enginePromise) {
+      enginePromise = (async function () {
+        try {
+          await loadScriptOnce("/assets/ocr-pool.js?v=1");
+          if (window.OcrPool && OcrPool.supported() && !window.AADHAAR_NO_WORKER) {
+            emitEngine("Preparing the card reader…", 0);
+            var pool = await OcrPool.create({ base: OCR_BASE, ver: VER, workerVer: "1", onProgress: emitEngine, fallback: loadLegacyEngine, jobTimeout: window.AADHAAR_JOB_TIMEOUT });
+            engineReady = true; emitEngine("Card reader ready", 1);
+            return pool;
+          }
+        } catch (e) { console.warn("Background card reader not available — using the page reader.", e && e.message); }
+        return loadLegacyEngine();
       })();
       enginePromise.catch(function () { enginePromise = null; engineReady = false; });
     }
@@ -235,9 +277,18 @@
 
   // ---------- optional cloud help (your Cloudflare worker, called through YOUR server) ----------
   var cloud = { on: null, ask: null };
+  var CLOUD_KEY = "ss_ocr_cloud", CLOUD_TTL = 6 * 3600 * 1000;    // "is the optional cloud helper on?" is asked at most once per 6 hours per device (it is just yes / no)
   function cloudEnabled() {
-    if (!cloud.ask) cloud.ask = fetch("/api/admin/aadhaar/ocr-status", { credentials: "include", cache: "no-store" })
-      .then(function (r) { return r.json(); }).then(function (j) { cloud.on = !!(j && j.data && j.data.enabled); return cloud.on; }).catch(function () { cloud.on = false; return false; });
+    if (!cloud.ask) {
+      var saved = null; try { saved = JSON.parse(localStorage.getItem(CLOUD_KEY) || "null"); } catch (e) {}
+      if (saved && typeof saved.on === "boolean" && Date.now() - saved.t < CLOUD_TTL) { cloud.on = saved.on; cloud.ask = Promise.resolve(saved.on); }
+      else cloud.ask = fetch("/api/admin/aadhaar/ocr-status", { credentials: "include", cache: "no-store" })
+        .then(function (r) { return r.json(); }).then(function (j) { return !!(j && j.data && j.data.enabled); }, function () { return false; })
+        .then(function (on) {                                                  // every answer is remembered (also "no" / errors), so a busy day never repeats the question
+          cloud.on = on; try { localStorage.setItem(CLOUD_KEY, JSON.stringify({ on: on, t: Date.now() })); } catch (e) {}
+          return on;
+        });
+    }
     return cloud.ask;
   }
   async function cloudLines(canvas) {
@@ -283,7 +334,7 @@
       for (var i = 0; i < rots.length && !cancelled; i++) {
         var c = rots[i] ? rotateCanvas(card, rots[i]) : card;
         say(i ? "Card looks turned — trying another angle…" : (cloudP ? "Reading the " + side + " (device + cloud)…" : "Reading the text on the " + side + "…"), i ? 50 + i * 12 : 45); await tick();
-        var lines = await oneAtATime(function () { return engine.readLines(c); }), cand = judgeLines(lines, c, "device");
+        var readIt = function () { return engine.readLines(c); }, lines = engine.parallel ? await readIt() : await oneAtATime(readIt), cand = judgeLines(lines, c, "device");
         if (!best || cand.sc > best.sc) best = cand;
         if (cand.enough) break;
       }
@@ -365,14 +416,14 @@
       '<div class="mb-1 flex items-center justify-between gap-2"><h2 class="text-sm font-semibold text-gray-700">Aadhaar Card <span class="font-normal text-gray-400">(optional)</span></h2><span id="ad-ready" class="rounded-full bg-gray-100 px-2 py-0.5 text-[10px] font-semibold text-gray-500">⚡ Reader loading…</span></div>' +
       '<ol id="ad-steps" class="mb-3 flex items-center gap-1.5 text-[11px] font-semibold"></ol>' +
       '<div class="grid grid-cols-2 gap-3">' + tile("front", "Front side") + tile("back", "Back side") + "</div>" +
+      '<div id="ad-side" class="mt-3 hidden rounded-lg border p-3 text-xs" role="status" aria-live="polite"></div>' +
       '<div id="ad-done" class="mt-3 hidden items-center justify-between gap-2 rounded-lg border border-green-200 bg-green-50 px-3 py-2 text-xs font-semibold text-green-800"><span>✓ Card read — details are filled in. Check them from top to bottom.</span><button type="button" id="ad-go" class="rounded border border-green-300 bg-white px-2 py-1 text-[11px] font-bold text-green-700 hover:bg-green-100">Go to details ↓</button></div>' +
       '<label class="mt-3 flex items-start gap-2 text-xs text-gray-600"><input type="checkbox" id="ad-cons" class="mt-0.5" /><span>I have checked the Aadhaar details against the card, and the Aadhaar holder agrees that the study center keeps the card and number for admission records. Only the center admin and the student can see it; it can be removed any time.</span></label>';
 
     o.addr.innerHTML =
-      '<div class="mb-3 flex flex-wrap items-center justify-between gap-2"><h3 class="text-sm font-bold text-green-900">🏠 Permanent address <span class="font-normal text-green-700/70">— as on the Aadhaar card</span></h3><span id="aa-auto" class="hidden rounded-full bg-green-100 px-2.5 py-0.5 text-[10px] font-bold text-green-700">✓ Extracted from Aadhaar</span></div>' +
-      '<div id="aa-rawbox" class="mb-3 hidden rounded-lg border border-dashed border-green-300 bg-white/70 px-3 py-2"><p class="mb-0.5 text-[10px] font-bold uppercase tracking-wide text-green-700/70">As printed on the card</p><p id="aa-raw" class="text-sm leading-snug text-gray-700"></p></div>' +
+      '<div class="mb-3 flex flex-wrap items-center justify-between gap-2"><h3 class="text-sm font-bold text-green-900">🏠 Permanent address</h3></div>' +
       '<div class="grid grid-cols-2 gap-3">' +
-      '<div class="col-span-2"><label class="' + lab + '">Address line <span class="font-normal text-gray-400">(house, street, locality)</span></label><textarea id="aa-line" rows="2" maxlength="300" placeholder="Address as printed on the card" class="' + inpc + ' min-h-[3.5rem] resize-y text-base leading-snug"></textarea></div>' +
+      '<div class="col-span-2"><label class="' + lab + '">Address</label><textarea id="aa-line" rows="2" maxlength="300" placeholder="Address as printed on the card" class="' + inpc + ' min-h-[3.5rem] resize-y text-base leading-snug"></textarea></div>' +
       '<div class="col-span-1"><label class="' + lab + '">Village / City</label><input id="aa-city" maxlength="100" class="' + inpc + '" /></div>' +
       '<div class="col-span-1"><label class="' + lab + '">State / UT</label><select id="aa-state" class="' + inpc + '"></select></div>' +
       '<div class="col-span-1"><label class="' + lab + '">District</label><select id="aa-district" class="' + inpc + '"></select><input id="aa-district-other" maxlength="100" placeholder="Type district name" class="mt-1 hidden ' + inpc + '" /></div>' +
@@ -385,6 +436,41 @@
     var pinA = window.IndiaPins ? IndiaPins.bindPincode({ input: Q("aa-pin"), hint: Q("aa-hint"), unlock: Q("aa-unlock") }, function () { return { state: Q("aa-state").value, district: geoA.district() }; }) : null;
     function hasAny() { return !!(st.f.number || st.sides.front.blob || st.sides.back.blob); }
 
+    // ---- FRONT + BACK check: both sides must show the same Aadhaar number.
+    //  This is a document-consistency check only — it does not prove that the card is genuine.
+    //  The numbers live only in this page's memory (never in storage, never in the console) and are shown masked.
+    function sideCheck() {
+      var F = st.sides.front, B = st.sides.back, has = function (x) { return !!(x.blob || x.preview); };
+      if (!has(F) && !has(B)) return { state: "none" };
+      if (F.busy || B.busy) return { state: "reading" };
+      if (has(F) !== has(B)) return { state: "missing", text: SIDE_MSG.missing };
+      var bad = [!F.num ? "Front side" : "", !B.num ? "Back side" : ""].filter(Boolean);
+      if (bad.length) return { state: "unreadable", text: SIDE_MSG.unreadable, detail: "Could not read the number on: " + bad.join(" and ") + "." };
+      if ((F.kind === B.kind && F.kind !== "unknown") || (F.kind === "back" && B.kind === "front")) return { state: "wrongside", text: SIDE_MSG.wrongside, detail: "" };
+      return F.num === B.num ? { state: "match", text: SIDE_MSG.ok } : { state: "mismatch", text: SIDE_MSG.mismatch };
+    }
+    function paintSide() {
+      var box = Q("ad-side"); if (!box) return;
+      var c = sideCheck(); box.classList.toggle("hidden", c.state === "none");
+      if (c.state === "none") { box.innerHTML = ""; return; }
+      var F = st.sides.front, B = st.sides.back;
+      if (c.state === "reading") { box.className = "mt-3 rounded-lg border border-blue-200 bg-blue-50 p-3 text-xs text-blue-800"; box.innerHTML = "⏳ Reading the card… the front / back check runs when both pictures are read."; return; }
+      var tone = c.state === "match" ? "border-green-200 bg-green-50 text-green-800" : c.state === "mismatch" ? "border-red-200 bg-red-50 text-red-800" : "border-amber-200 bg-amber-50 text-amber-800";
+      var icon = c.state === "match" ? "✓" : c.state === "mismatch" ? "✗" : "⚠";
+      box.className = "mt-3 rounded-lg border p-3 text-xs " + tone;
+      var nums = F.num && B.num ? '<p class="mt-1 font-mono text-[11px] opacity-80">Front ' + maskNum(F.num) + " · Back " + maskNum(B.num) + "</p>" : "";
+      box.innerHTML = '<p class="font-semibold">' + icon + " " + esc(c.text) + "</p>" + (c.detail ? '<p class="mt-1">' + esc(c.detail) + "</p>" : "") + nums;
+    }
+
+    // ---- the number box: full number only while typing, otherwise masked
+    var numEl = Q("ad-num");
+    function showNum() {
+      var n = st.f.number, mask = document.activeElement !== numEl && n.length === 12;
+      numEl.dataset.masked = mask ? "1" : "0"; numEl.value = mask ? maskNum(n) : fmt(n);
+    }
+    numEl.addEventListener("focus", function () { numEl.dataset.masked = "0"; numEl.value = fmt(st.f.number); });
+    numEl.addEventListener("blur", showNum);
+
     // ---- verification panel
     var BADGE = {
       ok: ['bg-green-100 text-green-700', "✓ Matches the card"], near: ['bg-amber-100 text-amber-700', "≈ Almost matches"],
@@ -396,7 +482,7 @@
       return [
         { k: "name", label: "Full name", typed: f.name, card: st.card.name, st: cmpName(f.name, st.card.name) },
         { k: "father", label: "Father / guardian", typed: f.father, card: st.card.father, st: cmpName(f.father, st.card.father) },
-        { k: "number", label: "Aadhaar number", typed: fmt(st.f.number), card: fmt(st.card.number), st: cmpNum(st.f.number, st.card.number) },
+        { k: "number", label: "Aadhaar number", typed: maskNum(st.f.number) || fmt(st.f.number), card: maskNum(st.card.number) || fmt(st.card.number), st: cmpNum(st.f.number, st.card.number) },
         { k: "dob", label: "Date of birth", typed: st.f.dob, card: st.card.dob || st.card.yob, st: cmpDob(st.f.dob, st.card) },
       ];
     }
@@ -405,15 +491,19 @@
       if (!read) return "unverified";
       var known = r.filter(function (x) { return x.st !== "nocard"; });
       if (!known.length) return "unverified";
+      if (sideCheck().state !== "match") return "partial";                 // front + back must both be read and match first
       return known.every(function (x) { return x.st === "ok"; }) && known.some(function (x) { return x.k === "name"; }) ? "verified" : "partial";
     }
     function paintVerify() {
+      paintSide();
       var box = Q("ad-vbox"); if (!box) return;
       var read = st.read.front || st.read.back, v = verdict(), r = rows();
       if (!read) {
         box.innerHTML = '<div class="rounded-lg border border-dashed border-gray-300 bg-gray-50 p-3 text-xs text-gray-500">🛡️ <b>Verification with Aadhaar</b> — add the Aadhaar card picture (right side, above). Name, father name, number and date of birth are then checked against the card automatically — also for details typed by hand.</div>'; return;
       }
-      var head = v === "verified" ? ['bg-green-50 border-green-200 text-green-800', "✓ Verified with Aadhaar card"] : ['bg-amber-50 border-amber-200 text-amber-800', "⚠ Please check the highlighted details"];
+      var head = v === "verified" ? ['bg-green-50 border-green-200 text-green-800', "✓ Verified with Aadhaar card"]
+        : sideCheck().state !== "match" ? ['bg-amber-50 border-amber-200 text-amber-800', "⚠ Not verified yet — see the front / back check under the pictures"]
+        : ['bg-amber-50 border-amber-200 text-amber-800', "⚠ Please check the highlighted details"];
       box.innerHTML = '<div class="rounded-lg border ' + head[0] + ' p-3"><p class="mb-2 text-sm font-bold">🛡️ ' + head[1] + '</p><div class="space-y-1.5">' +
         r.map(function (x) {
           var b = BADGE[x.st];
@@ -425,7 +515,7 @@
     function useCard(k) {
       if (k === "name") o.onFill({ fullName: st.card.name }, true);
       if (k === "father") o.onFill({ parentName: st.card.father }, true);
-      if (k === "number") { st.f.number = st.card.number; paintNumber(); Q("ad-num").value = fmt(st.f.number); }
+      if (k === "number") { st.f.number = st.card.number; paintNumber(); showNum(); }
       if (k === "dob") { st.f.dob = st.card.dob || st.card.yob; Q("ad-dob").value = st.f.dob; }
       paintVerify();
     }
@@ -436,9 +526,9 @@
       var pv = st.f.pincode; Q("aa-pin").value = pv; pinA && pinA.refresh();
       if (pv && Q("aa-pin").value !== pv) { Q("aa-unlock").click(); Q("aa-pin").value = pv; pinA.refresh(); }
       if (/^\d{6}$/.test(pv) && !st.f.state && window.IndiaPins) { var rv = IndiaPins.reverse(pv); if (rv) { st.f.state = rv.state; st.f.district = rv.district; geoA.set(rv.state, rv.district); pinA && pinA.refresh(); } }
-      Q("aa-rawbox").classList.toggle("hidden", !st.f.raw); Q("aa-raw").textContent = st.f.raw;
+      
     }
-    function paintAll() { Q("ad-num").value = fmt(st.f.number); Q("ad-dob").value = st.f.dob; paintNumber(); paintAddr(); paintVerify(); }
+    function paintAll() { showNum(); Q("ad-dob").value = st.f.dob; paintNumber(); paintAddr(); paintVerify(); }
 
     // ---- steps (1 Upload -> 2 Reading -> 3 Check), lock while reading, "done" banner
     var lockBoxes = [o.addr].concat(o.lock || []);
@@ -457,6 +547,7 @@
         return '<li class="flex items-center gap-1.5"><span class="flex h-5 w-5 items-center justify-center rounded-full text-[10px] ' + cls + '">' + (i < step ? "✓" : i + 1) + '</span><span class="' + (i === step ? "text-gray-800" : "text-gray-400") + '">' + n + "</span></li>" + (i < 2 ? '<li class="h-px w-4 bg-gray-200"></li>' : "");
       }).join("");
       var d = Q("ad-done"); d.classList.toggle("hidden", !(step === 2));
+      paintSide();
     }
     function mark(ids) { ids.forEach(function (id) { var e = Q(id); if (e && e.value) e.classList.add(id.indexOf("aa-") === 0 ? "aad-green" : "aad-filled"); }); }
     ["ad-num", "ad-dob", "aa-line", "aa-city", "aa-state", "aa-district", "aa-pin"].forEach(function (id) {
@@ -492,7 +583,7 @@
         if (p.address) f.address = p.address; if (p.city) f.city = p.city;
         if (p.state) f.state = p.state; if (p.district) f.district = p.district; if (p.pincode) f.pincode = p.pincode;
         if (p.raw) f.raw = p.raw;
-        Q("aa-auto").classList.remove("hidden");
+        
       }
       st.read[side] = true; 
       paintAll();
@@ -505,6 +596,7 @@
     async function handle(side, file, manualCanvas) {
       var s = st.sides[side], t0 = Date.now();
       var sd = function () { return st.sides.front === s ? "front" : "back"; };          // which tile this picture sits in right now
+      s.num = ""; s.kind = "unknown"; s.pf = s.pb = null;                                   // a new picture: forget what the old one said
       s.busy = true; s.pct = 2; s.msg = "Starting…"; s.msgCls = "text-blue-600"; if (!manualCanvas) s.preview = URL.createObjectURL(file); paintTile(side); paintFlow();
       try {
         var r = await processCard(manualCanvas || file, side, function (m, pct) { s.msg = m; if (pct != null) s.pct = pct; paintTile(sd()); }, !!manualCanvas);
@@ -512,6 +604,8 @@
         var at = sd();
         var okNow = at === "front" ? !!parsed.valid : !!(parsed.pincode || (parsed.careOf && parsed.address));
         s.src = r.src; s.blob = await canvasBlob(r.card, 0.88); s.ref = ""; s.preview = URL.createObjectURL(s.blob); s.pct = 100;
+        s.pf = r.pf; s.pb = r.pb; s.kind = sideKind(r.pf, r.pb);
+        s.num = at === "front" ? (r.pf.valid ? r.pf.number : "") : (r.pb.number || "");     // only a checksum-valid 12-digit number counts as "read"
         merge(at, parsed);
         var secs = ((Date.now() - t0) / 1000).toFixed(1);
         s.msg = okNow ? "✓ Read in " + secs + " s" + (r.via === "cloud" ? " (cloud)" : "") : "Read only partly — check the details, or use “Adjust corners”."; s.msgCls = okNow ? "text-green-600" : "text-amber-600";
@@ -524,13 +618,34 @@
       if (!anyBusy()) mark(["ad-num", "ad-dob", "aa-line", "aa-city", "aa-state", "aa-district", "aa-pin"]);
     }
 
+    /** two pictures chosen together but in the wrong order -> swap the tiles instead of failing */
+    function fixOrder() {
+      var F = st.sides.front, B = st.sides.back;
+      if (F.busy || B.busy || !(F.kind === "back" && B.kind === "front")) return;
+      st.sides.front = B; st.sides.back = F;
+      st.f = { number: "", name: "", father: "", rel: "", dob: "", yob: "", address: "", city: "", district: "", state: "", pincode: "", raw: "" };
+      st.card = { name: "", father: "", number: "", dob: "", yob: "" }; st.read = { front: false, back: false };
+      ["front", "back"].forEach(function (sd2) {
+        var x = st.sides[sd2]; if (!x.pf || !x.pb) return;
+        var okNow = sd2 === "front" ? !!x.pf.valid : !!(x.pb.pincode || (x.pb.careOf && x.pb.address));
+        x.num = sd2 === "front" ? (x.pf.valid ? x.pf.number : "") : (x.pb.number || "");
+        x.msg = okNow ? "✓ Read" : "Read only partly — check the details, or use “Adjust corners”."; x.msgCls = okNow ? "text-green-600" : "text-amber-600";
+        merge(sd2, sd2 === "front" ? x.pf : x.pb);
+      });
+      paintTile("front"); paintTile("back"); paintAll(); paintVerify(); paintFlow();
+      note("The two pictures were chosen in the wrong order — front and back were swapped for you.", "info");
+    }
+
     ["front", "back"].forEach(function (side) {
       var t = T(side);
       t.querySelector(".t-cam").onclick = function () { t.querySelector(".t-in-cam").click(); };
       t.querySelector(".t-file").onclick = function () { t.querySelector(".t-in-file").click(); };
       [".t-in-cam", ".t-in-file"].forEach(function (c) { t.querySelector(c).onchange = function (e) {
         var fs = Array.prototype.slice.call(e.target.files); e.target.value = ""; if (!fs.length) return;
-        if (fs.length > 1) { handle("front", fs[0]); handle("back", fs[1]); } else handle(side, fs[0]);        // two pictures chosen -> both sides are read together
+        if (fs.length > 1) {                                                                                  // two pictures chosen -> both are read at the same time
+          if (fs.length > 2) note("Only two pictures are needed (front and back). The first two were used.", "info");
+          Promise.all([handle("front", fs[0]), handle("back", fs[1])]).then(fixOrder);
+        } else handle(side, fs[0]);
       }; });
       t.querySelector(".t-adj").onclick = async function () {
         var s = st.sides[side]; if (!s.src) return;
@@ -545,7 +660,7 @@
     });
 
     // ---- typing
-    Q("ad-num").addEventListener("input", function () { st.f.number = clean(Q("ad-num").value); Q("ad-num").value = fmt(st.f.number); paintNumber(); paintVerify(); });
+    Q("ad-num").addEventListener("input", function () { if (numEl.dataset.masked === "1") return; st.f.number = clean(Q("ad-num").value); Q("ad-num").value = fmt(st.f.number); paintNumber(); paintVerify(); });
     Q("ad-dob").addEventListener("input", function (e) {
       var d = e.target.value.replace(/\D/g, "").slice(0, 8), out = d.slice(0, 2) + (d.length > 2 ? "/" + d.slice(2, 4) : "") + (d.length > 4 ? "/" + d.slice(4) : "");
       e.target.value = out; st.f.dob = out; paintVerify();
@@ -587,10 +702,11 @@
         if (st.sides.front.busy || st.sides.back.busy) return "The Aadhaar card is still being read — please wait a few seconds.";
         var j = judge(st.f.number);
         if (st.f.number && j.ok === false) return "The Aadhaar number is not correct. Fix it or clear it (Aadhaar is optional).";
+        if (sideCheck().state === "mismatch") return SIDE_MSG.mismatch;
         if (hasAny() && !st.consent) return "Please tick the box under the Aadhaar pictures (details checked + consent), or remove the Aadhaar details.";
         return "";
       },
-      upload: async function () { return { front: await up("front"), back: await up("back") }; },
+      upload: async function () { var r = await Promise.all([up("front"), up("back")]); return { front: r[0], back: r[1] }; },
       data: function () {
         var p = permanent();
         return { aadhaarNumber: st.f.number, aadhaarConsent: !!(st.consent && hasAny()),
@@ -600,6 +716,7 @@
       verdict: verdict,
       refreshVerify: paintVerify,
       busy: function () { return st.sides.front.busy || st.sides.back.busy; },
+      sideCheck: function () { var c = sideCheck(); return { state: c.state, message: c.text || "" }; },
     };
   }
 
@@ -661,5 +778,5 @@
     call("GET").then(function (d) { info = d; render(); }).catch(function (e) { root.innerHTML = '<p class="text-sm text-red-600">' + esc(e.message) + "</p>"; });
   }
 
-  window.Aadhaar = { scan: scan, mountAdmission: mountAdmission, mountCard: mountCard, valid: valid, verhoeff: verhoeff, format: fmt, clean: clean };
+  window.Aadhaar = { scan: scan, mountAdmission: mountAdmission, mountCard: mountCard, valid: valid, verhoeff: verhoeff, format: fmt, clean: clean, mask: maskNum, messages: SIDE_MSG };
 })();

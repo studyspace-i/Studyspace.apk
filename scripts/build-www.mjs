@@ -42,6 +42,8 @@ patch(wjs("donate.js"), [
 // 2b) no donation / premium pop-ups, bars or nudges anywhere in the app
 patch(wjs("main.js"), [['s.src = "/assets/donate.js?v=4";\n  s.defer = true;\n  document.head.appendChild(s);', '/* donation widget is not used in the app */']], 1);
 patch(wjs("donate.js"), [["function showNudge() {", "function showNudge() { return;"], ["function maybeNudge() {", "function maybeNudge() { return;"]], 0);
+// 2c) the card reader files are already inside the APK: do not copy 40 MB into Cache Storage again
+patch(wjs("ocr-worker.js"), [['try { cache = await caches.open(cacheName); var hit', 'try { if (self.location.hostname === "localhost") throw 0; cache = await caches.open(cacheName); var hit']], 1);
 // 3) password page: no explanations, just the form
 patch(path.join(www, "admin", "security.html"), [], 0);
 {

@@ -158,19 +158,53 @@
 
   /* offline cache: the last good answer of every read request is kept, so screens still show data without internet */
   var CIDX = "ss_cidx";
+  // Everything kept on the phone is encrypted (AES-256-GCM). The key lives in the Android Keystore (SecureStorage), never in the page.
+  var KEYP = null;
+  function b2u(b) { var bin = atob(b), u = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; }
+  function u2b(u) { var s = ""; for (var i = 0; i < u.length; i += 8192) s += String.fromCharCode.apply(null, u.subarray(i, i + 8192)); return btoa(s); }
+  function deviceKey() {
+    if (!KEYP) KEYP = (async function () {
+      try {
+        var b = await sget("ckey"), raw;
+        if (b) raw = b2u(b); else { raw = crypto.getRandomValues(new Uint8Array(32)); await sset("ckey", u2b(raw)); }
+        return await crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["encrypt", "decrypt"]);
+      } catch (e) { return null; }
+    })();
+    return KEYP;
+  }
+  async function seal(u8) {
+    var k = await deviceKey(); if (!k) return null;
+    var iv = crypto.getRandomValues(new Uint8Array(12)), ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv: iv }, k, u8)), out = new Uint8Array(12 + ct.length);
+    out.set(iv); out.set(ct, 12); return out;
+  }
+  async function unseal(u8) {
+    var k = await deviceKey(); if (!k) return null;
+    try { return new Uint8Array(await crypto.subtle.decrypt({ name: "AES-GCM", iv: u8.slice(0, 12) }, k, u8.slice(12))); } catch (e) { return null; }
+  }
+  Core.seal = seal; Core.unseal = unseal;
   function ckey(input) { var u = USER || {}; return "ss_c:" + (u.id || u._id || u.email || "x") + ":" + input; }
-  function cacheable(input, method) { return method === "GET" && /^\/api\//.test(input) && !/^\/api\/(auth|health|push)/.test(input) && !/poll/.test(input); }
+  // reads that are safe to reuse for a few seconds / keep for offline viewing (never live, availability or private-message calls)
+  function cacheable(input, method) { return method === "GET" && /^\/api\//.test(input) && !/^\/api\/(auth|health|push|media|assistant|owner)/.test(input) && !/poll|check|availab|unread|otp|verify|ocr|token|live|messages|chat|timer|status/i.test(input); }
+  var FRESH_MS = 20000, fresh = {}, inflight = {};
   var cache = {
-    put: function (input, text) {
+    put: async function (input, text) {
       if (text.length > 400000) return;
+      var enc = await seal(new TextEncoder().encode(text)); if (!enc) return;
       var k = ckey(input), idx; try { idx = JSON.parse(LS.get(CIDX, "[]")); } catch (e) { idx = []; }
       idx = idx.filter(function (x) { return x !== k; }); idx.push(k);
-      while (idx.length > 70) LS.del(idx.shift());
-      try { localStorage.setItem(k, JSON.stringify({ t: Date.now(), b: text })); } catch (e) { for (var i = 0; i < 15 && idx.length > 1; i++) LS.del(idx.shift()); try { localStorage.setItem(k, JSON.stringify({ t: Date.now(), b: text })); } catch (e2) {} }
+      while (idx.length > 60) LS.del(idx.shift());
+      var rec = JSON.stringify({ t: Date.now(), e: u2b(enc) });
+      try { localStorage.setItem(k, rec); } catch (e) { for (var i = 0; i < 15 && idx.length > 1; i++) LS.del(idx.shift()); try { localStorage.setItem(k, rec); } catch (e2) {} }
       LS.set(CIDX, JSON.stringify(idx));
     },
-    get: function (input) { try { var v = JSON.parse(LS.get(ckey(input), "null")); return v && v.b ? v : null; } catch (e) { return null; } },
-    clear: function () { try { JSON.parse(LS.get(CIDX, "[]")).forEach(function (k) { LS.del(k); }); } catch (e) {} LS.del(CIDX); }
+    get: async function (input) {
+      try {
+        var v = JSON.parse(LS.get(ckey(input), "null")); if (!v || !v.e) return null;
+        if (Date.now() - v.t > 3 * 86400000) return null;                 // offline copies older than 3 days are not shown
+        var p = await unseal(b2u(v.e)); return p ? { t: v.t, b: new TextDecoder().decode(p) } : null;
+      } catch (e) { return null; }
+    },
+    clear: function () { try { JSON.parse(LS.get(CIDX, "[]")).forEach(function (k) { LS.del(k); }); } catch (e) {} LS.del(CIDX); fresh = {}; inflight = {}; try { window.caches && caches.delete("ss-media"); } catch (e) {} for (var m in imgCache) delete imgCache[m]; }
   };
   Core.cache = cache;
 
@@ -182,7 +216,14 @@
     h["X-App-Client"] = "studyspace-app";
     if (TOKEN) h["X-Auth-Token"] = TOKEN;
     init.headers = h; init.credentials = "omit";
-    var hadToken = !!TOKEN, url = CFG.API_ORIGIN + input, res;
+    var hadToken = !!TOKEN, url = CFG.API_ORIGIN + input, res, method = String(init.method || "GET").toUpperCase();
+    var canCache = cacheable(input, method) && !/no-cache|reload/i.test(String(init.cache || ""));
+    if (canCache) {                                                     // answered on the phone: no request to your hosting
+      var fk = ckey(input), f = fresh[fk];
+      if (f && Date.now() - f.t < FRESH_MS) return new Response(f.b, { status: 200, headers: { "Content-Type": "application/json", "X-From-Cache": "fresh" } });
+      if (inflight[fk]) { try { var shared = await inflight[fk]; return new Response(shared, { status: 200, headers: { "Content-Type": "application/json", "X-From-Cache": "shared" } }); } catch (se) { /* ask again below */ } }
+    }
+    var done; if (canCache) inflight[ckey(input)] = new Promise(function (ok, no) { done = { ok: ok, no: no }; });
     try {
       res = isNative ? await nativeFetch(url, init) : await realFetch(url, init);
       netState(true);
@@ -190,12 +231,18 @@
       var msg = String((ne && ne.message) || ne);
       if (/cert|trust anchor|ssl|handshake/i.test(msg)) throw new Error("Can't connect securely right now. Please try again later.");
       netState(false);
-      var hit = cacheable(input, String(init.method || "GET").toUpperCase()) && cache.get(input);
+      if (done) { done.no(ne); delete inflight[ckey(input)]; }
+      var hit = canCache && await cache.get(input);
       if (hit) { try { window.dispatchEvent(new Event("ss:cached")); } catch (e) {} return new Response(hit.b, { status: 200, headers: { "Content-Type": "application/json", "X-From-Cache": "1" } }); }
       throw new Error("No connection. Please check your internet and try again.");
     }
     res = await sanitize(res);
-    if (res.ok && cacheable(input, String(init.method || "GET").toUpperCase())) { try { cache.put(input, await res.clone().text()); } catch (ce) {} }
+    if (method !== "GET" && res.ok) { fresh = {}; }                        // any change made: every saved read is outdated
+    if (canCache) {
+      var txt = null; try { if (res.ok) txt = await res.clone().text(); } catch (ce) {}
+      if (txt != null) { fresh[ckey(input)] = { t: Date.now(), b: txt }; cache.put(input, txt).catch(function () {}); if (done) done.ok(txt); } else if (done) done.no(new Error("x"));
+      delete inflight[ckey(input)];
+    }
     // reading a notification hides it at once (no waiting for the next refresh)
     if (res.ok && /\/api\/student\/notifications\/(read-all|\d+\/read)/.test(input) && String(init.method).toUpperCase() === "POST") {
       if (/read-all/.test(input)) { badge(0); try { N.LocalNotifications.removeAllDeliveredNotifications(); } catch (e) {} } else badge(Math.max(0, (Core.badge || 0) - 1));
@@ -223,15 +270,34 @@
 
   /* images that live on your server (photos, gallery) */
   var imgCache = {};
+  // Photos are kept ENCRYPTED on the phone (Cache Storage inside the app): seen once = never downloaded from your hosting again.
+  var MEDIA = "ss-media", MEDIA_MAX = 160;
+  function mediaKey(abs) { var u = USER || {}; return location.origin + "/__media/" + encodeURIComponent(String(u.id || u._id || u.email || "x")) + "/" + encodeURIComponent(abs.replace(CFG.API_ORIGIN, "")); }
   Core.imageUrl = function (abs) {
     if (!isNative) return Promise.resolve(abs);
     if (!imgCache[abs]) {
       imgCache[abs] = (async function () {
+        var key = mediaKey(abs), box = null;
+        try { box = window.caches ? await caches.open(MEDIA) : null; } catch (e) { box = null; }
+        if (box) {
+          try {
+            var hit = await box.match(key);
+            if (hit) { var plain = await unseal(new Uint8Array(await hit.arrayBuffer())); if (plain) return URL.createObjectURL(new Blob([plain], { type: hit.headers.get("X-Mime") || "image/jpeg" })); await box.delete(key); }
+          } catch (e) {}
+        }
         var r = await nativeRequest(abs, { method: "GET", headers: {} }, "blob");
         if (r.status >= 400) throw new Error("img " + r.status);
-        var bin = atob(r.data), u8 = new Uint8Array(bin.length);
-        for (var i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
-        return URL.createObjectURL(new Blob([u8], { type: hdr(r, "content-type") || "image/jpeg" }));
+        var u8 = b2u(r.data), mime = hdr(r, "content-type") || "image/jpeg";
+        if (box && u8.length < 1500000) {
+          (async function () {
+            try {
+              var enc = await seal(u8); if (!enc) return;
+              await box.put(key, new Response(enc, { headers: { "Content-Type": "application/octet-stream", "X-Mime": mime } }));
+              var ks = await box.keys(); if (ks.length > MEDIA_MAX) await box.delete(ks[0]);
+            } catch (e) {}
+          })();
+        }
+        return URL.createObjectURL(new Blob([u8], { type: mime }));
       })();
       imgCache[abs].catch(function () { delete imgCache[abs]; });
     }
@@ -561,7 +627,7 @@
   }
   notif.start = function () {
     notif.stop(); if (!TOKEN) return;
-    pollOnce(); notif.timer = setInterval(pollOnce, 40000);
+    pollOnce(); notif.timer = setInterval(pollOnce, 75000);
   };
   notif.stop = function () { if (notif.timer) { clearInterval(notif.timer); notif.timer = null; } Core.devUnread = 0; dev.list = []; badge(0); };
   notif.now = pollOnce;
@@ -614,6 +680,13 @@
 
   /* "What's new" from the developer: shown in Settings, and once as a notification after each update */
   var NEWS = [
+    { v: "2.14.0", date: "Dec 2026", title: "Study Space 2.14: works on your phone, light on your hosting", items: [
+      "New background card reader (no freezing) with front + back Aadhaar number check",
+      "Card reader files live inside the app: nothing is downloaded from your hosting",
+      "Pages, lists and seat maps are remembered on the phone for a few seconds: far fewer requests to the server",
+      "Photos are saved encrypted on the phone after the first view and are not downloaded again",
+      "Last viewed lists stay readable without internet (encrypted, kept up to 3 days, erased when you sign out)",
+      "Background refresh only for the page you are looking at"] },
     { v: "2.13.0", date: "Dec 2026", title: "Study Space 2.13: compact student list, no donation pop-ups", items: [
       "Students are now compact one-line rows: about 5 students fit on a screen instead of 2. Tap a row to open the profile, tap the arrow for fee, bill and chase",
       "Overdue students open automatically so you can chase them at once",

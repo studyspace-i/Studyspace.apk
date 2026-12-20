@@ -374,7 +374,7 @@ api.ready = (async function init() {
   // inside the Android app the shell owns ONE Study Buddy launcher (it hides with the bottom bar); no button per page
   const inApp = (() => { try { return window.parent !== window && !!window.parent.AppShell; } catch (e) { return false; } })();
   if (!isContactPage() && !inApp) build();
-  await refresh(); injectCard(); poll = setInterval(() => { if (!document.hidden) refresh(); }, 30000);
+  await refresh(); injectCard(); poll = setInterval(() => { if (document.hidden) return; if (inApp) { try { if (!window.parent.AppShell.active(window)) return; } catch (e) {} } refresh(); }, inApp ? 60000 : 30000);   // in the app only the visible page asks the server
   return true;
 })();
 })();
