@@ -1,4 +1,4 @@
-Push this version (2.15.0) to https://github.com/studyspace-i/Studyspace.apk.git
+Push this version (2.16.0) to https://github.com/studyspace-i/Studyspace.apk.git
 
 On your computer (Git installed), from the folder where you unzipped this project:
 
@@ -6,11 +6,11 @@ On your computer (Git installed), from the folder where you unzipped this projec
   git remote add origin https://github.com/studyspace-i/Studyspace.apk.git     # or: git remote set-url origin ...
   git checkout -B main
   git add -A
-  git commit -m "v2.15.0: skeleton screens, app-feel animations, all new website features"
+  git commit -m "v2.16.0: Kotlin native engine, newest website, skeleton screens and animations"
   git pull --rebase origin main    # only if the repo already has commits
   git push -u origin main
 
 The GitHub Action (.github/workflows/build.yml) then builds the APK. To publish a release APK:
-  git tag v2.15.0 && git push origin v2.15.0
+  git tag v2.16.0 && git push origin v2.16.0
 
 Sign in with your GitHub account (or a personal access token with "repo" scope) when Git asks.

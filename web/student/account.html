@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#1d4ed8" /><meta name="robots" content="noindex, nofollow" />
+<title>My profile — Study Space</title>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg" /><link rel="manifest" href="/manifest.webmanifest" />
+<link rel="preconnect" href="https://fonts.googleapis.com" /><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="/assets/ss.css?v=20261229" /><link rel="stylesheet" href="/assets/ss-student.css?v=1" />
+</head>
+<body class="ss ss-blue ss-app">
+<header class="nav" id="nav"></header>
+<div class="page">
+  <section>
+    <h1 id="hi">My profile</h1>
+    <p class="lead">Your account is ready. Get admitted to a library to unlock everything.</p>
+    <div class="card" id="me"></div>
+    <div class="card" style="margin-top:16px"><h3 style="margin-top:0">Your requests</h3><div id="sum">Loading…</div><p><a href="/student/requests.html">Track and manage requests →</a></p></div>
+  </section>
+  <aside>
+    <div class="next"><h3>🔒 Unlocks after admission</h3><p>Dashboard and attendance<br>Seat, shift and digital ID<br>Fees and receipts<br>Notifications<br>Study calendar<br>Contact your library</p></div>
+  </aside>
+</div>
+<script src="/assets/main.js?v=20261230"></script><script src="/assets/ss.js?v=2"></script><script src="/assets/ss-student-app.js?v=20261229"></script>
+<script>
+(async function () {
+  var $ = SS.$, esc = SS.esc, user = await SSApp.boot("acc");
+  if (user.organizationId) { location.replace("/student/profile.html"); return; }
+  var name = ((user.firstName || "") + " " + (user.lastName || "")).trim();
+  $("hi").textContent = name || "My profile";
+  $("me").innerHTML = '<h3 style="margin-top:0">Account details</h3><p><b>Email</b><br>' + esc(user.email || "—") + "</p>" +
+    (user.phone ? "<p><b>Mobile</b><br>+91 " + esc(SS.fmtMobile(user.phone)) + "</p>"
+      : '<div class="field"><label for="ph">Mobile number</label><div class="inp"><input id="ph" type="tel" inputmode="numeric" maxlength="11" placeholder="Used by libraries to call you" /></div></div><button class="btn sm" id="save" type="button">Save mobile</button>');
+  var save = $("save");
+  if (save) save.onclick = async function () { try { await api("/student/join-requests/phone", { method: "POST", body: { phone: $("ph").value } }); location.reload(); } catch (e) { SS.toast(e.message, "error"); } };
+  try {
+    var reqs = (await api("/student/join-requests")).data || [];
+    $("sum").innerHTML = reqs.length ? reqs.slice(0, 5).map(function (r) { var l = SSApp.label(r); return '<div class="rq"><span>' + esc(r.centerName || "Library") + '</span><span class="pillst ' + l[1] + '">' + l[0] + "</span></div>"; }).join("") : "No requests yet.";
+  } catch (e) { $("sum").textContent = e.message; }
+})();
+</script>
+</body></html>

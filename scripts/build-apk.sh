@@ -11,16 +11,24 @@ sign() {
   "$BT/apksigner" sign --ks resources/debug.keystore --ks-pass pass:android --key-pass pass:android --ks-key-alias androiddebugkey --out "$OUT" android/aligned.apk
   "$BT/apksigner" verify "$OUT"
 }
+# 1st choice: Kotlin alarm engine
 bash scripts/native-install.sh
-if build_release; then echo "BUILD: with native alarm engine"; sign
+if build_release; then echo "BUILD: with native alarm engine (Kotlin)"; sign
 else
-  echo "Native alarm engine could not be built - using standard alarms"
+  echo "Kotlin alarm engine could not be built - trying the Java version"
   bash scripts/native-remove.sh
   ( cd android && ./gradlew clean --no-daemon -q ) || true
-  if build_release; then echo "BUILD: standard"; sign
+  bash scripts/native-install-java.sh
+  if build_release; then echo "BUILD: with native alarm engine (Java)"; sign
   else
-    echo "Release build failed - building the standard build instead"
-    ( cd android && ./gradlew assembleDebug --no-daemon -q ) && cp android/app/build/outputs/apk/debug/app-debug.apk "$OUT"
+    echo "Native alarm engine could not be built - using standard alarms"
+    bash scripts/native-remove.sh
+    ( cd android && ./gradlew clean --no-daemon -q ) || true
+    if build_release; then echo "BUILD: standard"; sign
+    else
+      echo "Release build failed - building the standard build instead"
+      ( cd android && ./gradlew assembleDebug --no-daemon -q ) && cp android/app/build/outputs/apk/debug/app-debug.apk "$OUT"
+    fi
   fi
 fi
 ls -la "$OUT"

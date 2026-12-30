@@ -99,23 +99,46 @@ function ensureToastRoot() {
 }
 
 function toast(message, type = "success") {
-  const root = ensureToastRoot();
+  let root = document.getElementById("nt-root");
+  if (!root) {
+    const css = document.createElement("style");
+    css.textContent = `#nt-root{position:fixed;inset:auto;right:14px;left:auto;margin:0;padding:0 0 8px;border:0;background:none;overflow:visible;width:min(360px,calc(100vw - 28px));z-index:2147483000;perspective:900px;pointer-events:none}
+    .nt{--c:#16a34a;pointer-events:auto;display:flex;gap:12px;align-items:flex-start;position:relative;overflow:hidden;margin-bottom:10px;padding:14px 12px 16px 16px;background:#fff;color:#0f172a;border-left:5px solid var(--c);border-radius:14px;box-shadow:0 12px 32px rgba(15,23,42,.2);transform-origin:right center;animation:nt-open .55s cubic-bezier(.2,.8,.25,1) both}
+    .nt.error{--c:#dc2626}.nt.info{--c:#4f46e5}
+    .nt>i{flex:none;width:26px;height:26px;border-radius:50%;background:var(--c);color:#fff;display:grid;place-items:center;font-style:normal;font-weight:800}
+    .nt>div{flex:1;min-width:0;font-size:14px;line-height:1.45;overflow-wrap:anywhere;white-space:pre-line}.nt b{display:block}
+    .nt>button{flex:none;border:0;background:none;font-size:20px;line-height:1;color:#64748b;cursor:pointer}
+    .nt>u{position:absolute;left:0;bottom:0;height:3px;width:100%;background:var(--c);transform-origin:left;animation:nt-time linear both}
+    .nt:hover>u{animation-play-state:paused}.nt.out{animation:nt-close .45s ease-in both}
+    @keyframes nt-open{from{opacity:0;transform:rotateY(-95deg)}to{opacity:1;transform:none}}
+    @keyframes nt-close{to{opacity:0;transform:rotateY(-95deg)}}
+    @keyframes nt-time{to{transform:scaleX(0)}}
+    @media (prefers-reduced-motion:reduce){.nt{animation:none}.nt.out{animation:nt-time .1s;opacity:0}}`;
+    document.head.appendChild(css);
+    root = document.createElement("div");
+    root.id = "nt-root";
+    root.setAttribute("aria-live", "polite");
+    root.popover = "manual"; // stays above open dialogs
+    document.body.appendChild(root);
+  }
+  const bar = document.querySelector("header, nav");
+  root.style.top = Math.max(12, (bar ? Math.min(bar.getBoundingClientRect().bottom, 130) : 0) + 10) + "px";
+  root.style.bottom = "auto";
+  if (root.showPopover) { if (root.matches(":popover-open")) root.hidePopover(); root.showPopover(); }
+  const kind = type === "error" || type === "info" ? type : "success";
   const el = document.createElement("div");
-  const base = "rounded-md px-4 py-2 text-sm font-medium shadow-lg";
-  const colors =
-    type === "error"
-      ? "bg-red-600 text-white"
-      : type === "info"
-        ? "bg-gray-800 text-white"
-        : "bg-green-600 text-white";
-  el.className = `${base} ${colors}`;
-  el.textContent = message;
+  el.className = "nt " + kind;
+  el.innerHTML = `<i>${{ success: "✓", error: "!", info: "i" }[kind]}</i><div><b>${{ success: "Done", error: "Please check", info: "Update" }[kind]}</b><span></span></div><button type="button" aria-label="Close">×</button><u></u>`;
+  const text = String(message == null ? "" : message);
+  el.querySelector("span").textContent = text;
+  const close = () => { el.classList.add("out"); setTimeout(() => el.remove(), 480); };
+  const timer = el.querySelector("u");
+  // longer messages stay longer; the line at the bottom shows the time left
+  timer.style.animationDuration = Math.min(14000, 3000 + text.length * 60 + (kind === "error" ? 1500 : 0)) + "ms";
+  timer.addEventListener("animationend", close);
+  el.querySelector("button").onclick = close;
   root.appendChild(el);
-  setTimeout(() => {
-    el.style.transition = "opacity .3s";
-    el.style.opacity = "0";
-    setTimeout(() => el.remove(), 300);
-  }, 3000);
+  while (root.children.length > 4) root.firstChild.remove();
 }
 
 // ---------- Shared header behaviour (login state) ----------

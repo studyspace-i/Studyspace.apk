@@ -20,6 +20,11 @@ async function guardRole(allowedRoles) {
       ? (data.centerName || data.libraryName)
       : `${data.firstName} ${data.lastName || ""}`.trim();
     document.querySelectorAll("[data-user-name]").forEach((el) => { el.textContent = shownName; });
+    // Not admitted yet: only Find a library, My requests and My profile are open.
+    if (data.role === "student" && !data.organizationId && location.pathname.startsWith("/student/")) {
+      location.replace(location.pathname.includes("profile") ? "/student/account.html" : "/student/requests.html");
+      return null;
+    }
     window.__dsUser = data;
     fillAccountMenu(data);
     return data;
@@ -247,6 +252,7 @@ function renderDashboardNav(items, activePath, user) {
 }
 
 function renderAdminNav(activePath, user) {
+  setTimeout(() => watchJoinRequests(user), 0);
   renderDashboardNav(ADMIN_NAV_ITEMS, activePath, user);
 }
 function renderStudentNav(activePath) {
@@ -573,4 +579,27 @@ function buildRenewalMessage(d, tone) {
   if (tone === "gentle" || tone === "overdue") L.push("", "Reply here or visit the desk to renew. 🙏");
   L.push("", sig);
   return L.join("\n");
+}
+
+/* Red count of unread admission requests on the nav icon. */
+let joinWatch = null;
+async function refreshJoinBadge() {
+  const link = document.querySelector('.ds-top-nav a[href="/admin/join-requests.html"]');
+  if (!link || document.hidden) return;
+  try {
+    const n = (await api("/admin/join-requests/unread-count")).data.unread;
+    let b = link.querySelector("[data-jr-badge]");
+    if (!b) {
+      b = document.createElement("span"); b.dataset.jrBadge = "";
+      b.className = "rounded-full bg-red-500 px-1.5 py-0.5 text-[10px] font-bold leading-none text-white";
+      link.querySelector(".ic").appendChild(b);
+    }
+    b.textContent = n > 99 ? "99+" : n;
+    b.classList.toggle("hidden", !n);
+  } catch (e) { /* no permission or offline: no badge */ }
+}
+function watchJoinRequests(user) {
+  if (user && user.role !== "admin" && !(user.permissions || []).includes("students")) return;
+  refreshJoinBadge();
+  if (!joinWatch) joinWatch = setInterval(refreshJoinBadge, 30000);
 }

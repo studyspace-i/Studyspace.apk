@@ -1,29 +1,36 @@
 #!/usr/bin/env bash
-# Adds the phone's own alarm engine (real alarms, lock-screen ring, timer in the notification panel).
+# Adds the phone's own alarm engine, written in KOTLIN (real alarms, lock-screen ring, timer in the notification panel).
+# If anything here cannot be built, scripts/native-remove.sh puts the standard Java template back (see build-apk.sh).
 set -e
 B=android/app/src/main
 J=$B/java/in/mrharshit/studyspace
 mkdir -p "$J/clock"
-cp native/clock/*.java "$J/clock/"
-cp "$J/MainActivity.java" "$J/MainActivity.java.orig"
+
+# 1) Kotlin sources
+cp native/clock-kt/*.kt "$J/clock/"
+mv "$J/clock/MainActivity.kt" "$J/MainActivity.kt"
+[ -f "$J/MainActivity.java" ] && mv "$J/MainActivity.java" "$J/MainActivity.java.orig"
+
+# 2) Kotlin in Gradle (back-ups are kept so native-remove.sh can undo everything)
 cp "$B/AndroidManifest.xml" "$B/AndroidManifest.xml.orig"
-cat > "$J/MainActivity.java" <<'JAVA'
-package in.mrharshit.studyspace;
+cp android/build.gradle android/build.gradle.orig
+cp android/app/build.gradle android/app/build.gradle.orig
+python3 - <<'PY'
+import re
+KT = "2.0.21"
+p = "android/build.gradle"; s = open(p).read()
+if "kotlin-gradle-plugin" not in s:
+    s = re.sub(r"(buildscript\s*\{.*?dependencies\s*\{)", r"\1\n        classpath 'org.jetbrains.kotlin:kotlin-gradle-plugin:%s'" % KT, s, count=1, flags=re.S)
+open(p, "w").write(s)
+p = "android/app/build.gradle"; s = open(p).read()
+if "kotlin-android" not in s and "org.jetbrains.kotlin.android" not in s:
+    s = re.sub(r"(apply plugin: ['\"]com\.android\.application['\"])", r"\1\napply plugin: 'kotlin-android'", s, count=1)
+    s += "\nandroid {\n    kotlinOptions { jvmTarget = android.compileOptions.targetCompatibility.toString() }\n}\n"
+open(p, "w").write(s)
+PY
+grep -n "kotlin" android/build.gradle android/app/build.gradle || { echo "kotlin plugin NOT configured"; exit 1; }
 
-import android.os.Bundle;
-
-import com.getcapacitor.BridgeActivity;
-
-import in.mrharshit.studyspace.clock.StudyClockPlugin;
-
-public class MainActivity extends BridgeActivity {
-    @Override
-    public void onCreate(Bundle savedInstanceState) {
-        registerPlugin(StudyClockPlugin.class);
-        super.onCreate(savedInstanceState);
-    }
-}
-JAVA
+# 3) permissions + components
 python3 - "$B/AndroidManifest.xml" <<'PY'
 import sys
 p=sys.argv[1]; s=open(p).read()
@@ -49,4 +56,4 @@ s=s.replace("<application",perms+"\n    <application",1)
 s=s.replace("</application>",comps+"    </application>",1)
 open(p,"w").write(s)
 PY
-echo "native clock installed"
+echo "native clock (Kotlin) installed"

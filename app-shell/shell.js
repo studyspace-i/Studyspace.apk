@@ -43,7 +43,7 @@
       { id: "home", icon: "home", label: "Home", short: "Home", c: ["#6366f1", "#8b5cf6"], segs: [{ p: "/student/dashboard.html", t: "Home" }, { p: "/student/find.html", t: "Find a library" }, { p: "/student/requests.html", t: "My requests" }], home: true },
       { id: "cal", icon: "calendar", label: "Study calendar", short: "Calendar", c: ["#0ea5e9", "#2563eb"], segs: [{ p: "/student/calendar.html", t: "Study calendar" }] },
       { id: "focus", icon: "clock", label: "Clock, alarm, timer and focus", short: "Clock", c: ["#f59e0b", "#f97316"], segs: [{ p: "/clock.html", t: "Clock" }] },
-      { id: "me", icon: "user", label: "My profile", short: "Profile", c: ["#10b981", "#0d9488"], segs: [{ p: "/me.html", t: "My profile" }], extra: ["/student/profile.html"] },
+      { id: "me", icon: "user", label: "My profile", short: "Profile", c: ["#10b981", "#0d9488"], segs: [{ p: "/me.html", t: "My profile" }], extra: ["/student/profile.html", "/student/account.html"] },
       { id: "settings", icon: "settings", label: "Settings", short: "Settings", c: ["#64748b", "#6366f1"], segs: [{ p: "/app-settings.html", t: "Settings" }], extra: ["/inbox.html", "/student/notifications.html"] }
     ];
     return [

@@ -82,9 +82,9 @@
   </div>
 </main>
 
-<script src="/assets/main.js?v=20261223"></script>
+<script src="/assets/main.js?v=20261230"></script>
 <script src="/assets/aadhaar.js?v=9"></script>
-<script src="/assets/dashboard.js?v=20261227"></script>
+<script src="/assets/dashboard.js?v=20261229"></script>
 <script src="/assets/dash-ui.js?v=3"></script>
 <script src="/assets/student-actions.js?v=20261223"></script>
 <script src="/assets/bill-ui.js?v=20261223"></script>
@@ -181,7 +181,8 @@ window.addEventListener("billing:data", (e) => {
   (d.adjustments || []).forEach((a) => add(a.created_at || a.effective_from, Number(a.new_price) < Number(a.old_price) ? "📉 Price decreased" : "📈 Price increased", `${rs(a.old_price)} → ${rs(a.new_price)} from ${BillUI.day(a.effective_from)}, ${a.days_left} days left`, (Number(a.net) >= 0 ? "+" : "−") + rs(Math.abs(a.net)) + (Number(a.net) >= 0 ? " due" : " credit")));
   (d.log || []).forEach((l) => {
     const off = /discount ₹([\d.]+)/i.exec(l.note || "");
-    if (l.action === "seat") add(l.created_at, "🪑 Seat", l.note, "–");
+    if (l.action === "move") add(l.created_at, "🔁 Seat & shift change", String(l.note || "").replace(/->/g, "→"), "–");
+    else if (l.action === "seat") add(l.created_at, "🪑 Seat", l.note, "–");
     else if (l.action === "adjust") add(l.created_at, "🗓️ Date corrected", l.note, "–");
     else if (l.action === "leave") add(l.created_at, "🚪 Left / settlement", l.note, "–");
     else if (off && Number(off[1]) > 0) add(l.created_at, "🎁 Discount / offer", l.note, rs(off[1]));
@@ -375,6 +376,7 @@ document.getElementById("btn-delete").addEventListener("click", () => {
 <script src="/assets/delete-ui.js?v=1"></script>
 <script src="/assets/platform-widget.js?v=3" defer></script>
 <script src="/assets/statement.js"></script>
-<script src="/assets/seat-tools.js?v=1"></script>
+<script src="/assets/seat-tools.js?v=2"></script>
+<script src="/assets/shift-change.js?v=2"></script>
 </body>
 </html>

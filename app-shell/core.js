@@ -680,6 +680,10 @@
 
   /* "What's new" from the developer: shown in Settings, and once as a notification after each update */
   var NEWS = [
+    { v: "2.16.0", date: "Dec 2026", title: "Study Space 2.16: native Kotlin engine + the newest website inside the app", items: [
+      "The phone-side engine (alarms, lock-screen ring, timers, wake-up tasks) is now written in Kotlin - faster and safer",
+      "Everything from the latest website is in the app: shifts redesign with safe price changes, student shift change, new student account page, faster student list and the Aadhaar reader",
+      "All the new loading skeletons, animations and touch feedback from 2.15 stay"] },
     { v: "2.15.0", date: "Dec 2026", title: "Study Space 2.15: new look while loading, smoother app feel, all new website features", items: [
       "Every page now shows a ghost of its own layout while it loads (cards, lists, seat map, forms) and then glides in - no more blank screens",
       "Cards rise in one after another, numbers count up, buttons give soft touch feedback and a light vibration (switch off in Settings, Appearance)",

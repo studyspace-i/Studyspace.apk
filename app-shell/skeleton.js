@@ -43,7 +43,7 @@
     [/\/admin\/dashboard\.html/, "admin-home"], [/\/admin\/(students|requests|join-requests|deleted-accounts|change-requests)\.html|\/student\/(find|requests)\.html/, "list"],
     [/\/admin\/seats\.html|\/admin\/shifts\.html/, "seats"], [/\/admin\/(add-student|manage-home|contact|security)\.html|create-center|register|forgot-password/, "form"],
     [/\/admin\/student-detail\.html|\/center\.html/, "detail"], [/notifications\.html|inbox\.html/, "notif"],
-    [/\/student\/dashboard\.html/, "student-home"], [/calendar\.html/, "calendar"], [/\/student\/(profile|contact)\.html|\/me\.html/, "profile"],
+    [/\/student\/dashboard\.html/, "student-home"], [/calendar\.html/, "calendar"], [/\/student\/(profile|contact|account)\.html|\/me\.html/, "profile"],
     [/public\.html|find-centers\.html/, "public"], [/settings\.html/, "settings"]
   ];
   function kind(path) {

@@ -35,11 +35,12 @@
     el.innerHTML = (!s.number
       ? `<b class="text-red-600">🪑 No seat booked</b> (seat #${s.last} was released). Collect the payment, then book a seat.`
       : `<b>🪑 Seat #${s.number}</b>${s.expired && s.releaseOn ? ` · becomes free on ${BillUI.day(s.releaseOn)}` : ""}${s.keepUntil && s.keepUntil >= today ? ` · kept until ${BillUI.day(s.keepUntil)}` : ""}`)
-      + `<div class="mt-2 flex flex-wrap items-center gap-2"><button data-m ${btn}>${s.number ? "Change seat" : "Book a seat"}</button>
+      + `<div class="mt-2 flex flex-wrap items-center gap-2"><button data-m ${btn}>${s.number ? "Change seat & shift" : "Book a seat"}</button>
          ${s.number ? `<label class="ml-2">Keep for student until <input type="date" min="${today}" value="${s.keepUntil || ""}" class="rounded-lg border px-2 py-1.5"></label><button data-k ${btn}>Save</button>` : ""}<span data-l class="flex flex-wrap gap-2"></span></div>`;
     const k = el.querySelector("[data-k]");
     if (k) k.onclick = () => act("/admin/seats/keep", { membershipId: id, until: el.querySelector("input").value }, loadDetail);
     el.querySelector("[data-m]").onclick = async () => {
+      if (s.number && window.openShiftChange) return window.openShiftChange();
       try {
         const { data } = await api("/admin/seats/options?membershipId=" + id), list = el.querySelector("[data-l]");
         list.innerHTML = data.seats.length

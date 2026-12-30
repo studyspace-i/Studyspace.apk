@@ -7,7 +7,7 @@
 <link rel="icon" type="image/svg+xml" href="/favicon.svg" /><link rel="manifest" href="/manifest.webmanifest" />
 <link rel="preconnect" href="https://fonts.googleapis.com" /><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-<link rel="stylesheet" href="/assets/ss.css?v=2" /><link rel="stylesheet" href="/assets/ss-student.css?v=1" />
+<link rel="stylesheet" href="/assets/ss.css?v=20261229" /><link rel="stylesheet" href="/assets/ss-student.css?v=1" />
 </head>
 <body class="ss ss-blue ss-app">
 <header class="nav" id="nav"></header>
@@ -26,7 +26,7 @@
     <div class="next"><h3>What happens next?</h3><p>Your request goes only to that library's admin. They can call you, invite you for a visit, then admit you to a seat and shift.</p></div>
   </aside>
 </div>
-<script src="/assets/main.js?v=20261223"></script><script src="/assets/ss.js?v=2"></script><script src="/assets/ss-student-app.js?v=1"></script>
+<script src="/assets/main.js?v=20261230"></script><script src="/assets/ss.js?v=2"></script><script src="/assets/ss-student-app.js?v=20261229"></script>
 <script>
 (async function () {
   var $ = SS.$, esc = SS.esc, centers = [], reqs = [], filt = {}, user = await SSApp.boot("find");
@@ -61,7 +61,7 @@
 
   function renderMine() {
     var live = reqs.slice(0, 4);
-    $("mine").innerHTML = live.length ? live.map(function (r) { var l = SSApp.label(r); return '<div class="rq"><span>' + esc(r.center ? r.center.name : "Library") + '</span><span class="pillst ' + l[1] + '">' + l[0] + "</span></div>"; }).join("") + '<p style="margin:10px 0 0"><a href="/student/requests.html">Track all requests →</a></p>' : '<p class="hint" style="margin:0">No requests yet. Pick a library and send your first one.</p>';
+    $("mine").innerHTML = live.length ? live.map(function (r) { var l = SSApp.label(r); return '<div class="rq"><span>' + esc(r.centerName || "Library") + '</span><span class="pillst ' + l[1] + '">' + l[0] + "</span></div>"; }).join("") + '<p style="margin:10px 0 0"><a href="/student/requests.html">Track all requests →</a></p>' : '<p class="hint" style="margin:0">No requests yet. Pick a library and send your first one.</p>';
   }
 
   /* ---------- library detail ---------- */
