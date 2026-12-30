@@ -12,13 +12,17 @@
   <link rel="manifest" href="/manifest.webmanifest" />
 <script src="https://cdn.tailwindcss.com"></script>
 <script>tailwind.config = { theme: { extend: { colors: { primary: "#2563eb" } } } };</script>
-<link rel="stylesheet" href="/assets/responsive.css?v=7" />
+<link rel="stylesheet" href="/assets/responsive.css?v=8" />
 </head>
 <body class="min-h-screen bg-gray-50">
 
 <div id="dashboard-nav"></div>
 
 <main class="mx-auto max-w-5xl px-4 py-8 sm:px-6">
+  <div class="mb-3 flex flex-wrap gap-2 text-sm font-semibold">
+    <a href="/admin/requests.html" class="px-2 py-1 text-gray-500 hover:text-gray-800">Admission requests</a>
+    <a href="/admin/change-requests.html" class="border-b-4 border-emerald-700 px-2 py-1 text-emerald-800">Profile change requests</a>
+  </div>
   <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
     <h1 class="text-2xl font-bold text-gray-900">Profile Change Requests</h1>
     <select id="status-filter" class="rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-primary focus:outline-none">
@@ -32,8 +36,8 @@
   <div id="requests-list" class="space-y-3"></div>
 </main>
 
-<script src="/assets/main.js?v=10"></script>
-<script src="/assets/dashboard.js?v=11"></script>
+<script src="/assets/main.js?v=20261223"></script>
+<script src="/assets/dashboard.js?v=20261221"></script>
 <script>
 const FIELD_LABELS = {
   firstName: "First Name", lastName: "Last Name", email: "Email", phone: "Phone",
@@ -100,6 +104,6 @@ async function loadRequests() {
   loadRequests();
 })();
 </script>
-<script src="/assets/platform-widget.js?v=2" defer></script>
+<script src="/assets/platform-widget.js?v=20261220" defer></script>
 </body>
 </html>

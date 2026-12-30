@@ -303,8 +303,8 @@
   /** The whole background job for ONE picture: corners -> straighten -> read text -> pick out the fields.
    *  The on-device reader and (if switched on) the cloud reader run side by side; the first GOOD answer wins.
    *  say(message, percent) drives the progress bar. */
-  async function processCard(file, side, say, straight) {
-    var useCloud = cloudEnabled();                                                // asked once, in parallel with loading
+  async function processCard(file, side, say, straight, localOnly) {
+    var useCloud = localOnly ? Promise.resolve(false) : cloudEnabled();                                                // asked once, in parallel with loading
     var off = onEngine(function (m, f) { say(m, 3 + Math.round(f * 17)); });
     var engine; try { engine = await loadEngine(); } finally { off(); }
     var src = file.getContext ? file : await fileToCanvas(file, 1400);
@@ -778,5 +778,7 @@
     call("GET").then(function (d) { info = d; render(); }).catch(function (e) { root.innerHTML = '<p class="text-sm text-red-600">' + esc(e.message) + "</p>"; });
   }
 
-  window.Aadhaar = { scan: scan, mountAdmission: mountAdmission, mountCard: mountCard, valid: valid, verhoeff: verhoeff, format: fmt, clean: clean, mask: maskNum, messages: SIDE_MSG };
+  window.Aadhaar = { loadEngine: loadEngine, toCanvas: fileToCanvas,
+    readFront: function (canvas, say) { return processCard(canvas, "front", say || function () {}, true, true); },   // last true = this device only
+    scan: scan, mountAdmission: mountAdmission, mountCard: mountCard, valid: valid, verhoeff: verhoeff, format: fmt, clean: clean, mask: maskNum, messages: SIDE_MSG };
 })();

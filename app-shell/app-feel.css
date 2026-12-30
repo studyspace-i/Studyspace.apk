@@ -1,0 +1,33 @@
+/* Study Space — app feel for pages inside the app (see app-feel.js) */
+html.feel{scroll-behavior:smooth}
+/* 4. network bar */
+.ss-bar{position:fixed;left:0;right:0;top:0;height:3px;z-index:2147483000;pointer-events:none;opacity:0;transition:opacity .25s}
+.ss-bar.on,.ss-bar.done{opacity:1}
+.ss-bar i{display:block;height:100%;width:30%;border-radius:0 3px 3px 0;background:linear-gradient(90deg,#6366f1,#a855f7,#ec4899);box-shadow:0 0 10px rgba(168,85,247,.7);transform:translateX(-100%)}
+.ss-bar.on i{animation:ssBar 1.25s cubic-bezier(.4,0,.2,1) infinite}
+.ss-bar.done i{animation:none;width:100%;transform:none;transition:width .3s ease}
+@keyframes ssBar{0%{transform:translateX(-100%)}60%{transform:translateX(160%)}100%{transform:translateX(340%)}}
+/* 1. auto skeleton rows */
+.ssk-wrap{display:flex;flex-direction:column;gap:10px;width:100%;padding:4px 0;animation:sskIn .25s ease both}
+@keyframes sskIn{from{opacity:0}}
+.ssk-row{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:16px;background:rgba(148,163,184,.10)}
+.ssk-col{flex:1;min-width:0}
+.ssk{display:block;border-radius:7px;background:linear-gradient(100deg,rgba(148,163,184,.22) 20%,rgba(255,255,255,.85) 48%,rgba(148,163,184,.22) 76%);background-size:240% 100%;animation:sskShm 1.25s linear infinite}
+.ssk-c{width:40px;height:40px;border-radius:50%;flex:none}.ssk-p{width:52px;height:22px;border-radius:999px;flex:none}
+@keyframes sskShm{to{background-position:-240% 0}}
+html[data-theme=dark] .ssk{background:linear-gradient(100deg,rgba(255,255,255,.06) 20%,rgba(255,255,255,.17) 48%,rgba(255,255,255,.06) 76%);background-size:240% 100%}
+html[data-theme=dark] .ssk-row{background:rgba(255,255,255,.04)}
+/* 2. staggered reveal */
+html.feel:not(.feel-off) .ss-rv{opacity:0;transform:translateY(18px) scale(.985)}
+html.feel:not(.feel-off) .ss-rv.ss-in{animation:ssRise .55s cubic-bezier(.2,.85,.25,1) var(--d,0ms) both}
+@keyframes ssRise{from{opacity:0;transform:translateY(18px) scale(.985)}to{opacity:1;transform:none}}
+/* 3. touch feedback */
+html.feel:not(.feel-off) button,html.feel:not(.feel-off) a[href],html.feel:not(.feel-off) [role=button],html.feel:not(.feel-off) .btn,html.feel:not(.feel-off) .dx-tile{transition:transform .14s ease,filter .14s ease,box-shadow .2s ease}
+html.feel:not(.feel-off) button:active:not(:disabled),html.feel:not(.feel-off) [role=button]:active,html.feel:not(.feel-off) .btn:active,html.feel:not(.feel-off) .dx-tile:active,html.feel:not(.feel-off) a.rounded-md:active,html.feel:not(.feel-off) a.rounded-lg:active{transform:scale(.965);filter:brightness(.96)}
+.ss-touch{position:fixed;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;pointer-events:none;z-index:2147483000;background:radial-gradient(circle,rgba(99,102,241,.38),rgba(99,102,241,0) 70%);animation:ssTouch .5s ease-out forwards}
+@keyframes ssTouch{from{transform:scale(.3);opacity:1}to{transform:scale(2.4);opacity:0}}
+/* soft focus ring for inputs */
+html.feel input:focus,html.feel select:focus,html.feel textarea:focus{box-shadow:0 0 0 4px rgba(99,102,241,.16);transition:box-shadow .2s ease}
+/* images fade in instead of popping */
+html.feel:not(.feel-off) img{animation:ssImg .4s ease both}@keyframes ssImg{from{opacity:0}}
+@media (prefers-reduced-motion:reduce){.ss-rv{opacity:1!important;transform:none!important;animation:none!important}.ssk,.ss-bar i{animation:none}}

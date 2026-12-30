@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Send Notifications — Study Space</title>
+<title>Notification Center — Study Space</title>
 <meta name="robots" content="noindex, nofollow" />
 <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
   <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
@@ -12,109 +12,146 @@
   <link rel="manifest" href="/manifest.webmanifest" />
 <script src="https://cdn.tailwindcss.com"></script>
 <script>tailwind.config = { theme: { extend: { colors: { primary: "#2563eb" } } } };</script>
-<link rel="stylesheet" href="/assets/responsive.css?v=7" />
+<link rel="stylesheet" href="/assets/responsive.css?v=8" />
+<link rel="stylesheet" href="/assets/notify-ui.css?v=1" />
 </head>
-<body class="min-h-screen bg-gray-50">
+<body class="min-h-screen nc">
 
 <div id="dashboard-nav"></div>
 
-<main class="mx-auto max-w-7xl px-4 py-8 sm:px-6">
-  <div class="mb-6">
-    <h1 class="text-2xl font-bold text-gray-900">🔔 Notifications to Students</h1>
-    <p class="text-sm text-gray-500">Send information, updates and notices to the students of <strong>your center only</strong> — everyone, a group, or one student.</p>
+<main class="nc-wrap">
+  <section id="rv" hidden style="background:#fff;border:1px solid #dbe1ea;border-radius:16px;padding:16px;margin-bottom:16px"></section>
+  <div class="nc-head">
+    <div class="nc-title">
+      <span class="nc-logo">🔔</span>
+      <div><h1>Notification Center</h1><p>Message your students — everyone, a group, or just one person.</p></div>
+    </div>
+    <button type="button" id="open-hist" class="nc-pill nc-only-m">📤 Sent <b id="hist-n-top">0</b></button>
   </div>
 
-  <div class="grid gap-6 lg:grid-cols-5">
-    <!-- ============ COMPOSER ============ -->
-    <section class="space-y-5 lg:col-span-3">
-      <div class="rounded-xl bg-white p-5 shadow-sm">
-        <h2 class="mb-2 text-sm font-semibold text-gray-700">⚡ Quick templates</h2>
-        <div id="templates" class="flex flex-wrap gap-2 text-xs"></div>
-      </div>
+  <div class="nc-grid">
+    <!-- ================= COMPOSER ================= -->
+    <div class="nc-main">
 
-      <div class="rounded-xl bg-white p-5 shadow-sm">
-        <h2 class="mb-2 text-sm font-semibold text-gray-700">1. Type &amp; icon</h2>
-        <div id="type-grid" class="grid grid-cols-3 gap-2 sm:grid-cols-4"></div>
-        <div class="mt-3 flex items-center gap-2 text-sm">
-          <label class="text-xs text-gray-500" for="icon">Custom icon (optional emoji)</label>
-          <input id="icon" maxlength="4" placeholder="e.g. 🎓" class="w-20 rounded-md border border-gray-300 px-2 py-1 text-center text-lg focus:border-primary focus:outline-none" />
+      <section class="nc-card" aria-label="Quick start">
+        <div class="nc-qs"><b>⚡ Quick start</b><div id="templates" class="nc-chips"></div></div>
+      </section>
+
+      <!-- 1. recipients -->
+      <section class="nc-card" aria-labelledby="h-to">
+        <div class="nc-h"><span class="nc-step">1</span><h2 id="h-to">Who gets it?</h2><span class="nc-grow"></span><span id="reach" class="nc-reach">…</span></div>
+        <div id="aud-seg" class="nc-seg" role="tablist" aria-label="Recipients"></div>
+        <p id="aud-hint" class="nc-hint"></p>
+
+        <div id="pick-box" class="nc-pick" hidden>
+          <div id="picked" class="nc-picked"></div>
+          <div class="nc-find">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            <input id="student-search" type="search" autocomplete="off" placeholder="Find by name, phone, card or seat…" aria-label="Find a student" />
+          </div>
+          <div id="pf" class="nc-fl"></div>
+          <div class="nc-acts"><span id="pick-meta"></span><span class="nc-grow"></span><button type="button" id="pick-all">Select all shown</button><button type="button" id="pick-none">Clear</button></div>
+          <div id="student-results" class="nc-list" role="listbox" aria-multiselectable="true"></div>
         </div>
-      </div>
 
-      <div class="rounded-xl bg-white p-5 shadow-sm">
-        <h2 class="mb-2 text-sm font-semibold text-gray-700">2. Write your message</h2>
-        <div class="relative">
-          <input id="title" maxlength="160" placeholder="Title — e.g. Library closed on Diwali" class="w-full rounded-md border border-gray-300 px-3 py-2 pr-14 text-sm font-medium focus:border-primary focus:outline-none" />
-          <span id="title-count" class="absolute right-3 top-2.5 text-xs text-gray-400">0/160</span>
+        <div id="wa-box" class="nc-wa" hidden></div>
+      </section>
+
+      <!-- 2. message -->
+      <section class="nc-card" aria-labelledby="h-msg">
+        <div class="nc-h"><span class="nc-step">2</span><h2 id="h-msg">Write the message</h2></div>
+        <div id="type-grid" class="nc-types" role="radiogroup" aria-label="Message type"></div>
+        <div class="nc-tw">
+          <input id="title" class="nc-input" maxlength="160" placeholder="Title — e.g. Library closed on Diwali" autocomplete="off" />
+          <em id="title-count">0/160</em>
         </div>
-        <div class="mt-3 flex flex-wrap items-center gap-1 text-xs" id="md-toolbar">
-          <button type="button" data-md="bold" class="rounded border border-gray-300 px-2 py-1 font-bold hover:bg-gray-50">B</button>
-          <button type="button" data-md="italic" class="rounded border border-gray-300 px-2 py-1 italic hover:bg-gray-50">I</button>
-          <button type="button" data-md="heading" class="rounded border border-gray-300 px-2 py-1 font-semibold hover:bg-gray-50">H</button>
-          <button type="button" data-md="list" class="rounded border border-gray-300 px-2 py-1 hover:bg-gray-50">• List</button>
-          <button type="button" data-md="quote" class="rounded border border-gray-300 px-2 py-1 hover:bg-gray-50">❝ Quote</button>
-          <button type="button" data-md="link" class="rounded border border-gray-300 px-2 py-1 hover:bg-gray-50">🔗 Link</button>
-          <span class="ml-2 text-gray-400">Insert:</span>
-          <span id="placeholders" class="flex flex-wrap gap-1"></span>
+        <div class="nc-tools" id="md-toolbar">
+          <button type="button" class="nc-tb" data-md="bold" title="Bold"><b>B</b></button>
+          <button type="button" class="nc-tb" data-md="italic" title="Italic"><i>I</i></button>
+          <button type="button" class="nc-tb" data-md="heading" title="Heading">H</button>
+          <button type="button" class="nc-tb" data-md="list" title="Bullet list">• List</button>
+          <button type="button" class="nc-tb" data-md="quote" title="Quote">❝</button>
+          <button type="button" class="nc-tb" data-md="link" title="Link">🔗</button>
+          <span class="nc-sep"></span>
+          <span id="placeholders" style="display:flex;gap:5px;flex-wrap:wrap"></span>
         </div>
-        <textarea id="body" rows="7" maxlength="5000" placeholder="Write the details. You can use **bold**, *italic*, lists, links and {name} to greet each student by name." class="mt-2 w-full rounded-md border border-gray-300 px-3 py-2 font-mono text-sm focus:border-primary focus:outline-none"></textarea>
-        <p class="mt-1 text-xs text-gray-400">Markdown supported. Placeholders are filled in for every student when sent: <code>{name}</code> <code>{seat}</code> <code>{card}</code> <code>{expiry}</code> <code>{daysText}</code>.</p>
-      </div>
+        <textarea id="body" class="nc-ta" maxlength="5000" placeholder="Write the details… Use {name} to greet each student by their first name."></textarea>
+        <div class="nc-foot"><span>Formatting: **bold** *italic* - lists. Placeholders are filled per student.</span><span id="body-count">0/5000</span></div>
+        <div class="nc-emoji"><label for="icon">Icon</label><input id="icon" maxlength="4" placeholder="🎓" aria-label="Custom icon emoji" /><span>optional — replaces the type icon</span></div>
 
-      <div class="rounded-xl bg-white p-5 shadow-sm">
-        <h2 class="mb-2 text-sm font-semibold text-gray-700">3. Who should get it?</h2>
-        <div id="audience-opts" class="grid gap-2 sm:grid-cols-2"></div>
-        <div id="selected-box" class="mt-3 hidden">
-          <input id="student-search" placeholder="Search student by name, phone or card no…" class="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-primary focus:outline-none" />
-          <div id="picked" class="mt-2 flex flex-wrap gap-1.5"></div>
-          <div id="student-results" class="mt-2 max-h-52 divide-y divide-gray-100 overflow-y-auto rounded-md border border-gray-200 text-sm"></div>
+        <details class="nc-mprev nc-only-m" id="mprev">
+          <summary>👁 Preview how students see it</summary>
+          <div class="in"><div id="preview-m"></div></div>
+        </details>
+      </section>
+
+      <!-- 3. delivery -->
+      <section class="nc-card" aria-labelledby="h-opt">
+        <div class="nc-h"><span class="nc-step">3</span><h2 id="h-opt">Delivery</h2><small>optional — defaults are fine</small></div>
+        <div class="nc-opt">
+          <div class="full">
+            <span class="nc-lbl">Priority</span>
+            <div id="priority-seg" class="nc-sg" role="radiogroup"></div>
+            <p id="priority-sub" class="nc-sub"></p>
+          </div>
+          <div>
+            <span class="nc-lbl">When</span>
+            <div id="when-seg" class="nc-sg" role="radiogroup"></div>
+            <div id="when-box" class="nc-when" hidden>
+              <input id="publish-at" type="datetime-local" class="nc-dt" aria-label="Send at" />
+              <div class="nc-qk" id="when-quick"></div>
+            </div>
+          </div>
+          <div>
+            <span class="nc-lbl">Extras</span>
+            <label class="nc-sw"><input id="pinned" type="checkbox" /><span class="k"></span><span><b>📌 Pin on top</b><small>Stays first in the student's list</small></span></label>
+            <label class="nc-sw" style="margin-top:8px"><input id="auto-hide" type="checkbox" /><span class="k"></span><span><b>⏳ Hide automatically</b><small>Remove from the app after a time</small></span></label>
+            <div id="hide-box" class="nc-when" hidden>
+              <input id="expires-at" type="datetime-local" class="nc-dt" aria-label="Hide at" />
+              <div class="nc-qk" id="hide-quick"></div>
+            </div>
+          </div>
         </div>
-        <p id="reach" class="mt-3 text-sm font-medium text-primary"></p>
-      </div>
+      </section>
 
-      <div class="rounded-xl bg-white p-5 shadow-sm">
-        <h2 class="mb-3 text-sm font-semibold text-gray-700">4. Priority &amp; options</h2>
-        <div id="priority-opts" class="grid gap-2 sm:grid-cols-3"></div>
-        <div class="mt-4 grid gap-3 sm:grid-cols-2">
-          <label class="text-xs text-gray-500">Send later (leave empty = send now)
-            <input id="publish-at" type="datetime-local" class="mt-1 w-full rounded-md border border-gray-300 px-2 py-1.5 text-sm text-gray-800" /></label>
-          <label class="text-xs text-gray-500">Hide automatically after (optional)
-            <input id="expires-at" type="datetime-local" class="mt-1 w-full rounded-md border border-gray-300 px-2 py-1.5 text-sm text-gray-800" /></label>
+      <!-- sticky send bar -->
+      <div class="nc-bar" id="send-bar">
+        <div class="nc-sum"><b id="sum-1">–</b><small id="sum-2">–</small></div>
+        <button type="button" id="btn-reset" class="nc-clear">Clear</button>
+        <button type="button" id="btn-send" class="nc-send" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4z"/><path d="M22 2 11 13"/></svg><span id="send-label">Send</span></button>
+      </div>
+    </div>
+
+    <!-- ================= PREVIEW + HISTORY ================= -->
+    <aside class="nc-aside" id="aside">
+      <div class="nc-card">
+        <div class="nc-tabs" role="tablist">
+          <button type="button" class="on" data-pane="prev" role="tab">👁 Preview</button>
+          <button type="button" data-pane="hist" role="tab">📤 Sent <b id="hist-n">0</b></button>
         </div>
-        <label class="mt-3 flex items-center gap-2 text-sm text-gray-700"><input id="pinned" type="checkbox" class="h-4 w-4" /> 📌 Pin on top of the student's list</label>
-      </div>
-
-      <div class="flex items-center gap-3">
-        <button id="btn-send" class="rounded-lg bg-primary px-6 py-3 text-sm font-bold text-white shadow-sm hover:bg-blue-700 disabled:opacity-50">🚀 Send notification</button>
-        <button id="btn-reset" type="button" class="text-sm text-gray-500 hover:underline">Clear form</button>
-      </div>
-    </section>
-
-    <!-- ============ PREVIEW + HISTORY ============ -->
-    <aside class="space-y-5 lg:col-span-2">
-      <div class="rounded-xl bg-white p-5 shadow-sm lg:sticky lg:top-20">
-        <h2 class="mb-3 text-sm font-semibold text-gray-700">👀 Live preview <span class="font-normal text-gray-400">(how students see it)</span></h2>
-        <div id="preview"></div>
-      </div>
-
-      <div class="rounded-xl bg-white p-5 shadow-sm">
-        <div class="mb-3 flex items-center justify-between">
-          <h2 class="text-sm font-semibold text-gray-700">📤 Sent history</h2>
-          <button id="btn-refresh" class="text-xs text-primary hover:underline">Refresh</button>
+        <div class="nc-pane on" id="pane-prev">
+          <div class="nc-device"><div class="nc-dtop"><span>Student app</span><span>Notifications</span></div><div id="preview"></div></div>
+          <p id="prev-as" class="nc-note"></p>
         </div>
-        <div id="history" class="space-y-2 text-sm"><p class="text-gray-400">Loading…</p></div>
+        <div class="nc-pane" id="pane-hist">
+          <div class="nc-hf nc-chips" id="hist-filter"></div>
+          <div id="history" class="nc-hl"><p style="color:#94a3b8;font-size:13px">Loading…</p></div>
+        </div>
       </div>
     </aside>
   </div>
 </main>
 
-<script src="/assets/main.js?v=10"></script>
-<script src="/assets/notifications.js?v=1"></script>
-<script src="/assets/dashboard.js?v=11"></script>
+<script src="/assets/main.js?v=20261223"></script>
+<script src="/assets/notifications.js?v=2"></script>
+<script src="/assets/dashboard.js?v=20261227"></script>
 <script>
-const F = { type: "info", priority: "normal", audience: "all", studentIds: new Set() };
-let STUDENTS = [];
+"use strict";
+const $ = (id) => document.getElementById(id);
+const F = { type: "info", priority: "normal", audience: "all", ids: new Set(), later: false };
+let STUDENTS = [], HIST = [], histFilter = "all", pickFilter = "all", SERVER_REACH = {}, lastNewId = null;
 
+// ------------------------------------------------------------------ data
 const TEMPLATES = [
   { label: "🏖️ Holiday notice", type: "holiday", title: "Library closed on [date]", body: "Hello {name},\n\nThe library will remain **closed on [date]** on account of [occasion].\n\nWe reopen on **[date]** at the usual time. Plan your study accordingly. 📚" },
   { label: "💰 Renewal reminder", type: "reminder", priority: "important", audience: "expiring", title: "Membership reminder — {daysText}", body: "Hi {name}, your membership (seat #{seat}) is valid till **{expiry}** — *{daysText}*.\n\nPlease renew at the desk (cash / UPI) to keep your seat. Thank you! 🙏" },
@@ -124,236 +161,361 @@ const TEMPLATES = [
   { label: "💡 Study tip", type: "tip", title: "Tip of the day", body: "> Consistency beats intensity.\n\nStudy **at the same time every day**, take a 5-minute break every 45 minutes, and write a short revision at night. 💪" },
   { label: "🆕 New feature", type: "developer", title: "New feature on your dashboard", body: "We have added **[feature name]** to your student dashboard.\n\nOpen your dashboard to try it out. Tell us what you think!" },
   { label: "🔕 Silence please", type: "notice", title: "Please keep silence", body: "Dear students, kindly **keep your phone on silent** and avoid conversations inside the reading hall. Thank you for helping everyone focus. 🙏" },
+  { label: "👋 Personal message", type: "info", audience: "selected", title: "A message for you", body: "Hi {name},\n\n[write your message here]\n\n— Library team" },
 ];
-
 const AUDIENCES = [
-  ["all", "👥 Everyone", "All students of your center"],
-  ["active", "✅ Active members", "Membership not expired"],
-  ["expiring", "⏳ Expiring soon", "0–7 days left"],
-  ["expired", "⛔ Expired / overdue", "Membership has lapsed"],
-  ["selected", "🎯 Specific students", "Pick one or more students"],
+  ["all", "Everyone", "All students", "#6366f1"],
+  ["active", "Active", "Membership valid", "#10b981"],
+  ["expiring", "Expiring soon", "0–7 days left", "#f59e0b"],
+  ["expired", "Overdue", "Membership lapsed", "#ef4444"],
+  ["selected", "Choose students", "Pick one or many", "#8b5cf6"],
 ];
+const AUD_NAME = { all: "Everyone", active: "Active members", expiring: "Expiring soon", expired: "Overdue / expired", selected: "Selected students" };
 const PRIORITIES = [
-  ["normal", "Normal", "Appears in the inbox + a small popup"],
-  ["important", "Important", "Highlighted with an orange tag"],
-  ["urgent", "Urgent", "Red popup that stays until dismissed"],
+  ["normal", "Normal", "#4f46e5", "Shows in the inbox with a small popup."],
+  ["important", "Important", "#f97316", "Highlighted with an orange tag."],
+  ["urgent", "Urgent", "#dc2626", "Red popup that stays until the student dismisses it."],
 ];
 const PLACEHOLDERS = ["{name}", "{seat}", "{card}", "{expiry}", "{daysText}"];
+const PALETTE = ["#6366f1", "#0ea5e9", "#10b981", "#f59e0b", "#ec4899", "#8b5cf6", "#14b8a6", "#f43f5e"];
 
-function $(id) { return document.getElementById(id); }
+// ------------------------------------------------------------------ helpers
+const esc = (v) => nEsc(v);
+function norm(s) {
+  const u = s.userId || {}, m = s.membership || null, first = u.firstName || "";
+  const live = m && !m.left;
+  return { id: Number(s._id), first, name: `${first} ${u.lastName || ""}`.trim() || "Student", phone: u.phone || "", card: s.libraryCardNumber || "",
+    status: s.status || "active", seat: live ? m.seatNumber : null, days: live && m.daysLeft != null ? Number(m.daysLeft) : null, expiry: live ? m.expiryDate : null, left: !!(m && m.left) };
+}
+const byId = (id) => STUDENTS.find((s) => s.id === id);
+function inAud(s, aud) {
+  if (aud === "selected") return F.ids.has(s.id);
+  if (s.status === "blocked") return false;
+  const d = s.days;
+  if (aud === "all") return true;
+  if (aud === "active") return d !== null && d >= 0;
+  if (aud === "expiring") return d !== null && d >= 0 && d <= 7;
+  if (aud === "expired") return d !== null && d < 0;
+  return false;
+}
+function dayTone(d) {
+  if (d === null) return { c: "#94a3b8", t: "No plan" };
+  if (d < -30) return { c: "#7f0000", t: Math.abs(d) + "d overdue" };
+  if (d < -14) return { c: "#dc2626", t: Math.abs(d) + "d overdue" };
+  if (d < 0) return { c: "#ef4444", t: Math.abs(d) + "d overdue" };
+  if (d === 0) return { c: "#f97316", t: "Today" };
+  if (d <= 3) return { c: "#f59e0b", t: d + "d left" };
+  if (d <= 7) return { c: "#ca8a04", t: d + "d left" };
+  return { c: "#10b981", t: d + "d left" };
+}
+function colorOf(name) { let h = 0; for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return PALETTE[h % PALETTE.length]; }
+function daysText(d) {
+  if (d === null) return "no active membership";
+  if (d > 1) return `${d} days left`;
+  if (d === 1) return "1 day left (expires tomorrow)";
+  if (d === 0) return "expires today";
+  const n = Math.abs(d); return `overdue by ${n} ${n === 1 ? "day" : "days"}`;
+}
+function fmtDate(v) { const d = new Date(String(v).replace(" ", "T")); return isNaN(d) ? "-" : d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }); }
+function fillFor(text, s) {   // same rules as the server, so preview == what is delivered
+  const d = s ? s.days : 3;
+  return String(text).replace(/\{name\}/g, s ? s.first || "Student" : "Rahul").replace(/\{seat\}/g, s ? (s.seat ?? "-") : "42")
+    .replace(/\{card\}/g, s ? s.card : "LIB-0042").replace(/\{expiry\}/g, s ? (s.expiry ? fmtDate(s.expiry) : "-") : "12 Oct 2026")
+    .replace(/\{daysLeft\}/g, d === null ? "-" : String(d)).replace(/\{daysText\}/g, daysText(d));
+}
+function reachCount() {
+  if (F.audience === "selected") return F.ids.size;
+  if (SERVER_REACH[F.audience] != null) return SERVER_REACH[F.audience];
+  return STUDENTS.filter((s) => inAud(s, F.audience)).length;
+}
+const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
+const localToServer = (v) => (v ? v.replace("T", " ") + ":00" : "");
+function toLocalInput(d) { const p = (n) => String(n).padStart(2, "0"); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`; }
 
-// ---------- builders ----------
+// ------------------------------------------------------------------ builders
+function buildTemplates() {
+  $("templates").innerHTML = TEMPLATES.map((t, i) => `<button type="button" class="nc-chip" data-tpl="${i}">${t.label}</button>`).join("");
+}
 function buildTypes() {
   $("type-grid").innerHTML = Object.entries(NOTIF_TYPES).map(([k, m]) =>
-    `<button type="button" data-type="${k}" class="flex flex-col items-center gap-1 rounded-lg border px-2 py-2 text-xs font-medium ${F.type === k ? "border-primary bg-blue-50 text-primary ring-1 ring-primary" : "border-gray-200 text-gray-600 hover:bg-gray-50"}"><span class="text-xl">${m.icon}</span>${m.label}</button>`).join("");
-  document.querySelectorAll("[data-type]").forEach((b) => b.addEventListener("click", () => { F.type = b.dataset.type; buildTypes(); preview(); }));
+    `<button type="button" class="nc-type${F.type === k ? " on" : ""}" data-type="${k}" role="radio" aria-checked="${F.type === k}"><span>${m.icon}</span>${esc(m.label)}</button>`).join("");
 }
-function buildChoice(elId, items, key) {
-  $(elId).innerHTML = items.map(([k, label, sub]) =>
-    `<label class="flex cursor-pointer items-start gap-2 rounded-lg border p-3 text-sm ${F[key] === k ? "border-primary bg-blue-50 ring-1 ring-primary" : "border-gray-200 hover:bg-gray-50"}">
-       <input type="radio" name="${key}" value="${k}" ${F[key] === k ? "checked" : ""} class="mt-1">
-       <span><span class="font-semibold text-gray-800">${label}</span><span class="block text-xs text-gray-500">${sub}</span></span></label>`).join("");
-  $(elId).querySelectorAll("input").forEach((r) => r.addEventListener("change", () => {
-    F[key] = r.value; buildChoice(elId, items, key);
-    if (key === "audience") { $("selected-box").classList.toggle("hidden", F.audience !== "selected"); updateReach(); }
-    preview();
-  }));
-}
-function buildTemplates() {
-  $("templates").innerHTML = TEMPLATES.map((t, i) => `<button type="button" data-tpl="${i}" class="rounded-full border border-gray-300 px-3 py-1 font-medium text-gray-700 hover:bg-gray-50">${t.label}</button>`).join("");
-  document.querySelectorAll("[data-tpl]").forEach((b) => b.addEventListener("click", () => {
-    const t = TEMPLATES[Number(b.dataset.tpl)];
-    F.type = t.type; F.priority = t.priority || "normal";
-    if (t.audience) F.audience = t.audience;
-    $("title").value = t.title; $("body").value = t.body;
-    buildAll(); updateReach();
-    $("selected-box").classList.toggle("hidden", F.audience !== "selected");
-    toast("Template loaded — edit the [brackets] before sending.", "info");
-  }));
-}
-function buildPlaceholders() {
-  $("placeholders").innerHTML = PLACEHOLDERS.map((p) => `<button type="button" data-ph="${p}" class="rounded bg-gray-100 px-1.5 py-1 font-mono text-gray-600 hover:bg-gray-200">${p}</button>`).join("");
-  document.querySelectorAll("[data-ph]").forEach((b) => b.addEventListener("click", () => insertAtCursor(b.dataset.ph)));
-}
-function buildAll() { buildTypes(); buildChoice("audience-opts", AUDIENCES, "audience"); buildChoice("priority-opts", PRIORITIES, "priority"); preview(); }
-
-// ---------- markdown toolbar ----------
-function insertAtCursor(text) {
-  const ta = $("body"), s = ta.selectionStart, e = ta.selectionEnd;
-  ta.value = ta.value.slice(0, s) + text + ta.value.slice(e);
-  ta.focus(); ta.selectionStart = ta.selectionEnd = s + text.length; preview();
-}
-function wrapSel(before, after, fallback) {
-  const ta = $("body"), s = ta.selectionStart, e = ta.selectionEnd;
-  const sel = ta.value.slice(s, e) || fallback;
-  ta.value = ta.value.slice(0, s) + before + sel + after + ta.value.slice(e);
-  ta.focus(); ta.selectionStart = s + before.length; ta.selectionEnd = s + before.length + sel.length; preview();
-}
-function prefixLines(prefix, fallback) {
-  const ta = $("body"), s = ta.selectionStart, e = ta.selectionEnd;
-  const sel = ta.value.slice(s, e) || fallback;
-  const out = sel.split("\n").map((l) => prefix + l).join("\n");
-  ta.value = ta.value.slice(0, s) + out + ta.value.slice(e);
-  ta.focus(); ta.selectionStart = s; ta.selectionEnd = s + out.length; preview();
-}
-document.querySelectorAll("[data-md]").forEach((b) => b.addEventListener("click", () => {
-  const k = b.dataset.md;
-  if (k === "bold") wrapSel("**", "**", "bold text");
-  else if (k === "italic") wrapSel("*", "*", "italic text");
-  else if (k === "heading") prefixLines("## ", "Heading");
-  else if (k === "list") prefixLines("- ", "List item");
-  else if (k === "quote") prefixLines("> ", "Quote");
-  else if (k === "link") wrapSel("[", "](https://)", "link text");
-}));
-
-// ---------- preview ----------
-function sample(t) {
-  return String(t).replace(/\{name\}/g, "Rahul").replace(/\{seat\}/g, "42").replace(/\{card\}/g, "LIB-0042")
-    .replace(/\{expiry\}/g, "12 Oct 2026").replace(/\{daysText\}/g, "3 days left").replace(/\{daysLeft\}/g, "3");
-}
-function preview() {
-  const meta = NOTIF_TYPES[F.type];
-  const icon = $("icon").value.trim() || meta.icon;
-  const title = sample($("title").value.trim() || "Your title appears here");
-  const body = sample($("body").value.trim());
-  const prio = F.priority === "urgent" ? `<span class="rounded bg-red-600 px-1.5 py-0.5 text-[10px] font-bold uppercase text-white">Urgent</span>`
-    : F.priority === "important" ? `<span class="rounded bg-orange-100 px-1.5 py-0.5 text-[10px] font-bold uppercase text-orange-700">Important</span>` : "";
-  $("preview").innerHTML = `
-    <div class="rounded-xl border ${F.priority === "urgent" ? "border-red-300" : "border-blue-300"} bg-white p-4 shadow-sm">
-      <div class="flex gap-3">
-        <div class="flex h-11 w-11 flex-none items-center justify-center rounded-full text-2xl ${meta.bg}">${nEsc(icon)}</div>
-        <div class="min-w-0 flex-1">
-          <div class="flex flex-wrap items-center gap-2"><span class="h-2 w-2 rounded-full bg-primary"></span><span class="text-sm font-bold text-gray-900">${nEsc(title)}</span>${$("pinned").checked ? "📌" : ""}${prio}</div>
-          <div class="mt-0.5 text-xs text-gray-400"><span class="rounded-full px-2 py-0.5 font-medium ${meta.bg} ${meta.text}">${meta.label}</span> just now</div>
-          ${body ? `<div class="mt-2 text-sm leading-relaxed text-gray-700">${renderMarkdown(body)}</div>` : ""}
-        </div>
-      </div>
-    </div>`;
-  $("title-count").textContent = $("title").value.length + "/160";
-}
-
-// ---------- audience size ----------
-let reachSeq = 0;
-async function updateReach() {
-  const seq = ++reachSeq, el = $("reach");
-  if (F.audience === "selected") { el.textContent = F.studentIds.size ? `Will reach ${F.studentIds.size} selected student(s).` : "Pick at least one student."; return; }
-  el.textContent = "Counting…";
-  try {
-    const { data } = await api("/admin/notifications/audience-count?audience=" + F.audience);
-    if (seq === reachSeq) el.textContent = `Will reach ${data.count} student(s).`;
-  } catch (e) { if (seq === reachSeq) el.textContent = ""; }
-}
-
-// ---------- student picker ----------
-function studentName(s) { return `${s.userId.firstName} ${s.userId.lastName || ""}`.trim(); }
-function renderPicked() {
-  $("picked").innerHTML = [...F.studentIds].map((id) => {
-    const s = STUDENTS.find((x) => Number(x._id) === id);
-    return `<span class="inline-flex items-center gap-1 rounded-full bg-blue-50 px-2.5 py-1 text-xs font-medium text-primary">${nEsc(s ? studentName(s) : "#" + id)}<button type="button" data-unpick="${id}" class="text-primary/70 hover:text-primary">✕</button></span>`;
+function buildAud() {
+  $("aud-seg").innerHTML = AUDIENCES.map(([k, label, sub, c]) => {
+    const n = k === "selected" ? F.ids.size : (SERVER_REACH[k] ?? STUDENTS.filter((s) => inAud(s, k)).length);
+    return `<button type="button" class="nc-aud${F.audience === k ? " on" : ""}" data-aud="${k}" style="--c:${c}" role="tab" aria-selected="${F.audience === k}"><span class="t"><i></i>${label}</span><small>${k === "selected" ? (n ? plural(n, "student") + " picked" : sub) : plural(n, "student")}</small></button>`;
   }).join("");
-  document.querySelectorAll("[data-unpick]").forEach((b) => b.addEventListener("click", () => { F.studentIds.delete(Number(b.dataset.unpick)); renderPicked(); renderResults(); updateReach(); }));
 }
-function renderResults() {
-  const q = $("student-search").value.trim().toLowerCase();
-  const rows = STUDENTS.filter((s) => !q || studentName(s).toLowerCase().includes(q) || String(s.userId.phone || "").includes(q) || String(s.libraryCardNumber || "").toLowerCase().includes(q)).slice(0, 60);
-  $("student-results").innerHTML = rows.length ? rows.map((s) => {
-    const id = Number(s._id), on = F.studentIds.has(id);
-    return `<label class="flex cursor-pointer items-center gap-2 px-3 py-2 hover:bg-gray-50"><input type="checkbox" data-pick="${id}" ${on ? "checked" : ""}>
-      <span class="font-medium text-gray-800">${nEsc(studentName(s))}</span><span class="text-xs text-gray-400">${nEsc(s.libraryCardNumber || "")} · ${nEsc(s.userId.phone || "")}</span></label>`;
-  }).join("") : `<p class="p-3 text-gray-400">No student found.</p>`;
-  document.querySelectorAll("[data-pick]").forEach((c) => c.addEventListener("change", () => {
-    const id = Number(c.dataset.pick);
-    if (c.checked) F.studentIds.add(id); else F.studentIds.delete(id);
-    renderPicked(); updateReach();
-  }));
+function buildPriority() {
+  $("priority-seg").innerHTML = PRIORITIES.map(([k, l, c]) => `<button type="button" data-prio="${k}" style="--c:${c}" class="${F.priority === k ? "on" : ""}" role="radio" aria-checked="${F.priority === k}"><i></i>${l}</button>`).join("");
+  $("priority-sub").textContent = PRIORITIES.find((p) => p[0] === F.priority)[3];
 }
-$("student-search").addEventListener("input", renderResults);
+function buildWhen() {
+  $("when-seg").innerHTML = [[false, "⚡ Send now"], [true, "🕒 Schedule"]].map(([v, l]) => `<button type="button" data-later="${v}" style="--c:#4f46e5" class="${F.later === v ? "on" : ""}" role="radio" aria-checked="${F.later === v}">${l}</button>`).join("");
+  $("when-box").hidden = !F.later;
+}
+function buildQuick() {
+  const mk = (label, fn) => ({ label, at: fn() });
+  const at = (days, h) => () => { const d = new Date(); d.setDate(d.getDate() + days); d.setHours(h, 0, 0, 0); return d; };
+  $("when-quick").innerHTML = [["In 1 hour", () => new Date(Date.now() + 36e5)], ["Today 6 PM", at(0, 18)], ["Tomorrow 9 AM", at(1, 9)], ["Tomorrow 6 PM", at(1, 18)]]
+    .map(([l, f]) => ({ l, d: f() })).filter((x) => x.d.getTime() > Date.now() + 6e4)
+    .map((x) => `<button type="button" data-set="publish-at" data-v="${toLocalInput(x.d)}">${x.l}</button>`).join("");
+  $("hide-quick").innerHTML = [["After 1 day", 1], ["After 3 days", 3], ["After 7 days", 7], ["After 30 days", 30]]
+    .map(([l, n]) => `<button type="button" data-hide="${n}">${l}</button>`).join("");
+}
+function buildPH() { $("placeholders").innerHTML = PLACEHOLDERS.map((p) => `<button type="button" class="nc-ph" data-ph="${p}" title="Insert ${p}">${p}</button>`).join(""); }
 
-// ---------- send ----------
-function localToServer(v) { return v ? v.replace("T", " ") + ":00" : ""; }
-$("btn-send").addEventListener("click", async () => {
-  const title = $("title").value.trim();
-  if (!title) { toast("Please add a title.", "error"); $("title").focus(); return; }
-  if (F.audience === "selected" && !F.studentIds.size) { toast("Choose at least one student.", "error"); return; }
-  const later = $("publish-at").value;
-  const msg = F.audience === "selected" ? `Send to ${F.studentIds.size} selected student(s)?` : `Send to ${$("reach").textContent.replace(/^Will reach /, "").replace(/\.$/, "") || "the chosen group"}?`;
-  if (!confirm((later ? "Schedule: " : "") + msg)) return;
-  const btn = $("btn-send"); btn.disabled = true;
-  try {
-    const { data } = await api("/admin/notifications", { method: "POST", body: {
-      type: F.type, icon: $("icon").value.trim(), title, body: $("body").value.trim(),
-      priority: F.priority, audience: F.audience, studentIds: [...F.studentIds],
-      pinned: $("pinned").checked, publishAt: localToServer(later), expiresAt: localToServer($("expires-at").value),
-    }});
-    toast(data.scheduled ? `Scheduled for ${data.recipients} student(s).` : `Sent to ${data.recipients} student(s). 🎉`);
-    resetForm(); loadHistory();
-  } catch (e) { toast(e.message, "error"); }
-  finally { btn.disabled = false; }
+// ------------------------------------------------------------------ markdown toolbar
+function insertAtCursor(text) { const ta = $("body"), s = ta.selectionStart, e = ta.selectionEnd; ta.value = ta.value.slice(0, s) + text + ta.value.slice(e); ta.focus(); ta.selectionStart = ta.selectionEnd = s + text.length; refresh(); }
+function wrapSel(a, b, fb) { const ta = $("body"), s = ta.selectionStart, e = ta.selectionEnd, sel = ta.value.slice(s, e) || fb; ta.value = ta.value.slice(0, s) + a + sel + b + ta.value.slice(e); ta.focus(); ta.selectionStart = s + a.length; ta.selectionEnd = s + a.length + sel.length; refresh(); }
+function prefixLines(p, fb) { const ta = $("body"), s = ta.selectionStart, e = ta.selectionEnd, sel = ta.value.slice(s, e) || fb, out = sel.split("\n").map((l) => p + l).join("\n"); ta.value = ta.value.slice(0, s) + out + ta.value.slice(e); ta.focus(); ta.selectionStart = s; ta.selectionEnd = s + out.length; refresh(); }
+$("md-toolbar").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-md]"), p = e.target.closest("[data-ph]");
+  if (p) return insertAtCursor(p.dataset.ph);
+  if (!b) return;
+  const k = b.dataset.md;
+  if (k === "bold") wrapSel("**", "**", "bold text"); else if (k === "italic") wrapSel("*", "*", "italic text");
+  else if (k === "heading") prefixLines("## ", "Heading"); else if (k === "list") prefixLines("- ", "List item");
+  else if (k === "quote") prefixLines("> ", "Quote"); else if (k === "link") wrapSel("[", "](https://)", "link text");
 });
 
-function resetForm() {
-  F.type = "info"; F.priority = "normal"; F.audience = "all"; F.studentIds = new Set();
-  ["title", "body", "icon", "publish-at", "expires-at"].forEach((id) => { $(id).value = ""; });
-  $("pinned").checked = false; $("selected-box").classList.add("hidden");
-  renderPicked(); renderResults(); buildAll(); updateReach();
+// ------------------------------------------------------------------ picker
+function pickList() {
+  const q = $("student-search").value.trim().toLowerCase();
+  return STUDENTS.filter((s) => {
+    if (pickFilter === "active" && !(s.days !== null && s.days >= 0)) return false;
+    if (pickFilter === "expiring" && !(s.days !== null && s.days >= 0 && s.days <= 7)) return false;
+    if (pickFilter === "expired" && !(s.days !== null && s.days < 0)) return false;
+    if (!q) return true;
+    return (s.name + " " + s.phone + " " + s.card + " seat " + (s.seat ?? "") + " #" + (s.seat ?? "")).toLowerCase().includes(q);
+  });
 }
-$("btn-reset").addEventListener("click", resetForm);
-["title", "body", "icon"].forEach((id) => $(id).addEventListener("input", preview));
-$("pinned").addEventListener("change", preview);
+function renderPicker() {
+  $("pf").innerHTML = [["all", "All"], ["active", "Active"], ["expiring", "Expiring"], ["expired", "Overdue"]].map(([k, l]) => `<button type="button" class="nc-f${pickFilter === k ? " on" : ""}" data-pf="${k}">${l}</button>`).join("");
+  const list = pickList(), shown = list.slice(0, 120);
+  $("pick-meta").textContent = `${plural(list.length, "student")} found`;
+  $("student-results").innerHTML = shown.length ? shown.map((s) => {
+    const t = dayTone(s.days), on = F.ids.has(s.id);
+    return `<label class="nc-row${on ? " on" : ""}" role="option" aria-selected="${on}"><input type="checkbox" data-pick="${s.id}" ${on ? "checked" : ""}>
+      <span class="nc-av" style="--c:${colorOf(s.name)}">${esc(s.name.charAt(0).toUpperCase())}</span>
+      <span class="nc-ri"><b>${esc(s.name)}</b><small>${esc(s.card)}${s.seat != null ? " · Seat #" + esc(s.seat) : ""}${s.status === "blocked" ? " · Blocked" : ""}</small></span>
+      <span class="nc-dd" style="--c:${t.c}">${t.t}</span></label>`;
+  }).join("") + (list.length > shown.length ? `<p class="nc-empty">Showing the first ${shown.length} — type in the search box to narrow down.</p>` : "")
+    : `<p class="nc-empty">No student found. Try another name, phone or card number.</p>`;
+  const ids = [...F.ids];
+  $("picked").innerHTML = ids.slice(0, 10).map((id) => { const s = byId(id); return `<span class="nc-pc">${esc(s ? s.name : "#" + id)}<button type="button" data-unpick="${id}" aria-label="Remove">✕</button></span>`; }).join("") + (ids.length > 10 ? `<span class="nc-pc more">+${ids.length - 10} more</span>` : "");
+}
 
-// ---------- history ----------
-const AUD_LABEL = { all: "Everyone", active: "Active members", expiring: "Expiring soon", expired: "Expired", selected: "Selected" };
-const STATUS_BADGE = { live: "bg-emerald-100 text-emerald-700", scheduled: "bg-blue-100 text-blue-700", expired: "bg-gray-200 text-gray-600" };
-async function loadHistory() {
+// ------------------------------------------------------------------ WhatsApp (for a few chosen students)
+function mdToWa(t) {
+  return String(t).replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g, "$1 $2").replace(/^#{1,3}\s*(.+)$/gm, "*$1*")
+    .replace(/\*\*([^*]+)\*\*/g, "\u0001$1\u0001").replace(/(^|[^*\w])\*([^*\n]+)\*/g, "$1_$2_").replace(/\u0001/g, "*").replace(/^>\s?/gm, "▎ ");
+}
+function renderWA() {
+  const box = $("wa-box"), ids = [...F.ids];
+  if (F.audience !== "selected" || !ids.length || ids.length > 8) { box.hidden = true; return; }
+  const title = $("title").value.trim(), body = $("body").value.trim();
+  box.hidden = false;
+  box.innerHTML = `<b>💬 Also send on WhatsApp <span>— one tap each, opens WhatsApp with the message ready</span></b>` + (title ? `<div class="nc-wl">` + ids.map((id) => {
+    const s = byId(id); if (!s) return "";
+    const msg = mdToWa(`*${fillFor(title, s)}*${body ? "\n\n" + fillFor(body, s) : ""}`);
+    const href = waLink(s.phone, msg);
+    return href ? `<a href="${href}" target="_blank" rel="noopener">${WA_ICON}${esc(s.first || s.name)}</a>` : `<span title="No valid mobile number">${esc(s.first || s.name)} — no number</span>`;
+  }).join("") + `</div>` : `<span style="font-size:12px;color:#15803d">Write a title first, then the buttons appear.</span>`);
+}
+
+// ------------------------------------------------------------------ preview
+function previewHtml() {
+  const meta = NOTIF_TYPES[F.type], icon = $("icon").value.trim() || meta.icon;
+  const one = F.audience === "selected" && F.ids.size === 1 ? byId([...F.ids][0]) : null;
+  const title = fillFor($("title").value.trim() || "Your title appears here", one), body = fillFor($("body").value.trim(), one);
+  const tag = F.priority === "urgent" ? `<span class="nc-tag u">Urgent</span>` : F.priority === "important" ? `<span class="nc-tag i">Important</span>` : "";
+  return `<div class="nc-pv ${F.priority}"><div class="nc-pi ${meta.bg}">${esc(icon)}</div><div style="min-width:0;flex:1">
+    <div class="nc-pt"><span class="nc-dot"></span><b>${esc(title)}</b>${$("pinned").checked ? "📌" : ""}${tag}</div>
+    <div class="nc-pm"><span class="${meta.bg} ${meta.text}">${esc(meta.label)}</span>just now</div>
+    ${body ? `<div class="nc-pb">${renderMarkdown(body)}</div>` : ""}</div></div>`;
+}
+
+// ------------------------------------------------------------------ refresh (single source of truth for the UI)
+function validity() {
+  const title = $("title").value.trim(), n = reachCount();
+  if (!title) return "Add a title to enable sending";
+  if (F.audience === "selected" && !F.ids.size) return "Choose at least one student";
+  if (n === 0) return "No students match this group";
+  if (F.later && !$("publish-at").value) return "Pick the time to send";
+  if ($("auto-hide").checked && !$("expires-at").value) return "Pick when to hide it";
+  const pub = F.later && $("publish-at").value ? new Date($("publish-at").value) : new Date(), exp = $("auto-hide").checked && $("expires-at").value ? new Date($("expires-at").value) : null;
+  if (exp && exp <= pub) return "“Hide” time must be after the send time";
+  return "";
+}
+function refresh() {
+  buildAud(); buildTypes(); buildPriority(); buildWhen();
+  const n = reachCount();
+  $("pick-box").hidden = F.audience !== "selected";
+  $("aud-hint").textContent = F.audience === "selected" ? "Tick one student for a personal message, or several for a group. Placeholders like {name} are filled for each person." : "Blocked students are skipped automatically.";
+  const r = $("reach"); r.textContent = `👥 ${plural(n, "student")} will get it`; r.classList.toggle("zero", n === 0);
+  $("title-count").textContent = $("title").value.length + "/160"; $("body-count").textContent = $("body").value.length + "/5000";
+  $("hide-box").hidden = !$("auto-hide").checked;
+  const html = previewHtml(); $("preview").innerHTML = html; $("preview-m").innerHTML = html;
+  const one = F.audience === "selected" && F.ids.size === 1 ? byId([...F.ids][0]) : null;
+  $("prev-as").textContent = one ? `Showing exactly what ${one.name} will see.` : "Sample student shown — each student sees their own name, seat and dates.";
+  renderWA();
+  const warn = validity(), prio = PRIORITIES.find((p) => p[0] === F.priority)[1];
+  const to = F.audience === "selected" ? (F.ids.size === 1 ? (byId([...F.ids][0]) || {}).name || "1 student" : plural(F.ids.size, "student")) : `${AUD_NAME[F.audience]} · ${plural(n, "student")}`;
+  $("sum-1").textContent = `To: ${to}`;
+  const s2 = $("sum-2"); s2.className = warn ? "warn" : ""; s2.textContent = warn || `${prio} priority · ${F.later ? "Scheduled" : "Sends instantly"}${$("pinned").checked ? " · Pinned" : ""}`;
+  $("btn-send").disabled = !!warn; $("send-label").textContent = F.later ? "Schedule" : "Send now";
+  try { sessionStorage.setItem("nc-draft", JSON.stringify({ type: F.type, priority: F.priority, title: $("title").value, body: $("body").value })); } catch (e) {}
+}
+
+// ------------------------------------------------------------------ events
+$("templates").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-tpl]"); if (!b) return;
+  const t = TEMPLATES[Number(b.dataset.tpl)];
+  F.type = t.type; F.priority = t.priority || "normal"; if (t.audience) F.audience = t.audience;
+  $("title").value = t.title; $("body").value = t.body; $("icon").value = "";
+  renderPicker(); refresh(); $("title").focus();
+  toast("Template loaded — edit the [brackets] before sending.", "info");
+});
+$("type-grid").addEventListener("click", (e) => { const b = e.target.closest("[data-type]"); if (b) { F.type = b.dataset.type; refresh(); } });
+$("aud-seg").addEventListener("click", (e) => { const b = e.target.closest("[data-aud]"); if (!b) return; F.audience = b.dataset.aud; renderPicker(); refresh(); if (F.audience === "selected") setTimeout(() => $("student-search").focus({ preventScroll: true }), 50); });
+$("priority-seg").addEventListener("click", (e) => { const b = e.target.closest("[data-prio]"); if (b) { F.priority = b.dataset.prio; refresh(); } });
+$("when-seg").addEventListener("click", (e) => { const b = e.target.closest("[data-later]"); if (!b) return; F.later = b.dataset.later === "true"; if (!F.later) $("publish-at").value = ""; refresh(); });
+$("when-quick").addEventListener("click", (e) => { const b = e.target.closest("[data-set]"); if (b) { $("publish-at").value = b.dataset.v; refresh(); } });
+$("hide-quick").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-hide]"); if (!b) return;
+  const base = F.later && $("publish-at").value ? new Date($("publish-at").value) : new Date(); base.setDate(base.getDate() + Number(b.dataset.hide));
+  $("expires-at").value = toLocalInput(base); refresh();
+});
+$("student-results").addEventListener("change", (e) => {
+  const c = e.target.closest("[data-pick]"); if (!c) return; const id = Number(c.dataset.pick);
+  c.checked ? F.ids.add(id) : F.ids.delete(id); c.closest(".nc-row").classList.toggle("on", c.checked); renderPickedOnly(); refresh();
+});
+function renderPickedOnly() { const keep = $("student-results").scrollTop; renderPicker(); $("student-results").scrollTop = keep; }
+$("picked").addEventListener("click", (e) => { const b = e.target.closest("[data-unpick]"); if (b) { F.ids.delete(Number(b.dataset.unpick)); renderPickedOnly(); refresh(); } });
+$("pf").addEventListener("click", (e) => { const b = e.target.closest("[data-pf]"); if (b) { pickFilter = b.dataset.pf; renderPicker(); } });
+$("pick-all").addEventListener("click", () => { pickList().slice(0, 2000).forEach((s) => F.ids.add(s.id)); renderPickedOnly(); refresh(); });
+$("pick-none").addEventListener("click", () => { F.ids.clear(); renderPickedOnly(); refresh(); });
+let st; $("student-search").addEventListener("input", () => { clearTimeout(st); st = setTimeout(renderPicker, 120); });
+["title", "body", "icon", "publish-at", "expires-at"].forEach((id) => $(id).addEventListener("input", refresh));
+["pinned", "auto-hide"].forEach((id) => $(id).addEventListener("change", refresh));
+document.addEventListener("keydown", (e) => { if ((e.ctrlKey || e.metaKey) && e.key === "Enter" && !$("btn-send").disabled) $("btn-send").click(); });
+
+// aside tabs
+function showPane(p) { document.querySelectorAll(".nc-tabs button").forEach((b) => b.classList.toggle("on", b.dataset.pane === p)); document.querySelectorAll(".nc-pane").forEach((x) => x.classList.toggle("on", x.id === "pane-" + p)); }
+document.querySelector(".nc-tabs").addEventListener("click", (e) => { const b = e.target.closest("[data-pane]"); if (b) showPane(b.dataset.pane); });
+$("open-hist").addEventListener("click", () => { showPane("hist"); $("aside").scrollIntoView({ behavior: "smooth", block: "start" }); });
+
+// ------------------------------------------------------------------ dialogs
+function modal(html, onMount) {
+  const m = document.createElement("div"); m.className = "nc-mod"; m.innerHTML = `<div class="nc-dlg" role="dialog" aria-modal="true">${html}</div>`;
+  const close = () => m.remove(); m.addEventListener("click", (e) => { if (e.target === m) close(); });
+  document.addEventListener("keydown", function k(e) { if (e.key === "Escape") { close(); document.removeEventListener("keydown", k); } });
+  document.body.appendChild(m); onMount && onMount(m, close); return close;
+}
+function confirmSend() {
+  const n = reachCount(), title = fillFor($("title").value.trim(), null);
+  const when = F.later ? fmtDate($("publish-at").value) + ", " + new Date($("publish-at").value).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" }) : "Right now";
+  const rows = [["To", F.audience === "selected" ? plural(n, "selected student") : `${AUD_NAME[F.audience]} (${plural(n, "student")})`], ["Message", $("title").value.trim()], ["Priority", PRIORITIES.find((p) => p[0] === F.priority)[1]], ["Sends", when]];
+  if ($("auto-hide").checked) rows.push(["Hides", fmtDate($("expires-at").value)]);
+  if ($("pinned").checked) rows.push(["Pinned", "Yes — on top"]);
+  modal(`<h3>${F.later ? "🕒 Schedule" : "🚀 Send"} this message?</h3><div class="nc-dl">${rows.map(([a, b]) => `<div><span>${a}</span><b>${esc(b)}</b></div>`).join("")}</div>
+    <div class="nc-da"><button type="button" class="g" data-x>Review again</button><button type="button" class="p" data-go>${F.later ? "Yes, schedule" : "Yes, send to " + plural(n, "student")}</button></div>`, (m, close) => {
+    m.querySelector("[data-x]").onclick = close; m.querySelector("[data-go]").onclick = async (ev) => { ev.target.disabled = true; ev.target.textContent = "Sending…"; await doSend(close); };
+  });
+}
+async function doSend(closeConfirm) {
   try {
-    const { data } = await api("/admin/notifications");
-    $("history").innerHTML = data.length ? data.map((n) => {
-      const pct = n.recipientCount ? Math.round((n.readCount / n.recipientCount) * 100) : 0;
-      const who = n.audience === "selected" && n.names.length ? n.names.join(", ") : `${AUD_LABEL[n.audience] || n.audience} · ${n.recipientCount}`;
-      return `<div class="rounded-lg border border-gray-200 p-3">
-        <div class="flex items-start gap-2">
-          <span class="text-xl">${nEsc(n.icon)}</span>
-          <div class="min-w-0 flex-1">
-            <div class="flex flex-wrap items-center gap-1.5"><span class="truncate font-semibold text-gray-800">${nEsc(n.title)}</span>
-              <span class="rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase ${STATUS_BADGE[n.status]}">${n.status}</span>
-              ${n.priority !== "normal" ? `<span class="rounded bg-orange-100 px-1.5 py-0.5 text-[10px] font-bold uppercase text-orange-700">${n.priority}</span>` : ""}</div>
-            <div class="text-xs text-gray-400">${nEsc(who)} · ${nEsc(nFullTime(n.status === "scheduled" ? n.publishAt : n.createdAt))}</div>
-            <div class="mt-2 flex items-center gap-2 text-xs text-gray-500"><div class="h-1.5 flex-1 rounded-full bg-gray-200"><div class="h-1.5 rounded-full bg-emerald-500" style="width:${pct}%"></div></div>
-              <span>👁 ${n.readCount}/${n.recipientCount} seen</span></div>
-          </div>
-          <button type="button" data-del="${n._id}" class="text-xs text-red-500 hover:underline" title="Delete for everyone">Delete</button>
-        </div></div>`;
-    }).join("") : `<p class="text-gray-400">Nothing sent yet.</p>`;
-    document.querySelectorAll("[data-del]").forEach((b) => b.addEventListener("click", async () => {
-      if (!confirm("Delete this notification? It will disappear from every student's inbox.")) return;
-      try { await api("/admin/notifications/" + b.dataset.del, { method: "DELETE" }); toast("Deleted"); loadHistory(); } catch (e) { toast(e.message, "error"); }
-    }));
-  } catch (e) { $("history").innerHTML = `<p class="text-red-500">${nEsc(e.message)}</p>`; }
+    const { data } = await api("/admin/notifications", { method: "POST", body: {
+      type: F.type, icon: $("icon").value.trim(), title: $("title").value.trim(), body: $("body").value.trim(), priority: F.priority, audience: F.audience, studentIds: [...F.ids],
+      pinned: $("pinned").checked, publishAt: localToServer(F.later ? $("publish-at").value : ""), expiresAt: localToServer($("auto-hide").checked ? $("expires-at").value : ""),
+    }});
+    closeConfirm();
+    const wasSelected = F.audience === "selected" && F.ids.size <= 8 ? [...F.ids].map(byId).filter(Boolean) : [];
+    const msgForWa = { t: $("title").value.trim(), b: $("body").value.trim() };
+    resetForm(false); await loadHistory(true);
+    modal(`<div class="nc-ok"><div class="c">✓</div><h3 style="justify-content:center">${data.scheduled ? "Scheduled!" : "Sent!"}</h3>
+      <p style="color:#64748b;font-size:14px;margin:8px 0 18px">${data.scheduled ? `It will go out to <b>${plural(data.recipients, "student")}</b> at the chosen time.` : `<b>${plural(data.recipients, "student")}</b> will see it in their app right away.`}</p></div>
+      ${wasSelected.length ? `<div class="nc-wa" style="margin:0 0 14px"><b>💬 Want to ping them on WhatsApp too?</b><div class="nc-wl">${wasSelected.map((s) => { const href = waLink(s.phone, mdToWa(`*${fillFor(msgForWa.t, s)}*${msgForWa.b ? "\n\n" + fillFor(msgForWa.b, s) : ""}`)); return href ? `<a href="${href}" target="_blank" rel="noopener">${WA_ICON}${esc(s.first || s.name)}</a>` : ""; }).join("")}</div></div>` : ""}
+      <div class="nc-da"><button type="button" class="g" data-new>Send another</button><button type="button" class="p" data-hist>View sent</button></div>`, (m, close) => {
+      m.querySelector("[data-new]").onclick = () => { close(); window.scrollTo({ top: 0, behavior: "smooth" }); };
+      m.querySelector("[data-hist]").onclick = () => { close(); showPane("hist"); $("aside").scrollIntoView({ behavior: "smooth", block: "start" }); };
+    });
+  } catch (e) { closeConfirm(); toast(e.message, "error"); }
 }
-$("btn-refresh").addEventListener("click", loadHistory);
+$("btn-send").addEventListener("click", () => { const w = validity(); if (w) return toast(w, "error"); confirmSend(); });
+function resetForm(clearDraft = true) {
+  F.type = "info"; F.priority = "normal"; F.audience = "all"; F.ids = new Set(); F.later = false;
+  ["title", "body", "icon", "publish-at", "expires-at", "student-search"].forEach((id) => { $(id).value = ""; });
+  $("pinned").checked = false; $("auto-hide").checked = false; pickFilter = "all";
+  try { sessionStorage.removeItem("nc-draft"); } catch (e) {}
+  buildQuick(); renderPicker(); refresh(); loadReach();
+}
+$("btn-reset").addEventListener("click", () => { if (!$("title").value && !$("body").value && !F.ids.size) return; resetForm(); toast("Form cleared", "info"); });
 
-// ---------- init ----------
+// ------------------------------------------------------------------ history
+const STATUS_LBL = { live: "Live", scheduled: "Scheduled", expired: "Ended" };
+function renderHistory() {
+  $("hist-n").textContent = HIST.length; $("hist-n-top").textContent = HIST.length;
+  const cnt = (k) => (k === "all" ? HIST.length : HIST.filter((h) => h.status === k).length);
+  $("hist-filter").innerHTML = [["all", "All"], ["live", "Live"], ["scheduled", "Scheduled"], ["expired", "Ended"]].map(([k, l]) => `<button type="button" class="nc-f${histFilter === k ? " on" : ""}" data-hf="${k}">${l} ${cnt(k)}</button>`).join("");
+  const rows = HIST.filter((h) => histFilter === "all" || h.status === histFilter);
+  $("history").innerHTML = rows.length ? rows.map((n) => {
+    const pct = n.recipientCount ? Math.round((n.readCount / n.recipientCount) * 100) : 0;
+    const who = n.audience === "selected" && n.names.length ? n.names.join(", ") : `${AUD_NAME[n.audience] || n.audience} · ${plural(n.recipientCount, "student")}`;
+    return `<div class="nc-hi${String(n._id) === String(lastNewId) ? " new" : ""}"><div class="nc-hr"><span class="e">${esc(n.icon)}</span><div class="m"><b>${esc(n.title)}</b>
+      <small><span class="nc-st ${esc(n.status)}">${STATUS_LBL[n.status] || esc(n.status)}</span>${n.priority !== "normal" ? `<span class="nc-tag ${n.priority === "urgent" ? "u" : "i"}" style="margin-right:4px">${esc(n.priority)}</span>` : ""}${esc(who)}</small>
+      <small>${esc(nFullTime(n.status === "scheduled" ? n.publishAt : n.createdAt))}</small></div></div>
+      <div class="nc-pr"><div><i style="width:${pct}%"></i></div><span>👁 ${n.readCount}/${n.recipientCount} seen</span></div>
+      <div class="nc-ha"><button type="button" data-reuse="${esc(n._id)}">↺ Reuse</button><button type="button" class="d" data-del="${esc(n._id)}" title="Delete for everyone">🗑</button></div></div>`;
+  }).join("") : `<p style="color:#94a3b8;font-size:13px;text-align:center;padding:18px 0">${HIST.length ? "Nothing here." : "Nothing sent yet — your messages will appear here."}</p>`;
+}
+async function loadHistory(markNew) {
+  try { const { data } = await api("/admin/notifications"); if (markNew && data[0]) lastNewId = data[0]._id; HIST = data || []; renderHistory(); }
+  catch (e) { $("history").innerHTML = `<p style="color:#dc2626;font-size:13px">${esc(e.message)}</p>`; }
+}
+$("hist-filter").addEventListener("click", (e) => { const b = e.target.closest("[data-hf]"); if (b) { histFilter = b.dataset.hf; renderHistory(); } });
+$("history").addEventListener("click", (e) => {
+  const re = e.target.closest("[data-reuse]"), del = e.target.closest("[data-del]");
+  if (re) {
+    const n = HIST.find((h) => String(h._id) === re.dataset.reuse); if (!n) return;
+    F.type = NOTIF_TYPES[n.type] ? n.type : "info"; F.priority = n.priority; F.audience = n.audience; F.ids = new Set();
+    $("title").value = n.title; $("body").value = n.body || ""; $("icon").value = n.icon && n.icon !== NOTIF_TYPES[F.type].icon ? n.icon : ""; $("pinned").checked = !!n.isPinned;
+    renderPicker(); refresh(); window.scrollTo({ top: 0, behavior: "smooth" });
+    toast(n.audience === "selected" ? "Loaded — now choose who gets it." : "Loaded — edit and send again.", "info");
+  } else if (del) {
+    modal(`<h3>🗑 Delete this message?</h3><p style="color:#64748b;font-size:13.5px;margin:10px 0 16px">It will disappear from every student's inbox. This cannot be undone.</p><div class="nc-da"><button type="button" class="g" data-x>Keep it</button><button type="button" class="p" style="background:#dc2626" data-go>Delete</button></div>`, (m, close) => {
+      m.querySelector("[data-x]").onclick = close;
+      m.querySelector("[data-go]").onclick = async () => { try { await api("/admin/notifications/" + del.dataset.del, { method: "DELETE" }); close(); toast("Deleted"); loadHistory(); } catch (er) { close(); toast(er.message, "error"); } };
+    });
+  }
+});
+
+// ------------------------------------------------------------------ init
+async function loadReach() {
+  await Promise.all(["all", "active", "expiring", "expired"].map(async (a) => { try { const { data } = await api("/admin/notifications/audience-count?audience=" + a); SERVER_REACH[a] = data.count; } catch (e) { delete SERVER_REACH[a]; } }));
+  refresh();
+}
 (async () => {
   const user = await guardRole(["admin", "staff"]);
   if (!user) return;
   renderAdminNav("/admin/notifications.html", user);
   if (!requirePagePermission(user, "students", "Manage Students")) return;
 
-  buildTemplates(); buildPlaceholders(); buildAll(); updateReach(); loadHistory();
-  try {
-    const { data } = await api("/admin/students");
-    STUDENTS = data || [];
-  } catch (e) { toast(e.message, "error"); }
+  buildTemplates(); buildPH(); buildQuick(); renderPicker(); refresh(); loadHistory();
+  try { const { data } = await api("/admin/students"); STUDENTS = (data || []).filter((x) => !x.deleted).map(norm); }
+  catch (e) { toast(e.message, "error"); }
 
-  // Opened from a student's page ("Send alert") → pre-select that student.
-  const pre = new URLSearchParams(location.search).get("student");
-  if (pre) {
-    F.audience = "selected"; F.studentIds.add(Number(pre));
-    buildAll(); $("selected-box").classList.remove("hidden"); updateReach();
-  }
-  renderPicked(); renderResults();
+  // restore an unsent draft, then apply links like ?student=12  or  ?students=3,4,5
+  const q = new URLSearchParams(location.search), one = q.get("student"), many = q.get("students");
+  try { const d = JSON.parse(sessionStorage.getItem("nc-draft") || "null"); if (d && (d.title || d.body) && !one && !many) { F.type = NOTIF_TYPES[d.type] ? d.type : "info"; F.priority = d.priority || "normal"; $("title").value = d.title || ""; $("body").value = d.body || ""; } } catch (e) {}
+  const pre = [one, ...(many ? many.split(",") : [])].filter(Boolean).map(Number).filter((n) => n > 0);
+  if (pre.length) { F.audience = "selected"; pre.forEach((id) => F.ids.add(id)); }
+  renderPicker(); loadReach();
+  if (pre.length) setTimeout(() => $("title").focus({ preventScroll: true }), 300);
 })();
 </script>
-<script src="/assets/platform-widget.js?v=2" defer></script>
+<script src="/assets/platform-widget.js?v=20261220" defer></script>
+<script src="/assets/page-editor.js?v=1" defer></script>
 </body>
 </html>

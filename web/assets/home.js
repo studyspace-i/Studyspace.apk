@@ -7,36 +7,16 @@
   const act = (href, icon, t, s) => `<a class="uh-act" href="${href}"><span class="i">${icon}</span><span><b>${t}</b><span class="s">${s}</span></span></a>`;
   const hrs = (m) => (Math.round(((m || 0) / 60) * 10) / 10) + " hrs";
 
-  async function accountCard(user) {
+  function accountCard(user) {
     const box = $("#uh-account");
-    let premium = null, premiumFailed = false;
-    try { premium = (await api("/donations/premium-status")).data.premium; } catch (e) { premiumFailed = true; }
-    const has = premium && (premium.active || premium.expired);
     const initials = ((user.firstName || "?")[0] + ((user.lastName || "")[0] || "")).toUpperCase();
-    let sub;
-    if (has) {
-      const d = new Date(premium.until).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
-      sub = `<button type="button" data-sub class="mt-4 w-full rounded-2xl border border-amber-200 bg-amber-50 p-3 text-left transition hover:shadow">
-          <div class="flex items-center justify-between"><span class="text-sm font-extrabold text-amber-800">👑 Premium Supporter</span>
-          <span class="rounded-full px-2.5 py-0.5 text-[10px] font-extrabold ${premium.active ? "bg-emerald-100 text-emerald-700" : "bg-red-100 text-red-700"}">${premium.active ? "ACTIVE" : "EXPIRED"}</span></div>
-          <div class="mt-1 text-xs text-amber-700">${premium.active ? `Valid till <b>${d}</b> · ${premium.daysLeft} day${premium.daysLeft === 1 ? "" : "s"} left` : `Ended on <b>${d}</b>`}</div>
-          <div class="mt-2 text-xs font-bold text-amber-800">View full subscription details →</div></button>`;
-    } else if (premiumFailed) {
-      // never tell a possible Premium supporter to "join" just because the lookup failed
-      sub = `<a href="/my-donations.html" class="mt-4 block rounded-2xl border border-gray-200 bg-gray-50 p-3 text-sm font-bold text-gray-700">💜 Subscription &amp; support details →</a>`;
-    } else {
-      sub = `<div class="mt-4 rounded-2xl border border-indigo-100 bg-indigo-50 p-3"><div class="text-sm font-extrabold text-indigo-800">💜 Join Premium</div>
-          <p class="mt-1 text-xs text-indigo-700">Support Study Space from ₹10 and get a Gold Premium badge.</p>
-          <button type="button" data-donate class="mt-2 w-full rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 py-2 text-sm font-extrabold text-white">Join Premium</button></div>`;
-    }
     box.innerHTML = `<div class="flex items-center gap-3"><div class="grid h-12 w-12 place-items-center rounded-2xl bg-gradient-to-br from-indigo-500 to-sky-500 text-lg font-extrabold text-white">${esc(initials)}</div>
       <div class="min-w-0"><div class="truncate font-extrabold">${esc((user.firstName + " " + (user.lastName || "")).trim())}</div><div class="truncate text-xs text-gray-500">${esc(user.email || "")}</div></div></div>
-      <div class="mt-3 flex flex-wrap gap-2 text-[11px] font-bold"><span class="rounded-full bg-gray-100 px-2.5 py-1 capitalize text-gray-600">${esc(user.role)}</span>${has && premium.active ? '<span class="rounded-full bg-amber-100 px-2.5 py-1 text-amber-700">👑 Premium</span>' : ""}</div>${sub}
-      <a href="/my-donations.html" class="mt-3 block text-center text-xs font-bold text-primary hover:underline">🧾 Donations &amp; invoices</a>`;
+      <div class="mt-3 flex flex-wrap gap-2 text-[11px] font-bold"><span class="rounded-full bg-gray-100 px-2.5 py-1 capitalize text-gray-600">${esc(user.role)}</span></div>`;
   }
 
   async function student(user) {
-    $("#uh-actions").innerHTML = act("/student/dashboard.html", "📊", "My Dashboard", "Study timer, streak & to-do") + act("/student/calendar.html", "📅", "Study Calendar", "Plan and track every day") + act("/student/notifications.html", "🔔", "Notifications", "Updates from your library") + act("/student/profile.html", "👤", "My Profile", "Details & change requests") + act("/find-centers.html", "📍", "Find Centers", "Study centers near you") + act("/my-donations.html", "💜", "Donations", "Payments, invoices & Premium");
+    $("#uh-actions").innerHTML = act("/student/dashboard.html", "📊", "My Dashboard", "Study timer, streak & to-do") + act("/student/calendar.html", "📅", "Study Calendar", "Plan and track every day") + act("/student/notifications.html", "🔔", "Notifications", "Updates from your library") + act("/student/profile.html", "👤", "My Profile", "Details & change requests") + act("/find-centers.html", "📍", "Find Centers", "Study centers near you");
     const [ms, ss, id] = await Promise.allSettled([api("/student/membership-status"), api("/student/study-stats"), api("/student/digital-id")]);
     const m = ms.status === "fulfilled" ? ms.value.data : null, s = ss.status === "fulfilled" ? ss.value.data : null, d = id.status === "fulfilled" ? id.value.data : null;
     const dl = m && typeof m.daysLeft === "number" ? m.daysLeft : null;
@@ -54,6 +34,20 @@
       const { data: d } = await api("/admin/dashboard-stats");
       $("#uh-stats").innerHTML = stat("Students", d.totalStudents, d.activeStudents + " active") + stat("Seat slots booked", d.occupiedSeatSlots + " / " + d.totalSeatSlots, d.totalSeats + " seats × " + d.totalActiveShifts + " shifts") + stat("Revenue today", inr(d.revenueToday)) + stat("Total revenue", inr(d.totalRevenue));
     } catch (e) { $("#uh-stats").innerHTML = fail("We couldn't load your center stats."); }
+    if (perm("students")) attention(user);
+  }
+
+  // "Needs attention": the few students whose membership is overdue or ending soon (tap one to open the profile).
+  async function attention(user) {
+    const box = $("#uh-attn"); if (!box || !window.DX) return;
+    try {
+      const { data } = await api("/admin/memberships/expiring?days=7&overdue=36500");
+      const rows = (data || []).sort((a, b) => a.daysLeft - b.daysLeft);
+      if (!rows.length) { box.innerHTML = `<h2 class="mb-3 text-sm font-extrabold uppercase tracking-wide text-gray-500">Needs attention</h2>` + DX.emptyState("🎉", "All clear", "No overdue or expiring memberships."); return; }
+      box.innerHTML = `<div class="mb-3 flex items-center justify-between"><h2 class="text-sm font-extrabold uppercase tracking-wide text-gray-500">Needs attention <span class="dx-badge hot">${rows.length}</span></h2><a href="/admin/dashboard.html#expiring" class="text-xs font-bold text-primary">See all →</a></div><div class="dx-stl">`
+        + rows.slice(0, 5).map((m) => DX.studentRow({ href: `/admin/student-detail.html?id=${m.studentId._id}`, user: m.studentId.userId, card: m.studentId.libraryCardNumber, phone: m.studentId.userId.phone, seat: m.seatNumber, shifts: (m.shifts || []).map((x) => x.name), expiry: m.expiryDate, days: m.daysLeft, due: m.totalDue, actions: DX.contactBtns(m.studentId.userId.phone, "") })).join("") + `</div>`;
+      DX.bindRows(box);
+    } catch (e) { box.innerHTML = ""; }
   }
 
   const skel = (n, h) => Array.from({ length: n }, () => `<div class="uh-skel" style="height:${h}px"></div>`).join("");
@@ -73,6 +67,12 @@
     const isAdmin = user.role === "admin" || user.role === "staff";
     $("#uh-sub").textContent = isAdmin ? "Your study center at a glance." : "Your study progress and membership at a glance.";
     accountCard(user);
+    const acc = document.getElementById("home-acc");
+    if (acc && typeof accountMenuHtml === "function") {
+      window.__dsUser = user;
+      acc.innerHTML = accountMenuHtml(user.role === "student" ? STUDENT_MENU : ADMIN_MENU, user, "/index.html");
+      wireAccountMenu();
+    }
     try { await (isAdmin ? admin(user) : student(user)); } catch (e) {
       $("#uh-actions").innerHTML = fail("We couldn't load your shortcuts.");
     }

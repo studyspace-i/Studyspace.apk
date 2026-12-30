@@ -1,3 +1,5 @@
+/* Popups removed for good: blocks the old donate / premium / "support us" script even if a cached copy loads. */
+window.__dsDonate = true; window.openDonate = function () {};
 // Study Space — shared front-end helpers (no build step, no framework).
 // Works directly against the PHP backend uploaded at /api on the same domain.
 
@@ -133,7 +135,7 @@ async function refreshAuthUI() {
       el.textContent = `${data.firstName} (${data.role})`;
     });
     dashboardLinks.forEach((el) => {
-      el.href = (data.role === "admin" || data.role === "staff") ? "/admin/dashboard.html" : "/student/dashboard.html";
+      el.href = (data.role === "admin" || data.role === "staff") ? "/admin/dashboard.html" : (data.organizationId ? "/student/dashboard.html" : "/student/find.html");
     });
     return data;
   } catch (e) {
@@ -157,7 +159,7 @@ async function logout() {
 
 document.addEventListener("DOMContentLoaded", () => {
   if (/^\/(login|register|forgot-password)(\.html)?$/.test(location.pathname) && !/[?&](verify|reset|token)=/.test(location.search)) {
-    primeCsrf().then(() => api("/auth/check")).then(({ data }) => { location.replace((data.role === "admin" || data.role === "staff") ? "/admin/dashboard.html" : "/student/dashboard.html"); }).catch(() => {});
+    primeCsrf().then(() => api("/auth/check")).then(({ data }) => { location.replace((data.role === "admin" || data.role === "staff") ? "/admin/dashboard.html" : (data.organizationId ? "/student/dashboard.html" : "/student/find.html")); }).catch(() => {});
   }
   primeCsrf().then(refreshAuthUI);
   document.querySelectorAll("[data-action='logout']").forEach((btn) => {
@@ -165,11 +167,16 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 });
 
-// ---------- Donate / Premium widget (gold Premium bar + Donate popup) ----------
-// Loaded on every page that includes main.js. Safe to remove this block to disable.
+/* Discourage saving pictures and casual inspecting. Typing boxes keep their normal menu (paste). */
 (function () {
-  var s = document.createElement("script");
-  s.src = "/assets/donate.js?v=4";
-  s.defer = true;
-  document.head.appendChild(s);
+  var typing = function (t) { return t && t.closest && t.closest("input, textarea, [contenteditable='true']"); };
+  document.addEventListener("contextmenu", function (e) { if (!typing(e.target)) e.preventDefault(); });
+  document.addEventListener("dragstart", function (e) { if (e.target.tagName === "IMG" || e.target.tagName === "A") e.preventDefault(); });
+  document.addEventListener("keydown", function (e) {
+    var k = (e.key || "").toLowerCase(), mod = e.ctrlKey || e.metaKey;
+    if (k === "f12" || (mod && (e.shiftKey || e.altKey) && "ijc".indexOf(k) > -1 && k.length === 1) || (mod && (k === "u" || k === "s"))) e.preventDefault();
+  });
+  var css = document.createElement("style");
+  css.textContent = "img{-webkit-user-drag:none;-webkit-touch-callout:none}";
+  document.head.appendChild(css);
 })();

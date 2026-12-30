@@ -12,127 +12,90 @@
   <link rel="manifest" href="/manifest.webmanifest" />
 <script src="https://cdn.tailwindcss.com"></script>
 <script>tailwind.config = { theme: { extend: { colors: { primary: "#2563eb" } } } };</script>
-<link rel="stylesheet" href="/assets/responsive.css?v=7" />
+<link rel="stylesheet" href="/assets/responsive.css?v=8" />
+<link rel="stylesheet" href="/assets/dash-ui.css?v=3" />
 </head>
 <body class="min-h-screen bg-gray-50">
 
 <div id="dashboard-nav"></div>
 
-<main class="mx-auto max-w-7xl px-4 py-4 sm:px-6">
-  <style>
-    .st-bar{display:flex;align-items:center;gap:8px;margin-bottom:10px}
-    .st-b{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:42px;padding:0 14px;border-radius:15px;font-size:13px;font-weight:800;text-decoration:none;white-space:nowrap;font-family:inherit;transition:transform .12s}.st-b:active{transform:scale(.95)}
-    .st-b.del{background:#fff;color:#dc2626;border:1.5px solid #fecaca;margin-right:auto}.st-b.add{background:linear-gradient(135deg,#4f46e5,#7c3aed);color:#fff;box-shadow:0 8px 16px -10px #4f46e5}
-    #deleted-count-badge.hidden{display:none}#deleted-count-badge{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#dc2626;color:#fff;font-size:10.5px}
-    .st-cnt{font-size:12px;font-weight:800;color:#475569;background:rgba(255,255,255,.8);border-radius:12px;padding:6px 10px;white-space:nowrap}
-    .hm-tools{display:flex;gap:8px;margin-bottom:10px}.hm-tools input{flex:1;min-width:0;height:44px;border-radius:16px;border:1.5px solid #e2e8f0;background:#fff;padding:0 14px;font-size:14px;outline:none;font-family:inherit}.hm-tools input:focus{border-color:#6366f1}
-    #students-body{display:block}@media(min-width:720px){#students-body{display:grid;grid-template-columns:1fr 1fr;gap:0 10px;align-items:start}}
-  </style>
-  <div class="st-bar" id="st-bar">
-    <a href="/admin/deleted-accounts.html" class="st-b del">🗑 Deleted <span id="deleted-count-badge" class="hidden">0</span></a>
-    <span id="student-count-badge" class="st-cnt">–</span>
-    <a href="/admin/add-student.html" id="btn-admit-link" class="st-b add">＋ Admit New</a>
+<main class="dx-wrap">
+  <div class="dx-head">
+    <h1>Students <span id="student-count-badge" class="dx-badge" style="font-size:.8rem;background:#dbeafe;color:#1d4ed8">–</span></h1>
+    <div style="display:flex;flex-wrap:wrap;gap:8px">
+      <a href="/admin/deleted-accounts.html" class="dx-ic" style="height:38px;background:#fff;color:#dc2626;border:1px solid #fecaca">🗑 Deleted <span id="deleted-count-badge" class="hidden" style="background:#dc2626;color:#fff;border-radius:99px;font-size:10px;padding:1px 6px"></span></a>
+      <a href="/admin/add-student.html" id="btn-admit-link" class="dx-ic renew" style="height:38px">+ Admit student</a>
+    </div>
   </div>
-  <div class="hm-tools">
-    <input id="search" type="search" placeholder="Search students" autocomplete="off" />
-    <button type="button" id="st-filter-btn" class="sf-pill"></button>
-    <select id="status-filter" class="hidden"><option value=""></option><option value="active"></option><option value="expired"></option><option value="blocked"></option></select>
-    <select id="sort-by" class="hidden"><option value="admissionDate"></option><option value="name"></option><option value="daysLeft"></option><option value="seatNumber"></option></select>
+
+  <div class="dx-card" style="padding:12px">
+    <div class="dx-tools">
+      <div class="dx-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><input id="search" type="search" autocomplete="off" placeholder="Search name, phone or card no." aria-label="Search students" /><span class="kbd">/</span><button type="button" class="clr" aria-label="Clear search">×</button></div>
+      <input type="hidden" id="status-filter" value="" /><input type="hidden" id="sort-by" value="admissionDate" />
+      <div id="st-menu"></div>
+    </div>
+    <div id="students-body" class="dx-stl" style="margin-top:12px"><div class="dx-skel"></div><div class="dx-skel"></div><div class="dx-skel"></div></div>
   </div>
-  <div id="students-body"><div class="py-4 text-center text-gray-400">Loading...</div></div>
 </main>
 
-<script src="/assets/main.js?v=10"></script>
-<script src="/assets/dashboard.js?v=12"></script>
-<script src="/assets/student-actions.js?v=1"></script>
-<script src="/assets/app-cards.js?v=2"></script>
-<script src="/assets/app-student.js?v=1"></script>
+<script src="/assets/main.js?v=20261223"></script>
+<script src="/assets/dashboard.js?v=20261227"></script>
+<script src="/assets/student-actions.js?v=20261223"></script>
 <script src="/assets/delete-ui.js?v=1"></script>
+<script src="/assets/dash-ui.js?v=3"></script>
 <script>
-const STATUS_BADGE = { deleted: "bg-red-600 text-white", active: "bg-emerald-100 text-emerald-700", expired: "bg-gray-200 text-gray-600", blocked: "bg-red-100 text-red-700" };
+let adminUser = null;
 
-let adminUser = null, DUES = "all";
-const DUES_OPTS = [["all", "Any", () => true], ["late", "All late", (d) => d < 0], ["l1_7", "1–7 days late", (d) => d < 0 && d >= -7], ["l8_14", "8–14 days late", (d) => d < -7 && d >= -14],
-  ["l15_30", "15–30 days late", (d) => d < -14 && d >= -30], ["l30p", "30+ days late", (d) => d < -30], ["soon", "Due in 7 days", (d) => d >= 0 && d <= 7]];
-const DUE_DOT = { l1_7: "#FCA5A5", l8_14: "#EF4444", l15_30: "#DC2626", l30p: "#7F0000", soon: "#fbbf24" };
-const duesMatch = (m) => { if (DUES === "all") return true; if (!m || m.left || m.daysLeft == null) return false; return DUES_OPTS.find((o) => o[0] === DUES)[2](m.daysLeft); };
-function paintFilterPill() {
-  const n = (document.getElementById("status-filter").value ? 1 : 0) + (DUES !== "all" ? 1 : 0) + (document.getElementById("sort-by").value !== "admissionDate" ? 1 : 0);
-  document.getElementById("st-filter-btn").innerHTML = XC.pill(n);
-}
-function openFilterSheet() {
-  const sf = document.getElementById("status-filter"), sb = document.getElementById("sort-by");
-  XC.sheet({
-    title: "Sort & filter", defaults: { status: "", dues: "all", sort: "admissionDate" },
-    value: { status: sf.value, dues: DUES, sort: sb.value },
-    sections: [
-      { key: "status", label: "Status", options: [["", "All"], ["active", "Active"], ["expired", "Expired"], ["blocked", "Blocked"]].map(([v, label]) => ({ v, label })) },
-      { key: "dues", label: "Fees", options: DUES_OPTS.map(([v, label]) => ({ v, label, dot: DUE_DOT[v] })) },
-      { key: "sort", label: "Sort by", options: [["admissionDate", "Newest first"], ["name", "Name A–Z"], ["daysLeft", "Days left"], ["seatNumber", "Seat no."]].map(([v, label]) => ({ v, label })) },
-    ],
-    onChange: (v) => { sf.value = v.status; sb.value = v.sort; DUES = v.dues; paintFilterPill(); loadStudents(); },
-    resultText: () => document.querySelectorAll("#students-body .xc").length + " students",
-  });
-}
-// Renewal reminder button — only for students whose membership has <= 7 days left or has expired.
-function renewCell(s) {
-  const m = s.membership;
-  if (!m || m.daysLeft === null || m.daysLeft === undefined || m.daysLeft > 7 || s.status === "blocked") return `<span class="text-gray-300">–</span>`;
-  const msg = buildRenewalMessage({
-    name: s.userId.firstName, libraryName: adminUser && adminUser.libraryName, daysLeft: m.daysLeft, seat: m.seatNumber,
-    expiryDate: new Date(String(m.expiryDate).replace(" ", "T")).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }),
-  });
-  return waButtonHtml(s.userId.phone, msg, m.daysLeft < 0 ? "Expired" : "Remind");
+// Deleted / left students are NOT listed here; the red button only shows how many wait in "Deleted accounts".
+async function loadDeletedBadge() {
+  try {
+    const { data } = await api("/admin/deleted-accounts");
+    const n = (data.pending || []).length, db = document.getElementById("deleted-count-badge");
+    db.textContent = n; db.classList.toggle("hidden", !n);
+  } catch (e) { /* badge is optional */ }
 }
 
-function expiryCell(s) {
-  const m = s.membership;
-  if (!m) return "–";
-  if (m.left) return `<div class="text-xs text-gray-500">Ended ${fmtShortDate(m.expiryDate)}</div>`;
-  return `<div class="whitespace-nowrap text-xs text-gray-600">${fmtShortDate(m.expiryDate)}</div>${m.daysLeft !== null && m.daysLeft !== undefined ? daysLeftBadgeHtml(m.daysLeft) : ""}`;
-}
-function statusCell(s) {
-  if (s.membership && s.membership.left) return `<span class="rounded-full bg-gray-800 px-2 py-0.5 text-xs font-medium text-white">Left</span>`;
-  return `<span class="rounded-full px-2 py-0.5 text-xs font-medium ${STATUS_BADGE[s.status] || "bg-gray-100 text-gray-600"}">${s.status}</span>`;
+function waCell(s) {
+  const m = s.membership, ph = s.userId.phone;
+  let msg = `Hello ${s.userId.firstName}, this is ${(adminUser && adminUser.libraryName) || "your library"}.`;
+  if (m && !m.left && m.daysLeft !== null && m.daysLeft !== undefined && m.daysLeft <= 7 && s.status !== "blocked") {
+    msg = buildRenewalMessage({ name: s.userId.firstName, libraryName: adminUser && adminUser.libraryName, daysLeft: m.daysLeft, seat: m.seatNumber,
+      expiryDate: new Date(String(m.expiryDate).replace(" ", "T")).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) });
+  }
+  return DX.contactBtns(ph, waLink(ph, msg));
 }
 
 async function loadStudents() {
   const params = new URLSearchParams({
     search: document.getElementById("search").value.trim(),
-    status: document.getElementById("status-filter").value,
+    status: document.getElementById("status-filter").value === "blocked" ? "blocked" : "",
     sortBy: document.getElementById("sort-by").value,
   });
-  const tbody = document.getElementById("students-body");
-  tbody.innerHTML = `<div class="py-4 text-center text-gray-400">Searching...</div>`;
+  const box = document.getElementById("students-body");
   try {
     let { data: rows } = await api(`/admin/students?${params.toString()}`);
-    const live = rows.filter((x) => !x.deleted).length, gone = rows.length - live;
-    document.getElementById("student-count-badge").textContent = `${live} ${live === 1 ? "student" : "students"}`;
-    const db = document.getElementById("deleted-count-badge"); db.textContent = gone; db.classList.toggle("hidden", !gone);
-    rows = rows.filter((x) => !x.deleted && duesMatch(x.membership));   // deleted accounts have their own page
-    if (DUES !== "all") document.getElementById("student-count-badge").textContent = `${rows.length} of ${live}`;
-    if (!rows.length) {
-      tbody.innerHTML = `<div class="py-6 text-center text-gray-400">No students found.</div>`;
-      return;
-    }
-    const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-    tbody.innerHTML = rows.map((s, idx) => {
-      const m = s.membership, u = s.userId, name = `${u.firstName || ""} ${u.lastName || ""}`.trim();
-      const wa = m && !m.left && m.daysLeft != null && m.daysLeft <= 7 && s.status !== "blocked" ? renewCell(s) : "";
-      return XC.card({ mid: m && !m.left ? m._id : "", sid: s._id, name, user: u, card: s.libraryCardNumber, seat: m ? m.seatNumber : null, shifts: m ? (m.shifts || []).join(", ") : "",
-        start: m && m.startDate, expiry: m && m.expiryDate, days: m && !m.left && s.status !== "blocked" ? m.daysLeft : null, fee: m ? m.monthlyFee : null, paid: m ? m.totalAmountPaid : null,
-        due: m ? m.totalDue : null, extraDays: m && m.extraDays, ifLeft: m && m.ifLeftToday, phone: u.phone, parentPhone: s.parentPhone, idx, left: !m || m.left, waHtml: wa });
+    rows = rows.filter((x) => !x.deleted);   // deleted / left accounts are shown only in "Deleted accounts"
+    // Active / expired / expiring are decided from the membership dates (same rule as the dashboard), not the stored status.
+    const f = document.getElementById("status-filter").value, dl = (x) => (x.membership && !x.membership.left && x.membership.daysLeft != null ? Number(x.membership.daysLeft) : null);
+    if (f === "active") rows = rows.filter((x) => x.status !== "blocked" && dl(x) !== null && dl(x) >= 0);
+    else if (f === "expiring") rows = rows.filter((x) => x.status !== "blocked" && dl(x) !== null && dl(x) >= 0 && dl(x) <= 7);
+    else if (f === "expired") rows = rows.filter((x) => x.status !== "blocked" && dl(x) !== null && dl(x) < 0);
+    loadDeletedBadge();
+    document.getElementById("student-count-badge").textContent = `${rows.length} ${rows.length === 1 ? "student" : "students"}`;
+    if (!rows.length) { box.innerHTML = DX.emptyState("🎓", "No students found", "Try a different search or filter."); return; }
+    box.innerHTML = DX.rowsHead(true) + rows.map((s) => {
+      const m = s.membership;
+      const wa = waCell(s);
+      return DX.studentRow({
+        href: `/admin/student-detail.html?id=${s._id}`, user: s.userId, card: s.libraryCardNumber, phone: s.userId.phone,
+        seat: m ? m.seatNumber : null, shifts: m ? m.shifts : [], expiry: m && m.expiryDate, days: m ? m.daysLeft : null,
+        due: m ? m.totalDue : 0, full: true, joined: m && m.startDate, paid: m && m.totalAmountPaid, fee: m && m.monthlyFee,
+        more: [s.parentName ? "Parent: " + s.parentName : "", s.city || s.district || ""].filter(Boolean).join(" · "), left: !!(m && m.left), blocked: s.status === "blocked", actions: wa || "",
+      });
     }).join("");
-    tbody.querySelectorAll(".xc").forEach((c) => {
-      const s = rows.find((x) => x._id === c.dataset.sid), m = s.membership, nm = `${s.userId.firstName || ""} ${s.userId.lastName || ""}`.trim();
-      const info = { name: nm, studentId: s._id, membershipId: m && m._id, onDone: loadStudents };
-      const on = (sel, fn) => { const b = c.querySelector(sel); if (b) b.addEventListener("click", fn); };
-      on('[data-act="renew"]', () => StudentActions.renew(info));
-      on('[data-act="left"]', () => StudentActions.left(info));
-      on('[data-act="bill"]', () => AppBill.share(s._id, "student", adminUser && adminUser.libraryName));
-    });
+    DX.bindRows(box);
   } catch (e) {
-    tbody.innerHTML = `<div class="py-4 text-center text-red-600">${e.message}</div>`;
+    box.innerHTML = DX.emptyState("⚠️", "Could not load students", e.message);
   }
 }
 
@@ -146,17 +109,18 @@ const loadStudentsDebounced = debounce(loadStudents, 300);
   if (!(user.role === "admin" || (user.permissions || []).includes("students"))) {
     document.getElementById("btn-admit-link").remove();
   }
-  paintFilterPill();
-  document.getElementById("st-filter-btn").addEventListener("click", openFilterSheet);
   loadStudents();
-  document.getElementById("status-filter").addEventListener("change", loadStudents);
-  document.getElementById("sort-by").addEventListener("change", loadStudents);
-  // Live search: fires as you type (debounced 300ms so it doesn't hit the
-  // API on every single keystroke), no need to press Enter anymore.
+  DX.search(document.getElementById("search"), loadStudents);
+  const vals = { status: "", sort: "admissionDate" };
+  DX.menu(document.getElementById("st-menu"), [
+    { key: "status", title: "Show", options: [["", "All students"], ["active", "Active"], ["expiring", "Ending in 7 days"], ["expired", "Expired / overdue"], ["blocked", "Blocked"]] },
+    { key: "sort", title: "Sort by", options: [["admissionDate", "Newest admission"], ["name", "Name A–Z"], ["daysLeft", "Days left"], ["seatNumber", "Seat number"]] },
+  ], vals, (v) => { document.getElementById("status-filter").value = v.status; document.getElementById("sort-by").value = v.sort; loadStudents(); });
+  // Live search: fires as you type (debounced so it does not hit the API on every keystroke).
   document.getElementById("search").addEventListener("input", loadStudentsDebounced);
 })();
 </script>
 <script src="/assets/student-suggest.js?v=1"></script>
-<script src="/assets/platform-widget.js?v=2" defer></script>
+<script src="/assets/platform-widget.js?v=20261220" defer></script>
 </body>
 </html>

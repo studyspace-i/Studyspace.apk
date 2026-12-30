@@ -9,18 +9,21 @@
 
   const SECTIONS = [
     ["profile", "👤", "Profile", "Library, owner & contact", () => true],
+    ["brand", "🖼️", "Logo & Poster", "Center brand images", () => isOwner()],
+    ["owner", "🪪", "Owner & ID", "Owner, mobile & ID image", () => isOwner()],
+    ["shifts", "🕒", "Shifts & Prices", "Add, activate, change price", () => can("shifts")],
     ["wifi", "📶", "Wi-Fi Details", "Networks for students", () => can("settings")],
     ["home", "🏠", "Home Page", "Tagline, about & social", () => can("homepage")],
     ["staff", "👥", "Staff", "Team accounts & access", () => true],
     ["seats", "💺", "Seats", "Capacity, usage & blocking", () => can("settings") || can("seats")],
     ["location", "📍", "Center Location", "Map pin & address", () => isOwner()],
-    ["billing", "🧾", "Transactions", "Payments & invoices", () => true],
+    ["security", "🛡️", "Login & Devices", "Where you are logged in", () => true],
     ["help", "🛟", "Support / Help", "Guides, FAQs & direct support", () => true],
   ];
 
   function buildNav() {
     const tabs = $("tabs");
-    tabs.innerHTML = SECTIONS.filter((s) => s[4]()).map((s) => `<button type="button" role="tab" class="nav-i" data-go="${s[0]}" title="${esc(s[2])}" aria-label="${esc(s[2])}"><span class="ic" aria-hidden="true">${s[1]}</span><span class="nav-lb min-w-0"><span class="whitespace-nowrap">${s[2]}</span><small class="hidden lg:block">${s[3]}</small></span></button>`).join("");
+    tabs.innerHTML = SECTIONS.filter((s) => s[4]()).map((s) => `<button type="button" role="tab" class="nav-i" data-go="${s[0]}" title="${esc(s[2])}" aria-label="${esc(s[2])}"><span class="ic" aria-hidden="true">${s[1]}</span><span class="nav-lb min-w-0"><span class="whitespace-nowrap">${s[2]}</span></span></button>`).join("");
     tabs.querySelectorAll("[data-go]").forEach((b) => (b.onclick = () => go(b.dataset.go)));
   }
   function go(id, noHash) {
@@ -29,9 +32,9 @@
     document.querySelectorAll(".panel").forEach((p) => p.classList.toggle("on", p.dataset.panel === id));
     document.querySelectorAll("[data-go]").forEach((b) => { const on = b.dataset.go === id; b.classList.toggle("on", on); b.setAttribute("aria-selected", on ? "true" : "false"); });
     const sec = SECTIONS.find((x) => x[0] === id), head = $("sec-head");
-    if (sec && head) head.innerHTML = `<span class="ic">${sec[1]}</span><span><b>${esc(sec[2])}</b><span class="sub">${esc(sec[3])}</span></span>`;
+    if (sec && head) head.innerHTML = `<span class="ic">${sec[1]}</span><span><b>${esc(sec[2])}</b></span>`;
     if (!noHash) history.replaceState(null, "", "#" + id);
-    const lazy = { staff: loadStaff, seats: loadSeats, location: loadLocation, billing: loadBilling, help: loadHelp };
+    const lazy = { staff: loadStaff, seats: loadSeats, location: loadLocation, help: loadHelp, brand: loadAccount, owner: loadAccount, shifts: loadAccount };
     if (lazy[id] && !loaded[id]) { loaded[id] = true; lazy[id](); }
     const on = document.querySelector(`[data-go="${id}"]`);
     if (on && on.scrollIntoView) on.scrollIntoView({ block: "nearest", inline: "center" });
@@ -50,6 +53,7 @@
     set("p-lib", p.libraryName); set("p-cphone", p.contactPhone); set("p-cemail", p.contactEmail); set("p-alt", p.altPhone); set("p-wa", p.whatsapp);
     set("p-web", p.website); set("p-year", p.establishedYear); set("p-hours", p.openingHours); set("p-addr", p.contactAddress);
     set("p-first", p.ownerFirstName); set("p-last", p.ownerLastName); set("p-ophone", p.ownerPhone); set("p-login", p.loginEmail);
+    $("p-ophone").readOnly = p.ownerRole === "admin" && !!p.ownerPhone;   // locked after verification
     if (!can("settings")) ["p-lib", "p-cphone", "p-cemail", "p-alt", "p-wa", "p-web", "p-year", "p-hours", "p-addr"].forEach((i) => { $(i).readOnly = true; });
   }
   $("save-profile").onclick = (e) => guarded(e.currentTarget, async () => {
@@ -57,7 +61,11 @@
     if (can("settings")) Object.assign(body, { libraryName: $("p-lib").value, contactPhone: $("p-cphone").value, contactEmail: $("p-cemail").value, altPhone: $("p-alt").value, whatsapp: $("p-wa").value, website: $("p-web").value, establishedYear: $("p-year").value, openingHours: $("p-hours").value, contactAddress: $("p-addr").value });
     const r = await api("/admin/settings/profile", { method: "PUT", body });
     toast(r.message); $("hdr-name").textContent = $("p-lib").value || "your library";
-    document.querySelectorAll("[data-user-name]").forEach((el) => (el.textContent = (body.ownerFirstName + " " + body.ownerLastName).trim()));
+    // the header shows the CENTRE name (brand); the owner's own name only goes to the profile
+    me.firstName = body.ownerFirstName; me.lastName = body.ownerLastName;
+    if (can("settings") && $("p-lib").value.trim()) { me.centerName = me.libraryName = $("p-lib").value.trim(); if (acct) acct.centerName = me.centerName; }
+    document.querySelectorAll("[data-user-name]").forEach((el) => (el.textContent = me.centerName || (body.ownerFirstName + " " + body.ownerLastName).trim()));
+    if (typeof fillAccountMenu === "function") fillAccountMenu(me);
   });
 
   // ================= WIFI =================
@@ -333,21 +341,135 @@
     $("loc-badge").textContent = v.hasPin ? "📍 Pinned on map" : "Not pinned yet";
   });
 
-  // ================= BILLING =================
-  async function loadBilling() {
-    let d;
-    try { d = (await api("/donations/me")).data; } catch (e) { $("bill-prem").innerHTML = `<div class="text-slate-500">${esc(e.message)}</div>`; return; }
-    const p = d.premium;
-    const until = p.until ? new Date(p.until).toLocaleDateString("en-IN", { day: "2-digit", month: "long", year: "numeric" }) : "";
-    $("bill-prem").innerHTML = p.active
-      ? `<div class="flex flex-wrap items-center gap-4"><span class="grid h-14 w-14 place-items-center rounded-2xl bg-gradient-to-br from-amber-300 to-amber-600 text-3xl shadow">👑</span><div class="flex-1"><div class="text-lg font-extrabold text-amber-700">Premium Supporter — active</div><div class="text-sm text-slate-500">Valid till <b>${until}</b> · ${p.daysLeft} days left. Donate buttons stay hidden until it ends.</div></div></div><div class="bar mt-4" style="background:#fef3c7"><i style="width:${Math.min(100, Math.round((p.daysLeft / Math.max(30, p.daysLeft)) * 100))}%;background:linear-gradient(90deg,#fbbf24,#d97706)"></i></div>`
-      : `<div class="flex flex-wrap items-center gap-4"><span class="grid h-14 w-14 place-items-center rounded-2xl bg-slate-100 text-3xl">${p.expired ? "👑" : "💜"}</span><div class="min-w-0 flex-1"><div class="text-lg font-extrabold">${p.expired ? "Premium ended on " + until : "You’re not Premium yet"}</div><div class="text-sm text-slate-500">Support Study Space from ₹10 and get the Gold badge. Study Space stays free either way.</div></div><div class="flex flex-wrap gap-2"><button data-donate="${p.expired ? "renew" : ""}" class="btn btn-p">${p.expired ? "🔁 Renew Premium" : "💜 Donate / Go Premium"}</button>${p.expired ? '<button id="b-link" class="btn btn-g">📩 Send renewal link</button>' : ""}</div></div>`;
-    const bl = $("b-link"); if (bl) bl.onclick = () => guarded(bl, async () => toast((await api("/donations/remind", { method: "POST" })).message));
-    const paid = d.donations.filter((x) => x.status === "paid");
-    $("bill-total").innerHTML = `Total paid <b class="text-emerald-600">${inr(paid.reduce((a, x) => a + x.amount, 0))}</b> · ${paid.length} payment${paid.length === 1 ? "" : "s"}`;
-    const badge = { paid: "bg-emerald-50 text-emerald-700", pending: "bg-amber-50 text-amber-700", failed: "bg-red-50 text-red-700", expired: "bg-slate-100 text-slate-600" };
-    const dt = (s) => (s ? new Date(s.replace(" ", "T")).toLocaleString("en-IN", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "-");
-    $("bill-list").innerHTML = d.donations.length ? `<table class="w-full text-sm"><thead class="text-left text-xs text-slate-500"><tr><th class="py-2 pr-3">Invoice</th><th class="pr-3">Date</th><th class="pr-3">Paid via</th><th class="pr-3 text-right">Amount</th><th class="pr-3">Status</th><th></th></tr></thead><tbody class="divide-y divide-slate-100">${d.donations.map((x) => `<tr><td class="py-3 pr-3 font-bold">${esc(x.invoiceNo)}${x.days ? `<div class="text-xs font-medium text-amber-600">👑 +${x.days} days</div>` : ""}</td><td class="pr-3 text-slate-600">${dt(x.paidAt || x.createdAt)}</td><td class="pr-3 text-slate-600">${esc(x.method || "-")}</td><td class="pr-3 text-right font-extrabold">${inr(x.amount)}</td><td class="pr-3"><span class="rounded-full px-2.5 py-1 text-xs font-bold ${badge[x.status] || badge.expired}">${x.status.toUpperCase()}</span></td><td class="whitespace-nowrap text-right">${x.status === "paid" ? `<a class="btn btn-p btn-sm" href="/invoice.html?order_id=${encodeURIComponent(x.orderId)}">View</a> <a class="btn btn-g btn-sm" target="_blank" href="/invoice.html?order_id=${encodeURIComponent(x.orderId)}&print=1">Print / PDF</a>` : ""}</td></tr>`).join("")}</tbody></table>` : '<div class="rounded-2xl border-2 border-dashed border-slate-200 p-8 text-center text-slate-500">No payments yet. Invoices will appear here.</div>';
+  // ================= CENTRE ACCOUNT: logo, poster, owner details, shifts shortcut =================
+  let acct = null, acctLoading = null;
+  async function loadAccount(force) {
+    if (!acct || force === true) {
+      acctLoading = acctLoading || api("/admin/center/account").then((r) => { acct = r.data; }).finally(() => { acctLoading = null; });
+      try { await acctLoading; } catch (e) { toast(e.message, "error"); return; }
+    }
+    drawBrand(); drawOwner(); drawShiftStats();
+  }
+  const initialsOf = (n) => (String(n || "?").trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join("") || "?").toUpperCase();
+  function setImg(box, url, alt, fallback) {
+    box.textContent = "";
+    if (url && /^(https?:)?\/\//i.test(url) || (url && url.startsWith("/"))) {
+      const img = document.createElement("img"); img.src = url; img.alt = alt; img.referrerPolicy = "no-referrer";
+      img.style.cssText = "width:100%;height:100%;object-fit:cover"; img.onerror = () => { box.textContent = fallback; };
+      box.appendChild(img);
+    } else box.textContent = fallback;
+  }
+  function drawBrand() {
+    if (!acct) return;
+    $("brand-name").textContent = acct.centerName;
+    setImg($("logo-prev"), acct.branding.logoUrl, "Center logo", initialsOf(acct.centerName));
+    drawPosters();
+    $("logo-del").classList.toggle("hidden", !acct.branding.logoUrl);
+    $("poster-del").classList.add("hidden");
+    $("logo-pick").textContent = acct.branding.logoUrl ? "Change logo" : "Upload logo";
+    $("poster-pick").textContent = "Add banners"; $("poster-file").multiple = true;
+    drawWelcome();
+  }
+  function drawPosters() {
+    const box = $("poster-prev"), list = acct.branding.posters || [];
+    box.className = "mt-4 grid grid-cols-2 gap-3";
+    box.textContent = list.length ? "" : "No poster yet";
+    list.forEach((p) => {
+      const cell = document.createElement("div"); cell.className = "relative h-28 overflow-hidden rounded-xl ring-1 ring-slate-200";
+      const img = document.createElement("img"); img.src = p.url; img.alt = "Poster"; img.className = "h-full w-full object-cover";
+      const del = document.createElement("button"); del.type = "button"; del.textContent = "Remove"; del.className = "btn btn-d btn-sm"; del.style.cssText = "position:absolute;right:6px;top:6px";
+      del.onclick = () => guarded(del, async () => {
+        const r = await api(p.id ? "/admin/center/posters/" + p.id : "/admin/center/branding/poster", { method: "DELETE" });
+        acct.branding = r.data; drawBrand(); toast("Poster removed");
+      });
+      cell.append(img, del); box.appendChild(cell);
+    });
+  }
+  function drawWelcome() {
+    if (!new URLSearchParams(location.search).has("welcome")) return;
+    const o = acct.owner || {};
+    const items = [
+      [!!acct.branding.logoUrl, "Add your center logo", "brand"],
+      [!!acct.branding.posterUrl, "Add a poster / banner", "brand"],
+      [!!o.idImageUrl, "Upload the owner ID image", "owner"],
+      [false, "Check your Wi-Fi, homepage text and map pin", "wifi"],
+      [acct.shiftsActive > 0, "Review your shifts and prices", "shifts"],
+    ];
+    $("welcome-box").classList.remove("hidden");
+    $("welcome-steps").innerHTML = items.map((it) => `<li class="flex items-center gap-2"><span>${it[0] ? "✅" : "⬜"}</span><button type="button" class="font-semibold text-blue-700 underline" data-go-tab="${it[2]}">${esc(it[1])}</button></li>`).join("");
+    bindTabLinks($("welcome-steps"));
+  }
+  function bindTabLinks(root) { (root || document).querySelectorAll("[data-go-tab]").forEach((b) => { b.onclick = () => go(b.dataset.goTab); }); }
+  bindTabLinks();
+
+  async function sendImage(kind, file, btn) {
+    if (!file) return;
+    const fd = new FormData(); fd.append("kind", kind); fd.append("image", file);
+    await guarded(btn, async () => {
+      const res = await fetch("/api/admin/center/branding", { method: "POST", credentials: "include", headers: { "X-CSRF-Token": getCookie("csrf_token") || "" }, body: fd });
+      const j = await res.json().catch(() => ({}));
+      if (!res.ok || j.success === false) throw new Error(j.message || "Upload failed");
+      acct.branding = j.data; drawBrand(); refreshHeader(); toast(kind === "logo" ? "Logo saved" : "Poster saved");
+    });
+  }
+  function refreshHeader() { if (me) { me.centerLogoUrl = acct.branding.logoUrl; me.centerName = acct.centerName; if (window.fillAccountMenu) fillAccountMenu(me); } }
+  [["logo", "logo-pick", "logo-file"], ["poster", "poster-pick", "poster-file"]].forEach(([k, pick, file]) => {
+    $(pick).onclick = () => $(file).click();
+    $(file).onchange = async (e) => { const files = Array.from(e.target.files); e.target.value = ""; for (const f of files) await sendImage(k, f, $(pick)); };
+    $(k + "-del").onclick = (e) => guarded(e.currentTarget, async () => {
+      const r = await api("/admin/center/branding/" + k, { method: "DELETE" }); acct.branding = r.data; drawBrand(); refreshHeader(); toast(r.message);
+    });
+  });
+
+  function drawOwner() {
+    if (!acct || !acct.owner) return;
+    const o = acct.owner;
+    $("o-name").value = o.name || ""; $("o-mobile").value = o.mobile || ""; $("o-email").value = o.email || "";
+    $("o-mobile").readOnly = !!o.mobile;
+    $("o-email-badge").classList.toggle("hidden", !o.emailVerified);
+    $("o-aadhaar").value = o.aadhaarMasked || "Not added yet";
+    $("o-aadhaar-add").classList.toggle("hidden", !!o.aadhaarMasked);
+    setImg($("o-id-prev"), o.idImageUrl, "Owner ID image", "No ID image yet");
+    const card = $("o-id-prev").querySelector("img");
+    if (card) {
+      card.style.cssText += ";filter:blur(14px);cursor:pointer"; card.title = "Click to view";
+      card.onclick = () => {
+        const v = document.createElement("div"); v.style.cssText = "position:fixed;inset:0;z-index:999;background:rgba(2,6,23,.9);display:grid;place-items:center;padding:20px;cursor:zoom-out";
+        const big = document.createElement("img"); big.src = o.idImageUrl; big.alt = "Owner ID"; big.style.cssText = "max-width:100%;max-height:90vh;border-radius:12px";
+        v.appendChild(big); v.onclick = () => v.remove(); document.body.appendChild(v);
+      };
+    }
+    $("o-id-pick").textContent = o.idImageUrl ? "Change ID image" : "Upload ID image";
+  }
+  if ($("o-mobile") && window.CenterSetup) { CenterSetup.bindMobileBox($("o-mobile")); CenterSetup.bindAadhaarBox($("o-aadhaar-new")); }
+  $("o-save").onclick = (e) => guarded(e.currentTarget, async () => {
+    if (!CenterSetup.mobileOk($("o-mobile").value)) throw new Error("Enter a valid 10-digit mobile number");
+    const r = await api("/admin/center/owner", { method: "PUT", body: { ownerName: $("o-name").value, ownerMobile: $("o-mobile").value } });
+    acct.owner.name = r.data.name; acct.owner.mobile = r.data.mobile;
+    me.firstName = r.data.name.split(" ")[0]; me.lastName = r.data.name.split(" ").slice(1).join(" ");
+    refreshHeader(); toast(r.message);
+  });
+  $("o-aadhaar-save").onclick = (e) => guarded(e.currentTarget, async () => {
+    const p = CenterSetup.aadhaarProblem($("o-aadhaar-new").value); if (p) throw new Error(p);
+    const r = await api("/admin/center/aadhaar", { method: "POST", body: { aadhaar: $("o-aadhaar-new").value } });
+    acct.owner.aadhaarMasked = r.data.aadhaarMasked; drawOwner(); toast(r.message);
+  });
+  $("o-id-pick").onclick = () => $("o-id-file").click();
+  $("o-id-file").onchange = (e) => {
+    const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+    guarded($("o-id-pick"), async () => {
+      const fd = new FormData(); fd.append("photo", f);
+      const res = await fetch("/api/admin/center/owner-id-image", { method: "POST", credentials: "include", headers: { "X-CSRF-Token": getCookie("csrf_token") || "" }, body: fd });
+      const j = await res.json().catch(() => ({}));
+      if (!res.ok || j.success === false) throw new Error(j.message || "Upload failed");
+      acct.owner.idImageUrl = j.data.idImageUrl; drawOwner(); toast("ID image saved");
+    });
+  };
+
+  function drawShiftStats() {
+    if (!acct) return;
+    $("shift-stats").innerHTML = [[acct.shiftsTotal, "Shifts"], [acct.shiftsActive, "Active shifts"], [acct.totalSeats, "Seats"]]
+      .map((x) => `<div class="stat"><b>${esc(x[0])}</b><span>${x[1]}</span></div>`).join("");
   }
 
   // ================= BOOT =================
@@ -379,7 +501,8 @@
     safe(fillProfile);
     if (can("homepage")) safe(fillHome);
     if (can("settings")) safe(() => { wifiData = hub.wifi; drawWifi(); });
-    go((location.hash || "#profile").slice(1), true);
+    const wantWelcome = new URLSearchParams(location.search).has("welcome");
+    go((location.hash || (wantWelcome ? "#brand" : "#profile")).slice(1), true);
     window.addEventListener("hashchange", () => go(location.hash.slice(1), true));
   })();
 })();

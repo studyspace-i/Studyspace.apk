@@ -12,150 +12,89 @@
   <link rel="manifest" href="/manifest.webmanifest" />
 <script src="https://cdn.tailwindcss.com"></script>
 <script>tailwind.config = { theme: { extend: { colors: { primary: "#2563eb" } } } };</script>
-<link rel="stylesheet" href="/assets/responsive.css?v=7" />
+<link rel="stylesheet" href="/assets/responsive.css?v=8" />
+<link rel="stylesheet" href="/assets/dash-ui.css?v=3" />
 <style>
-.ma{margin-top:16px;padding:14px;border-radius:24px;background:linear-gradient(135deg,#fff,#f5f3ff);border:1px solid #e0e7ff;box-shadow:0 18px 32px -22px rgba(79,70,229,.6)}
-.ma-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;font-size:11px;font-weight:900;letter-spacing:.1em;text-transform:uppercase;color:#6366f1}
-.ma-h b{font-size:12px;letter-spacing:0;text-transform:none;border-radius:99px;padding:3px 11px;background:#e0e7ff;color:#3730a3}
-.ma-h b.ok{background:#d1fae5;color:#047857}.ma-h b.warn{background:#fef3c7;color:#b45309}.ma-h b.bad{background:#fee2e2;color:#b91c1c}
-.ma-q{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
-.ma-qb{display:flex;align-items:center;justify-content:center;gap:7px;height:44px;border-radius:16px;font-size:13.5px;font-weight:800;text-decoration:none}.ma-qb i{font-style:normal}
-.ma-qb.call{background:#dcfce7;color:#047857}.ma-qb.wa{background:#d1fae5;color:#065f46}.ma-qb.off{opacity:.45;pointer-events:none}
-.ma-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.ma-b{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:13px 14px;border-radius:20px;border:0;color:#fff;text-align:left;font-family:inherit;cursor:pointer;transition:transform .15s;-webkit-tap-highlight-color:transparent}
-.ma-b:active{transform:scale(.96)}.ma-b i{font-style:normal;font-size:22px;margin-bottom:4px}.ma-b b{font-size:15px;font-weight:900}.ma-b small{font-size:11px;opacity:.88;font-weight:600}
-.ma-b.renew{background:linear-gradient(135deg,#059669,#14b8a6);box-shadow:0 14px 22px -12px #059669}
-.ma-b.left{background:linear-gradient(135deg,#f59e0b,#ef4444);box-shadow:0 14px 22px -12px #f97316}
-.ma-b:disabled{opacity:.4;filter:grayscale(.5);cursor:not-allowed}
-html[data-theme=dark] .ma{background:linear-gradient(135deg,#1a1f3b,#171c38);border-color:rgba(255,255,255,.1)}
+  body{background:#f6f7f9}
+  .card{background:#fff;border:1px solid #e2e8f0;border-radius:14px}
+  .glass{background:#fff;border:1px solid #e2e8f0;border-radius:14px}
+  .abtn{border:1px solid #cbd5e1;background:#fff;border-radius:10px;padding:6px 12px;font-size:13px;font-weight:700;color:#334155;cursor:pointer}
+  .abtn:disabled{opacity:.45}.menu-i{display:block;width:100%;text-align:left;padding:8px 12px;font-size:13px;font-weight:600;border-radius:8px}.menu-i:hover{background:#f1f5f9}.menu-i.danger{color:#dc2626}
+  .chip,.idchip{border-radius:999px;padding:2px 10px;font-size:12px;font-weight:700;background:#f1f5f9;color:#334155}
+  [data-tone=due] .idchip{background:#fee2e2;color:#b91c1c}[data-tone=soon] .idchip{background:#fef3c7;color:#92400e}
+  dt{font-size:12px;color:#64748b}dd{font-weight:600;color:#0f172a;overflow-wrap:anywhere}
+  .tab{padding:11px 8px;font-size:14px;font-weight:800;border:2px solid;border-radius:12px;cursor:pointer}
+  .t1{color:#4338ca;background:#eef2ff;border-color:#c7d2fe}.t2{color:#047857;background:#ecfdf5;border-color:#a7f3d0}.t3{color:#b45309;background:#fffbeb;border-color:#fde68a}
+  .tab[aria-selected=true]{color:#fff}.t1[aria-selected=true]{background:#4f46e5}.t2[aria-selected=true]{background:#059669}.t3[aria-selected=true]{background:#d97706}
+  .tbl th,.tbl td{white-space:nowrap;padding:8px 14px 8px 0;font-size:13px;text-align:left}
+  #actions-bar{position:relative;z-index:30}
 </style>
 </head>
 <body class="min-h-screen bg-gray-50">
 
 <div id="dashboard-nav"></div>
 
-<main class="mx-auto max-w-6xl px-4 py-8 sm:px-6">
-  <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
-    <a href="/admin/students.html" class="inline-block text-sm text-gray-500 hover:text-primary">&larr; Back to Students</a>
-    <div id="live-clock" class="rounded-xl border border-gray-200 bg-white px-4 py-2 shadow-sm"></div>
+<main class="mx-auto max-w-6xl px-4 py-4 sm:px-6">
+  <div class="mb-3 flex items-center justify-between"><a href="/admin/students.html" class="text-sm font-semibold text-slate-500">&larr; Back to students</a><div id="live-clock"></div></div>
+
+  <header id="dc-card-box" data-tone="paid" class="card p-4">
+    <div class="flex flex-wrap items-center gap-4">
+      <div class="relative">
+        <img id="dc-photo" class="hidden h-16 w-16 rounded-xl object-cover" alt="Student photo" />
+        <div id="dc-photo-placeholder" class="flex h-16 w-16 items-center justify-center rounded-xl bg-slate-100 text-2xl">👤</div>
+        <button type="button" id="btn-change-photo" class="absolute -bottom-2 -right-2 h-7 w-7 rounded-full border bg-white text-xs" aria-label="Change photo">📷</button>
+        <input type="file" id="change-photo-input" accept="image/*" class="hidden" />
+      </div>
+      <div class="min-w-0 flex-1">
+        <div class="flex flex-wrap items-center gap-2"><h1 id="dc-name" class="text-xl font-black text-slate-900">–</h1><span class="idchip" id="dc-status">–</span></div>
+        <div class="text-sm text-slate-500"><span id="dc-card">–</span> · <span id="s-phone">–</span></div>
+        <div class="text-sm text-slate-500" id="dc-expiry">–</div>
+      </div>
+      <dl class="grid grid-cols-2 gap-x-6 gap-y-1 text-sm sm:grid-cols-4"><div><dt>Seat</dt><dd id="dc-seat">–</dd></div><div><dt>Shift</dt><dd id="dc-shift">–</dd></div><div><dt>Joined</dt><dd id="dc-joined">–</dd></div><div><dt>Next bill</dt><dd id="dc-valid">–</dd></div></dl>
+    </div>
+    <div id="actions-bar" class="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3">
+      <div id="wa-renew-btn" class="flex flex-wrap items-center gap-2 text-sm text-slate-400">Loading…</div>
+      <div class="flex gap-2"><button id="btn-checkin" class="abtn">Check in</button><button id="btn-checkout" class="abtn">Check out</button>
+        <details id="more-menu" class="relative"><summary class="abtn list-none">More ▾</summary>
+          <div class="absolute right-0 z-30 mt-2 w-64 rounded-xl border bg-white p-1.5 shadow-xl">
+            <button id="btn-reset-pw" class="menu-i">Reset password</button><p id="reset-pw-cooldown-note" class="hidden px-3 pb-1 text-xs text-slate-400"></p>
+            <button id="btn-left" class="menu-i">Student left / remove from center</button><button id="btn-delete" class="menu-i danger">Delete student</button>
+          </div></details></div>
+    </div>
+  </header>
+
+  <div id="dx-glance" class="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-4"></div>
+  <nav class="mt-3 grid grid-cols-3 gap-2" role="tablist"><button class="tab t1" role="tab" data-tab="bill" aria-selected="true">💳 Billing ›</button><button class="tab t2" role="tab" data-tab="profile" aria-selected="false">👤 Profile ›</button><button class="tab t3" role="tab" data-tab="records" aria-selected="false">📒 History ›</button></nav>
+
+  <div data-pane="bill" class="mt-3 space-y-3">
+    <div id="billing-panel" class="card p-4 text-sm text-slate-400">No membership to bill</div>
+    <section class="card p-4"><div class="mb-2 flex justify-between"><h2 class="text-base font-extrabold">Payment history</h2><div class="text-sm">Net paid <b id="transactions-total">₹0</b></div></div><div id="txn-ledger" class="text-sm"></div></section>
   </div>
 
-  <div class="grid gap-4 md:grid-cols-3">
-    <div class="md:col-span-1">
-      <div class="rounded-xl bg-gradient-to-br from-primary to-blue-800 p-6 text-white shadow-sm">
-        <div class="mb-3 flex items-center gap-3">
-          <img id="dc-photo" class="hidden h-14 w-14 rounded-full border-2 border-white/40 object-cover" alt="Student photo" />
-          <div id="dc-photo-placeholder" class="flex h-14 w-14 items-center justify-center rounded-full border-2 border-white/40 bg-white/10 text-xl">👤</div>
-          <div>
-            <div class="text-xs uppercase tracking-wide text-blue-100">Digital Library Card</div>
-            <h2 class="text-lg font-bold" id="dc-name">–</h2>
-          </div>
-        </div>
-        <div class="mb-3">
-          <button type="button" id="btn-change-photo" class="rounded-md border border-white/40 bg-white/10 px-3 py-1 text-xs font-medium text-white hover:bg-white/20">📷 Change photo</button>
-          <input type="file" id="change-photo-input" accept="image/*" class="hidden" />
-        </div>
-        <div class="mb-3 text-sm text-blue-100" id="dc-card">–</div>
-        <div class="flex justify-between text-sm">
-          <span>Seat: <strong id="dc-seat">–</strong></span>
-          <span>Status: <strong id="dc-status">–</strong></span>
-        </div>
-        <div class="mt-2 text-sm font-semibold text-white" id="dc-expiry">–</div>
-        <div class="mt-3 space-y-1 border-t border-white/20 pt-3 text-sm text-blue-100" id="dc-extra"></div>
-      </div>
-
-      <div id="mem-panel" class="ma">
-        <div class="ma-h"><span>Membership</span><b id="ma-state">—</b></div>
-        <div class="ma-q">
-          <a id="ma-call" class="ma-qb call" href="#" aria-label="Call student"><i>📞</i>Call</a>
-          <a id="ma-wa" class="ma-qb wa" href="#" aria-label="WhatsApp student"><i>💬</i>WhatsApp</a>
-        </div>
-        <div class="ma-grid">
-          <button type="button" id="btn-renew" class="ma-b renew"><i>🔄</i><b>Renew</b><small>Record a payment</small></button>
-          <button type="button" id="btn-left" class="ma-b left"><i>🚪</i><b>Student left</b><small>Settle &amp; free the seat</small></button>
-        </div>
-      </div>
-
-      <div class="mt-4 rounded-xl bg-white p-5 shadow-sm text-sm">
-        <h3 class="mb-2 font-semibold text-gray-700">Contact</h3>
-        <p class="mb-1 text-gray-600">📞 <span id="s-phone">–</span></p>
-        <p class="mb-1 text-gray-600">✉️ <span id="s-email">–</span></p>
-        <p class="mb-1 text-gray-600">🏠 <span id="s-address">–</span></p>
-        <p class="mb-1 text-gray-600">🎓 <span id="s-education">–</span></p>
-        <p class="mb-1 text-gray-600">👪 <span id="s-parent">–</span> (<span id="s-parent-phone">–</span>)</p>
-        <p class="mt-2 border-t border-gray-100 pt-2 text-xs text-gray-400">🕒 Admitted: <span id="s-admitted-at">–</span></p>
-      </div>
-
-      <div class="mt-4 rounded-xl bg-white p-5 shadow-sm text-sm">
-        <h3 class="mb-2 font-semibold text-gray-700">🪪 Aadhaar Card</h3>
-        <div id="aadhaar-box"></div>
-      </div>
-
-      <div class="mt-4 rounded-xl bg-white p-5 shadow-sm">
-        <h3 class="mb-3 text-sm font-semibold text-gray-700">Actions</h3>
-        <div class="grid gap-2">
-          <div id="wa-renew-box" class="rounded-xl border border-emerald-200 bg-emerald-50 p-3">
-            <div class="mb-2 text-xs font-semibold text-emerald-800">Renewal reminder (WhatsApp)</div>
-            <div id="wa-renew-btn" class="text-sm text-gray-400">Loading…</div>
-          </div>
-          <button id="btn-checkin" class="rounded-md border border-emerald-300 px-3 py-1.5 text-sm font-medium text-emerald-700 hover:bg-emerald-50">Check-In</button>
-          <button id="btn-checkout" class="rounded-md border border-amber-300 px-3 py-1.5 text-sm font-medium text-amber-700 hover:bg-amber-50">Check-Out</button>
-          <button id="btn-reset-pw" class="rounded-md border border-blue-300 px-3 py-1.5 text-sm font-medium text-primary hover:bg-blue-50 disabled:cursor-not-allowed disabled:opacity-50">Reset Password</button>
-          <p id="reset-pw-cooldown-note" class="hidden text-center text-xs text-gray-400"></p>
-          <button id="btn-delete" class="rounded-md border border-red-300 px-3 py-1.5 text-sm font-medium text-red-600 hover:bg-red-50">Delete Student</button>
-        </div>
-      </div>
-    </div>
-
-    <div class="md:col-span-2">
-      <div id="billing-panel" class="mb-4 rounded-xl bg-white p-6 shadow-sm text-sm text-gray-400">No membership to bill</div>
-
-      <div class="mb-4 rounded-xl bg-white p-6 shadow-sm">
-        <h3 class="mb-3 text-sm font-semibold text-gray-700">Membership History</h3>
-        <div class="overflow-x-auto">
-          <table class="w-full text-left text-sm">
-            <thead class="border-b border-gray-200 text-xs uppercase text-gray-500">
-              <tr><th class="py-2 pr-4">Seat</th><th class="py-2 pr-4">Shifts</th><th class="py-2 pr-4">Start</th><th class="py-2 pr-4">Expiry</th><th class="py-2 pr-4">Amount</th><th class="py-2">Status</th></tr>
-            </thead>
-            <tbody id="memberships-body" class="divide-y divide-gray-100"><tr><td colspan="6" class="py-3 text-center text-gray-400">Loading...</td></tr></tbody>
-          </table>
-        </div>
-      </div>
-
-      <div class="rounded-xl bg-white p-6 shadow-sm">
-        <div class="mb-3 flex items-center justify-between">
-          <h3 class="text-sm font-semibold text-gray-700">Payment / Transaction History</h3>
-          <div class="flex items-center gap-2 rounded-md bg-emerald-50 px-3 py-1.5">
-            <span class="text-xs font-medium text-emerald-700">Total Paid</span>
-            <span class="text-base font-bold text-emerald-800" id="transactions-total">₹0</span>
-          </div>
-        </div>
-        <div class="overflow-x-auto">
-          <table class="w-full text-left text-sm">
-            <thead class="border-b border-gray-200 text-xs uppercase text-gray-500">
-              <tr><th class="py-2 pr-4">Receipt No.</th><th class="py-2 pr-4">Amount</th><th class="py-2 pr-4">Method</th><th class="py-2">Date</th></tr>
-            </thead>
-            <tbody id="transactions-body" class="divide-y divide-gray-100"><tr><td colspan="4" class="py-3 text-center text-gray-400">Loading...</td></tr></tbody>
-          </table>
-        </div>
-      </div>
-    </div>
+  <div data-pane="profile" class="mt-3 space-y-3" hidden>
+    <section class="card p-4"><h2 class="mb-3 text-base font-extrabold">Admission details</h2>
+      <dl class="grid gap-3 text-sm sm:grid-cols-3"><div><dt>Email</dt><dd id="s-email">–</dd></div><div><dt>Education</dt><dd id="s-education">–</dd></div><div><dt>Admitted on</dt><dd id="s-admitted-at">–</dd></div><div><dt>Parent</dt><dd><span id="s-parent">–</span><span id="s-parent-phone"></span></dd></div><div class="sm:col-span-2"><dt>Address</dt><dd id="s-address">–</dd></div></dl></section>
+    <section class="card p-4"><h2 class="mb-2 text-base font-extrabold">Aadhaar card</h2><div id="aadhaar-box"></div></section>
+  </div>
+  <div data-pane="records" class="mt-3 space-y-3" hidden>
+    <section class="card p-4"><h2 class="mb-2 text-base font-extrabold">Membership history</h2><div class="overflow-x-auto"><table class="tbl w-full"><thead><tr><th>Seat</th><th>Shifts</th><th>Start</th><th>Paid until</th><th>Paid</th><th>Status</th></tr></thead><tbody id="memberships-body"></tbody></table></div></section>
+    <section class="card p-4"><h2 class="mb-2 text-base font-extrabold">🧾 Account record</h2><div class="overflow-x-auto"><table class="tbl w-full"><thead><tr><th>Date</th><th>What happened</th><th>Details</th><th>Amount</th><th>Receipt</th></tr></thead><tbody id="records-body"><tr><td colspan="5">No records yet</td></tr></tbody></table></div></section>
   </div>
 </main>
 
-<script src="/assets/main.js?v=10"></script>
+<script src="/assets/main.js?v=20261223"></script>
 <script src="/assets/aadhaar.js?v=9"></script>
-<script src="/assets/dashboard.js?v=14"></script>
-<script src="/assets/student-actions.js?v=3"></script>
-<script src="/assets/billing.js?v=2"></script>
+<script src="/assets/dashboard.js?v=20261227"></script>
+<script src="/assets/dash-ui.js?v=3"></script>
+<script src="/assets/student-actions.js?v=20261223"></script>
+<script src="/assets/bill-ui.js?v=20261223"></script>
+<script src="/assets/billing.js?v=20261224"></script>
 <script src="/assets/app-student.js?v=1"></script>
 <script>
 const studentId = new URLSearchParams(window.location.search).get("id");
 let activeMembershipId = null;
 let activeMembershipStatus = null;
 let activeMembershipShiftIds = [];
-let allShifts = [];
-let renewAmountManuallyEdited = false;
 let canManageStudents = true; // permission gate set once the logged-in user is known (below)
 
 let adminUser = null;
@@ -173,8 +112,8 @@ function renderRenewalWhatsApp(s, d) {
     expiryDate: exp.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }),
   });
   const label = daysLeft < 0 ? "Send 'membership expired' message" : daysLeft <= 7 ? "Send 'few days left' reminder" : "Send renewal reminder";
-  box.innerHTML = waButtonHtml(s.userId.phone, msg, label, "w-full justify-center !py-2 !text-sm")
-    + `<a href="/admin/notifications.html?student=${s._id}" class="mt-2 flex w-full items-center justify-center gap-1.5 rounded-md border border-primary px-2.5 py-2 text-sm font-semibold text-primary hover:bg-blue-50">🔔 Send in-app alert to ${nEscSafe(s.userId.firstName)}</a>`;
+  box.innerHTML = waButtonHtml(s.userId.phone, msg, label, "!py-1.5 !px-3 !text-[13px] !rounded-lg")
+    + `<a href="/admin/notifications.html?student=${s._id}" class="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white/70 px-3 py-1.5 text-[13px] font-semibold text-slate-700 hover:bg-white">Send in-app alert to ${nEscSafe(s.userId.firstName)}</a>`;
 }
 
 // ---------- change the student's photo (stored privately; only this center can see it) ----------
@@ -206,6 +145,75 @@ document.getElementById("change-photo-input").addEventListener("change", async (
   } catch (err) { toast(err.message, "error"); }
 });
 
+// Card colour follows the profile: paid = green, renewal within 7 days = amber, due / expired = red, left = grey.
+function paintCard(am, dl, left, b) {
+  const box = document.getElementById("dc-card-box"); if (!box) return;
+  const due = Number(b ? b.totalDue : am.totalDue) || 0, od = Number(b ? b.overdueDays : am.overdueDays) || 0;
+  let tone = "paid", chip = "Active · Paid";
+  if (left) { tone = "left"; chip = "Left"; }
+  else if (due > 0) { tone = "due"; chip = "Due " + DX.rs(due) + (od ? " · " + od + "d late" : ""); }
+  else if (dl < 0) { tone = "due"; chip = "Expired"; }
+  else if (dl <= 7) { tone = "soon"; chip = dl === 0 ? "Expires today" : "Renews in " + dl + "d"; }
+  box.dataset.tone = tone;
+  document.getElementById("dc-status").textContent = chip;
+}
+let lastGlance = null;
+// Four key figures. Live billing data (b) wins, so they always match the statement below. Red = money due.
+function renderGlance(am, dl, left, b) {
+  paintCard(am, dl, left, b);
+  const x = b || am, due = Number(x.totalDue) || 0;
+  const cell = (l, v, red) => `<div class="card p-3 ${red ? "!border-red-200 !bg-red-50 text-red-600" : ""}"><div class="text-xs text-slate-500">${l}</div><div class="text-xl font-black">${v}</div></div>`;
+  document.getElementById("dx-glance").innerHTML = cell("Due now", BillUI.rs(due), due > 0)
+    + cell("Monthly fee", BillUI.rs(x.monthlyFee))
+    + cell("Paid up to", b ? BillUI.day(new Date(Date.parse(b.paidUntil) - 86400000).toISOString().slice(0, 10)) : "–")
+    + cell("Paid on this membership", BillUI.rs(b ? b.totalPaid : am.totalAmountPaid));
+}
+document.querySelectorAll(".tab").forEach((t) => (t.onclick = () => {
+  document.querySelectorAll(".tab").forEach((x) => x.setAttribute("aria-selected", x === t));
+  document.querySelectorAll("[data-pane]").forEach((p) => (p.hidden = p.dataset.pane !== t.dataset.tab));
+}));
+// every payment, discount, correction and price change in one table, newest first
+window.addEventListener("billing:data", (e) => {
+  const d = e.detail, rows = [], rs = BillUI.rs;
+  const esc = (v) => String(v == null ? "" : v).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const add = (at, what, info, amt, ref) => rows.push({ at: String(at || ""), html: `<tr class="border-t"><td>${at ? BillUI.day(String(at).slice(0, 10)) : "–"}</td><td><b>${what}</b></td><td style="white-space:normal;min-width:220px">${esc(info)}</td><td><b>${amt}</b></td><td>${esc(ref || "–")}</td></tr>` });
+  (d.payments || []).forEach((p) => add(p.date || p.createdAt || p.created_at, Number(p.amount) < 0 ? "↩️ Refund" : "💰 Payment", [p.plan, p.method || p.paymentMethod].filter(Boolean).join(" · "), rs(p.amount), p.receiptNumber || p.receipt));
+  (d.adjustments || []).forEach((a) => add(a.created_at || a.effective_from, Number(a.new_price) < Number(a.old_price) ? "📉 Price decreased" : "📈 Price increased", `${rs(a.old_price)} → ${rs(a.new_price)} from ${BillUI.day(a.effective_from)}, ${a.days_left} days left`, (Number(a.net) >= 0 ? "+" : "−") + rs(Math.abs(a.net)) + (Number(a.net) >= 0 ? " due" : " credit")));
+  (d.log || []).forEach((l) => {
+    const off = /discount ₹([\d.]+)/i.exec(l.note || "");
+    if (l.action === "seat") add(l.created_at, "🪑 Seat", l.note, "–");
+    else if (l.action === "adjust") add(l.created_at, "🗓️ Date corrected", l.note, "–");
+    else if (l.action === "leave") add(l.created_at, "🚪 Left / settlement", l.note, "–");
+    else if (off && Number(off[1]) > 0) add(l.created_at, "🎁 Discount / offer", l.note, rs(off[1]));
+  });
+  rows.sort((a, b) => b.at.localeCompare(a.at));
+  if (rows.length) document.getElementById("records-body").innerHTML = rows.map((r) => r.html).join("");
+});
+window.addEventListener("billing:data", (ev) => {
+  const b = ev.detail; if (!b) return;
+  if (lastGlance) renderGlance(lastGlance.am, lastGlance.dl, lastGlance.left, b);
+  BillUI.mountLedger(document.getElementById("txn-ledger"), b);
+  const tot = document.getElementById("transactions-total");
+  if (tot) tot.textContent = "₹" + (b.payments || []).reduce((t, p) => t + p.amount, 0).toLocaleString("en-IN");
+});
+
+// Transaction list built straight from the student record. Used when there is no membership to bill,
+// or when the billing panel could not load, so the section is never left empty.
+function plainLedger(d) {
+  const s = d.student, u = s.userId || {};
+  const pays = (d.transactions || []).map((t) => ({
+    id: t._id, txnId: "TXN-" + String(t._id).padStart(6, "0"), amount: Number(t.amount),
+    method: t.paymentMethod, methodLabel: t.paymentMethod === "cash" ? "Cash" : "Online / UPI", receipt: t.receiptNumber,
+    plan: "Membership", createdAt: t.createdAt, status: Number(t.amount) < 0 ? "refund" : "success", months: [],
+  }));
+  document.getElementById("transactions-total").textContent = "₹" + pays.reduce((t, p) => t + p.amount, 0).toLocaleString("en-IN");
+  BillUI.mountLedger(document.getElementById("txn-ledger"), {
+    payments: pays,
+    student: { name: `${u.firstName || ""} ${u.lastName || ""}`.trim(), card: s.libraryCardNumber, phone: u.phone || "", parentPhone: s.parentPhone || "", center: (adminUser && adminUser.libraryName) || "Study Space", centerPhone: "" },
+  });
+}
+window.addEventListener("billing:error", () => { if (window.__detail) plainLedger(window.__detail); });
+
 async function loadDetail() {
   try {
     const { data: d } = await api(`/admin/students/${studentId}`);
@@ -225,7 +233,7 @@ async function loadDetail() {
     document.getElementById("s-address").textContent = addressParts.length ? addressParts.join(", ") : "–";
     document.getElementById("s-education").textContent = s.education || "–";
     document.getElementById("s-parent").textContent = s.parentName || "–";
-    document.getElementById("s-parent-phone").textContent = s.parentPhone || "–";
+    document.getElementById("s-parent-phone").textContent = s.parentPhone ? " · " + s.parentPhone : "";
     document.getElementById("s-admitted-at").textContent = s.createdAt ? new Date(s.createdAt).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" }) : "–";
 
     renderRenewalWhatsApp(s, d);
@@ -240,48 +248,49 @@ async function loadDetail() {
       const left = am.status === "cancelled";
       document.getElementById("dc-seat").textContent = "#" + am.seatNumber;
       document.getElementById("dc-status").textContent = left ? "Left" : (dl < 0 ? "Expired" : am.status);
-      // Expired students keep showing their LAST membership: "Expired … Overdue by X days"
-      document.getElementById("dc-expiry").textContent = left ? `Left · paid until ${expLong}`
-        : dl < 0 ? `Expired ${expLong} · ${daysLeftText(dl)}`
-        : dl === 0 ? `Expires today (${expLong})`
-        : `Expires ${expLong} · ${daysLeftText(dl)}`;
-      const shiftNames = (am.shifts || []).map((sh) => nEscSafe(sh.name)).join(", ") || "–";
-      document.getElementById("dc-extra").innerHTML =
-        `<div>📅 Joined: <b class="text-white">${fmtLongDate(am.startDate) || "–"}</b></div>`
-        + `<div>⏰ Shift: <b class="text-white">${shiftNames}</b></div>`
-        + `<div>💰 Amount paid: <b class="text-white">${rupee(am.totalAmountPaid)}</b></div>`;
-      Billing.load(activeMembershipId, loadDetail);
-      if (window.AppBill) AppBill.panel(document.getElementById("dc-extra").closest(".rounded-xl"), studentId);
+      document.getElementById("dc-shift").textContent = (am.shifts || []).map((sh) => sh.name).join(", ") || "–";
+      document.getElementById("dc-joined").textContent = BillUI.day(am.startDate);
+      document.getElementById("dc-valid").textContent = BillUI.day(am.expiryDate);
+      document.getElementById("dc-expiry").textContent = left ? `Left · paid until ${BillUI.day(am.expiryDate)}`
+        : dl < 0 ? `Expired ${Math.abs(dl)} day${Math.abs(dl) === 1 ? "" : "s"} ago`
+        : dl === 0 ? "Expires today" : `${dl} day${dl === 1 ? "" : "s"} left`;
+      lastGlance = { am, dl, left };
+      renderGlance(am, dl, left, null);
+            Billing.load(activeMembershipId, loadDetail);
     } else {
       activeMembershipId = null; activeMembershipStatus = null;
-      document.getElementById("dc-seat").textContent = "No membership";
-      document.getElementById("dc-extra").innerHTML = "";
+      document.getElementById("dc-seat").textContent = "–";
+      document.getElementById("dc-status").textContent = "No membership";
+      document.getElementById("dc-card-box").dataset.tone = "left";
+      ["dc-shift", "dc-joined", "dc-valid"].forEach((id) => (document.getElementById(id).textContent = "–"));
+      document.getElementById("dc-expiry").textContent = "No active membership";
     }
 
     document.getElementById("memberships-body").innerHTML = d.memberships.length
       ? d.memberships.map((m) => `
         <tr>
-          <td class="py-2 pr-4">#${m.seatNumber}</td>
-          <td class="py-2 pr-4">${(m.shifts || []).map((sh) => sh.name).join(", ")}</td>
-          <td class="py-2 pr-4">${new Date(m.startDate).toLocaleDateString()}</td>
-          <td class="py-2 pr-4">${new Date(m.expiryDate).toLocaleDateString()}</td>
-          <td class="py-2 pr-4">₹${m.totalAmountPaid}</td>
-          <td class="py-2"><span class="rounded-full bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-600">${m.status}</span></td>
+          <td>#${m.seatNumber}</td>
+          <td>${(m.shifts || []).map((sh) => sh.name).join(", ").replace(/</g, "&lt;")}</td>
+          <td class="whitespace-nowrap">${BillUI.day(m.startDate)}</td>
+          <td class="whitespace-nowrap">${BillUI.day(m.expiryDate)}</td>
+          <td>₹${m.totalAmountPaid}</td>
+          <td><span class="chip">${m.status}</span></td>
         </tr>`).join("")
       : `<tr><td colspan="6" class="py-3 text-center text-gray-400">No membership history</td></tr>`;
 
-    const totalPaid = d.transactions.reduce((sum, t) => sum + Number(t.amount), 0);
-    document.getElementById("transactions-total").textContent = "₹" + totalPaid.toLocaleString("en-IN");
-
-    document.getElementById("transactions-body").innerHTML = d.transactions.length
-      ? d.transactions.map((t) => `
-        <tr><td class="py-2 pr-4">${t.receiptNumber}</td><td class="py-2 pr-4">₹${t.amount}</td><td class="py-2 pr-4">${t.paymentMethod}</td><td class="py-2">${new Date(t.createdAt).toLocaleString()}</td></tr>`).join("")
-      : `<tr><td colspan="4" class="py-3 text-center text-gray-400">No transactions yet</td></tr>`;
+    window.__detail = d;
+    // no membership => there is no billing panel event, so fill the list from the plain transactions
+    if (!d.activeMembership) plainLedger(d);
   } catch (e) {
     toast(e.message, "error");
   }
 }
 
+(function () {
+  var m = document.getElementById("more-menu");
+  document.addEventListener("click", function (e) { if (m.open && (!m.contains(e.target) || e.target.closest(".menu-i"))) m.open = false; });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") m.open = false; });
+})();
 document.getElementById("btn-checkin").addEventListener("click", async () => {
   try { await api(`/admin/attendance/check-in/${studentId}`, { method: "POST" }); toast("Checked in successfully"); }
   catch (e) { toast(e.message, "error"); }
@@ -325,28 +334,6 @@ async function loadResetPasswordStatus() {
     }
   } catch (e) { /* status is a nice-to-have — don't block the page on it */ }
 }
-document.getElementById("btn-renew").addEventListener("click", () => {
-  const nm = ((document.getElementById("dc-name") || {}).textContent || "this student").trim();
-  StudentActions.renew({ name: nm, studentId, membershipId: activeMembershipId, onDone: () => loadDetail() });
-});
-function paintMembershipPanel() {
-  try {
-    const ph = ((document.getElementById("s-phone") || {}).textContent || "").replace(/[^\d]/g, "");
-    const call = document.getElementById("ma-call"), wa = document.getElementById("ma-wa");
-    const okPh = ph.length >= 10;
-    call.classList.toggle("off", !okPh); wa.classList.toggle("off", !okPh);
-    if (okPh) { call.href = "tel:" + ph; wa.href = "https://wa.me/" + (ph.length === 10 ? "91" + ph : ph); }
-    const st = document.getElementById("ma-state"), txt = ((document.getElementById("dc-expiry") || {}).textContent || "").trim(), status = ((document.getElementById("dc-status") || {}).textContent || "").trim();
-    const label = status === "Left" ? "Left" : status === "Expired" ? "Expired" : (txt.split("·")[1] || status || "—").trim();
-    if (st.textContent !== label) st.textContent = label;
-    st.className = status === "Left" ? "bad" : status === "Expired" ? "bad" : /\b([0-9]|10)\s*d(ay)?/i.test(label) ? "warn" : "ok";
-    if (canManageStudents) {                                   // never re-enable for someone without permission
-      document.getElementById("btn-renew").disabled = !activeMembershipId;
-      document.getElementById("btn-left").disabled = !activeMembershipId || activeMembershipStatus === "cancelled";
-    }
-  } catch (e) {}
-}
-{ const mo = new MutationObserver(paintMembershipPanel); ["dc-expiry", "dc-status", "s-phone"].forEach((id) => { const el = document.getElementById(id); if (el) mo.observe(el, { childList: true, characterData: true, subtree: true }); }); }
 document.getElementById("btn-left").addEventListener("click", () => {
   const nm = ((document.getElementById("dc-name") || {}).textContent || "this student").trim();
   StudentActions.left({
@@ -365,26 +352,29 @@ document.getElementById("btn-delete").addEventListener("click", () => {
   adminUser = user;
   renderAdminNav("/admin/students.html", user);
   startLiveClock("live-clock");
+  BillUI.css();
+  document.getElementById("billing-panel").innerHTML = BillUI.skeleton();
+  document.getElementById("txn-ledger").innerHTML = BillUI.skeleton("ledger");
+  document.getElementById("dx-glance").innerHTML = [1, 2, 3, 4].map(() => "<div class='bl-sk' style='height:66px'></div>").join("");
+  document.addEventListener("click", (e) => { const m = document.getElementById("more-menu"); if (m && m.open && !m.contains(e.target)) m.open = false; });
 
   const canManage = user.role === "admin" || (user.permissions || []).includes("students");
   canManageStudents = canManage;
   if (!canManage) {
-    ["btn-checkin", "btn-checkout", "btn-reset-pw", "btn-left", "btn-renew", "btn-delete"].forEach((id) => {
+    ["btn-checkin", "btn-checkout", "btn-reset-pw", "btn-left", "btn-delete"].forEach((id) => {
       const el = document.getElementById(id);
       if (el) el.disabled = true, el.classList.add("opacity-40", "cursor-not-allowed");
     });
   }
 
   if (!studentId) { toast("No student id provided", "error"); return; }
-  try {
-    const { data } = await api("/admin/shifts");
-    allShifts = data;
-  } catch (e) { /* fee preview just won't compute if this fails */ }
   loadDetail();
   loadResetPasswordStatus();
 })();
 </script>
 <script src="/assets/delete-ui.js?v=1"></script>
-<script src="/assets/platform-widget.js?v=2" defer></script>
+<script src="/assets/platform-widget.js?v=3" defer></script>
+<script src="/assets/statement.js"></script>
+<script src="/assets/seat-tools.js?v=1"></script>
 </body>
 </html>

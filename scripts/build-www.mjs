@@ -35,13 +35,7 @@ function patch(file, pairs, must) {
 }
 // 1) a network hiccup must NEVER send a signed-in user to the login page
 patch(wjs("dashboard.js"), [['window.location.href = "/login.html";\n    return null;', 'if (window.__ssSessionLost) { window.__ssSessionLost(); } else { window.location.href = "/login.html"; }\n    return null;']], 1);
-// 2) the donate popup opens the in-app Pay Now screen
-patch(wjs("donate.js"), [
-  ["async function openDonate(opts) {", "async function openDonate(opts) {\n    if (window.__appPayNow) { return window.__appPayNow(opts); }"],
-  ["location.href = d.returnUrl;", "(window.__appGo ? window.__appGo(d.returnUrl) : (location.href = d.returnUrl));"]], 1);
-// 2b) no donation / premium pop-ups, bars or nudges anywhere in the app
-patch(wjs("main.js"), [['s.src = "/assets/donate.js?v=4";\n  s.defer = true;\n  document.head.appendChild(s);', '/* donation widget is not used in the app */']], 1);
-patch(wjs("donate.js"), [["function showNudge() {", "function showNudge() { return;"], ["function maybeNudge() {", "function maybeNudge() { return;"]], 0);
+// 2) donations / premium pop-ups were removed from the website itself (assets/donate.js is a no-op), so nothing to patch here
 // 2c) the card reader files are already inside the APK: do not copy 40 MB into Cache Storage again
 patch(wjs("ocr-worker.js"), [['try { cache = await caches.open(cacheName); var hit', 'try { if (self.location.hostname === "localhost") throw 0; cache = await caches.open(cacheName); var hit']], 1);
 // 3) password page: no explanations, just the form
@@ -65,7 +59,7 @@ const SKIP = new Set(["/shell.html", "/offline.html"]);
 fs.mkdirSync(path.join(www, ".well-known"), { recursive: true });
 const BUSTER = `<script>if(window.top!==window){try{var T=window.top;if(location.pathname==="/login.html"&&T.AppShell&&T.AppShell.mode&&T.AppShell.mode()!=="public"){document.documentElement.style.display="none";T.AppShell.sessionLost();}else{T.location.replace(location.pathname==="/index.html"?"/shell.html":location.pathname)}}catch(e){}}</script>`;
 const TOP_SCRIPTS = `<script src="/config.js"></script><script src="/native.js"></script><script src="/core.js"></script>`;
-const CHILD = `<link rel="stylesheet" href="/child.css" /><script src="/child.js"></script>`;
+const CHILD = `<link rel="stylesheet" href="/child.css" /><link rel="stylesheet" href="/app-feel.css" /><script src="/child.js"></script><script src="/app-feel.js"></script>`;
 
 (function walk(dir) {
   for (const f of fs.readdirSync(dir)) {
@@ -76,15 +70,17 @@ const CHILD = `<link rel="stylesheet" href="/child.css" /><script src="/child.js
     if (SKIP.has(rel)) continue;
     let h = fs.readFileSync(p, "utf8");
     h = h.replace(/<script>\s*tailwind\.config[\s\S]*?<\/script>/g, "");
+    h = h.replace(/href="\/welcome\.html"/g, 'href="/create-account.html"');   // the website's chooser page -> the app's own
     h = h.replace(/<script src="https:\/\/cdn\.tailwindcss\.com"><\/script>/g, '<link rel="stylesheet" href="/assets/tailwind.css" />');
     h = h.replace(/(<meta name="viewport"[^>]*?)content="([^"]*)"/i, (m, a, c) => (c.includes("viewport-fit") ? m : `${a}content="${c}, viewport-fit=cover"`));
     if (TOP.has(rel)) {
       if (!h.includes("/core.js")) h = h.replace(/<head>/i, "<head>" + BUSTER + TOP_SCRIPTS);
     } else {
-      if (!h.includes("/child.js")) h = h.replace(/<head>/i, "<head><script src=\"/child.js\"></script>");
-      else h = h.replace('<script src="/child.js"></script>', "");
+      // child.js first (network / links / camera), then the "app feel" layer (skeletons, animations, touch feedback)
+      h = h.replace('<script src="/child.js"></script>', "").replace('<script src="/app-feel.js"></script>', "");
+      h = h.replace(/<head>/i, '<head><script src="/child.js"></script><script src="/app-feel.js"></script>');
       if (!h.includes("/child.css")) h = h.replace(/<\/head>/i, '<link rel="stylesheet" href="/child.css" /></head>');
-      if (!h.includes("/child.js")) h = h.replace(/<head>/i, '<head><script src="/child.js"></script>');
+      if (!h.includes("/app-feel.css")) h = h.replace(/<\/head>/i, '<link rel="stylesheet" href="/app-feel.css" /></head>');
     }
     fs.writeFileSync(p, h);
   }

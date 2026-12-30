@@ -180,11 +180,7 @@
   // no text selection / long-press menu inside the app
   document.addEventListener("contextmenu", function (e) { if (!/^(INPUT|TEXTAREA)$/.test(e.target.tagName)) e.preventDefault(); });
   document.addEventListener("dragstart", function (e) { e.preventDefault(); });
-  // donations page: a clear Pay Now button
-  if (path === "/my-donations.html" || path === "/supporters.html") document.addEventListener("DOMContentLoaded", function () {
-    var a = document.createElement("a"); a.href = "/pay-now.html"; a.className = "ss-paynow"; a.innerHTML = "<span>💜</span> Pay Now — support Study Space";
-    var m = document.querySelector("main") || document.body; m.insertBefore(a, m.firstChild);
-  });
+
 
   // pull down at the top of a page to refresh it
   var y0 = null, pulling = false, ind = null;

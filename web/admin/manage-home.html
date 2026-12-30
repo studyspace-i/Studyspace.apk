@@ -12,7 +12,7 @@
   <link rel="manifest" href="/manifest.webmanifest" />
 <script src="https://cdn.tailwindcss.com"></script>
 <script>tailwind.config = { theme: { extend: { colors: { primary: "#2563eb" } } } };</script>
-<link rel="stylesheet" href="/assets/responsive.css?v=7" />
+<link rel="stylesheet" href="/assets/responsive.css?v=8" />
 </head>
 <body class="min-h-screen bg-gray-50">
 
@@ -50,6 +50,17 @@
     </div>
 
     <div>
+      <div class="mb-6 rounded-xl bg-white p-6 shadow-sm" id="profile-card">
+        <h2 class="mb-1 text-sm font-semibold text-gray-700">Library logo &amp; website</h2>
+        <p class="mb-3 text-xs text-gray-500">The logo shows in the top-right corner of your panel and on your public listing for students.</p>
+        <div class="mb-3 flex items-center gap-3">
+          <div id="logo-prev" class="grid h-16 w-16 place-items-center overflow-hidden rounded-xl bg-emerald-100 text-xl font-bold text-emerald-800">L</div>
+          <label class="cursor-pointer rounded-md border border-gray-300 px-3 py-2 text-sm font-medium hover:bg-gray-50">Upload logo<input type="file" id="logo-file" accept="image/*" class="hidden" /></label>
+        </div>
+        <input id="org-website" placeholder="Your website (optional) — https://yourlibrary.in" class="mb-2 w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-primary focus:outline-none" />
+        <button id="btn-save-profile" type="button" class="w-full rounded-md bg-primary px-3 py-2 text-sm font-medium text-white hover:bg-blue-700">Save website</button>
+      </div>
+
       <div class="rounded-xl bg-white p-6 shadow-sm">
         <h2 class="mb-3 text-sm font-semibold text-gray-700">Gallery Photos</h2>
         <form id="upload-form" class="mb-4">
@@ -63,8 +74,8 @@
   </div>
 </main>
 
-<script src="/assets/main.js?v=10"></script>
-<script src="/assets/dashboard.js?v=11"></script>
+<script src="/assets/main.js?v=20261223"></script>
+<script src="/assets/dashboard.js?v=20261221"></script>
 <script>
 async function loadContent() {
   const { data: c } = await api("/content");
@@ -153,6 +164,35 @@ document.getElementById("upload-form").addEventListener("submit", async (e) => {
   } catch (err) { toast(err.message, "error"); }
 });
 
+
+// ---- Library logo + website (shown to students and in the top-right corner) ----
+async function loadOrgProfile() {
+  try {
+    const { data: o } = await api("/admin/organization");
+    o.logoUrl = (await api("/admin/center/account")).data.branding.logoUrl || o.logoUrl;
+    document.getElementById("org-website").value = o.website || "";
+    const p = document.getElementById("logo-prev");
+    if (o.logoUrl) p.innerHTML = `<img src="${String(o.logoUrl).replace(/"/g, "&quot;")}" alt="" style="width:100%;height:100%;object-fit:cover" />`;
+    else p.textContent = (o.name || "L").charAt(0).toUpperCase();
+  } catch (e) {}
+}
+document.getElementById("logo-file").addEventListener("change", async (e) => {
+  const f = e.target.files[0]; if (!f) return;
+  const fd = new FormData(); fd.append("image", f); fd.append("kind", "logo");
+  try {
+    const res = await fetch("/api/admin/center/branding", { method: "POST", credentials: "include", headers: { "X-CSRF-Token": getCookie("csrf_token") || "" }, body: fd });
+    const json = await res.json();
+    if (!res.ok || json.success === false) throw new Error(json.message || "Upload failed");
+    toast("Logo updated"); loadOrgProfile();
+  } catch (err) { toast(err.message, "error"); }
+  e.target.value = "";
+});
+document.getElementById("btn-save-profile").addEventListener("click", async () => {
+  try { await api("/admin/organization/profile", { method: "PUT", body: { website: document.getElementById("org-website").value.trim() } }); toast("Saved"); }
+  catch (err) { toast(err.message, "error"); }
+});
+loadOrgProfile();
+
 (async () => {
   const user = await guardRole(["admin", "staff"]);
   if (!user) return;
@@ -161,6 +201,7 @@ document.getElementById("upload-form").addEventListener("submit", async (e) => {
   loadContent();
 })();
 </script>
-<script src="/assets/platform-widget.js?v=2" defer></script>
+<script src="/assets/platform-widget.js?v=20261220" defer></script>
+<style>#org-website,#btn-save-profile{display:none}</style>
 </body>
 </html>

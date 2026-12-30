@@ -132,6 +132,7 @@ const NotifLive = (() => {
   }
 
   function popup(n, opts = {}) {
+    return; // popups are switched off — the bell badge and the Notifications page show everything
     const meta = NOTIF_TYPES[n.type] || NOTIF_TYPES.info;
     const urgent = n.priority === "urgent";
     const card = document.createElement("div");
@@ -162,6 +163,7 @@ const NotifLive = (() => {
   }
 
   function summaryToast(count) {
+    return; // switched off
     const card = document.createElement("div");
     card.className = "pointer-events-auto cursor-pointer rounded-xl border border-blue-200 bg-white px-4 py-3 text-sm shadow-xl ring-1 ring-black/5 transition-all duration-300";
     card.style.transform = "translateX(120%)";

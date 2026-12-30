@@ -52,6 +52,28 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 .ld.off{opacity:0}
 .ld b{display:block;border-radius:22px;margin-bottom:14px;background:linear-gradient(90deg,rgba(255,255,255,.55) 25%,rgba(255,255,255,.95) 50%,rgba(255,255,255,.55) 75%);background-size:200% 100%;animation:shm 1.2s infinite linear}
 @keyframes shm{to{background-position:-200% 0}}
+/* ---- skeleton screens (layout-matched ghosts of each page) ---- */
+.skw{display:block;animation:skIn .28s ease both}@keyframes skIn{from{opacity:0;transform:translateY(6px)}}
+.sk{display:block;background:linear-gradient(100deg,rgba(148,163,184,.20) 20%,rgba(255,255,255,.88) 48%,rgba(148,163,184,.20) 76%);background-size:240% 100%;animation:shm 1.25s infinite linear;border-radius:8px}
+.sk.sk-c{border-radius:50%;flex:none}.sk.sk-r{border-radius:16px}.sk.sk-p{border-radius:999px;flex:none}.sk.sk-l{border-radius:7px}
+.sk-hero,.sk-tile,.sk-card,.sk-search,.sk-row,.sk-prof,.sk-field{background:linear-gradient(135deg,rgba(255,255,255,.78),rgba(255,255,255,.42));border:1px solid rgba(255,255,255,.8);box-shadow:0 10px 26px -18px rgba(49,46,129,.35)}
+.sk-hero{border-radius:26px;padding:20px;margin-bottom:14px}
+.sk-tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}.sk-tile{border-radius:22px;padding:16px}
+.sk-search{display:flex;align-items:center;gap:10px;border-radius:20px;padding:13px 16px;margin-bottom:12px}
+.sk-chips{display:flex;gap:8px;margin-bottom:14px;overflow:hidden}
+.sk-list{display:flex;flex-direction:column;gap:10px}.sk-row{display:flex;align-items:center;gap:12px;border-radius:20px;padding:12px 14px}.sk-col{flex:1;min-width:0}
+.sk-card{border-radius:24px;padding:18px;margin-bottom:14px}
+.sk-seats{display:grid;grid-template-columns:repeat(6,1fr);gap:9px}
+.sk-field{border-radius:20px;padding:13px 14px;margin-bottom:11px;background:transparent;border:0;box-shadow:none;padding:0 2px}
+.sk-prof{display:flex;flex-direction:column;align-items:center;border-radius:26px;padding:22px;margin-bottom:14px}
+.sk-cal{display:grid;grid-template-columns:repeat(7,1fr);gap:7px;margin-bottom:14px}
+html[data-theme=dark] .sk{background:linear-gradient(100deg,rgba(255,255,255,.05) 20%,rgba(255,255,255,.16) 48%,rgba(255,255,255,.05) 76%);background-size:240% 100%}
+html[data-theme=dark] .sk-hero,html[data-theme=dark] .sk-tile,html[data-theme=dark] .sk-card,html[data-theme=dark] .sk-search,html[data-theme=dark] .sk-row,html[data-theme=dark] .sk-prof{background:linear-gradient(135deg,rgba(30,34,64,.7),rgba(20,24,48,.5));border-color:rgba(255,255,255,.07);box-shadow:none}
+/* the real page glides in once it is ready */
+.fw iframe{opacity:0;transform:translateY(12px) scale(.995);transition:opacity .34s ease,transform .42s cubic-bezier(.2,.8,.2,1)}
+.fw iframe.in{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){.fw iframe{transition:none;transform:none}.sk{animation:none}.skw{animation:none}}
+
 /* dock: colourful liquid-glass bar. Hides smoothly while scrolling down, in sheets, with the keyboard and in Study Buddy */
 #dock{contain:layout;position:fixed;z-index:40;left:14px;right:14px;margin:0 auto;max-width:460px;bottom:calc(var(--sab) + 12px);height:66px;border-radius:33px;display:flex;align-items:center;gap:3px;padding:6px;
   background:linear-gradient(135deg,rgba(255,255,255,.86),rgba(238,242,255,.62))!important;
@@ -202,6 +224,7 @@ html[data-theme=dark] #off.sad{background:linear-gradient(175deg,#0b1020,#1e293b
 <script src="/camera.js"></script>
 <script src="/alarms.js"></script>
 <script src="/focus.js"></script>
+<script src="/skeleton.js"></script>
 <script src="/shell.js"></script>
 <script src="/updater.js"></script>
 </body>

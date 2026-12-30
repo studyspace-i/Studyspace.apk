@@ -68,7 +68,6 @@
         <a href="#who-its-for" class="transition hover:text-primary">Who It's For</a>
         <a href="#faq" class="transition hover:text-primary">FAQ</a>
         <a href="/find-centers.html" class="transition hover:text-primary">Find Centers</a>
-        <a href="#support" class="font-bold text-amber-600 transition hover:text-amber-700">💜 Support</a>
         <a href="#contact" class="transition hover:text-primary">Contact</a>
       </nav>
 
@@ -392,30 +391,7 @@
 
   </main>
 
-  <!-- Support the developer + Top 5 supporters -->
-  <section id="support" class="bg-gradient-to-b from-gray-50 to-white px-6 py-16">
-    <div class="mx-auto max-w-5xl">
-      <div class="text-center">
-        <span class="rounded-full bg-amber-100 px-3 py-1 text-xs font-extrabold text-amber-700">👑 PREMIUM SUPPORTERS</span>
-        <h2 class="mt-3 text-3xl font-extrabold text-gray-900">Love Study Space? Support the developer 💜</h2>
-        <p class="mx-auto mt-2 max-w-2xl text-gray-600">Development, secure hosting and maintenance never stop — and your support keeps Study Space free for every student. Give any amount from <b>₹10</b>, earn a Gold Premium badge and join our Supporters Wall.</p>
-        <div class="ds-premium-only mx-auto mt-6 max-w-xl rounded-2xl bg-amber-50 p-4 text-sm font-semibold text-amber-800 ring-1 ring-amber-200">👑 You are a Premium Supporter — thank you for keeping Study Space alive!</div>
-        <div class="mt-6 flex flex-wrap justify-center gap-3">
-          <button data-donate class="rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 px-8 py-3.5 text-base font-extrabold text-white shadow-lg transition hover:scale-105">💜 Donate now</button>
-          <button data-donate="plans" class="rounded-xl bg-amber-400 px-8 py-3.5 text-base font-extrabold text-amber-950 shadow transition hover:scale-105 hover:bg-amber-300">👑 Premium plans from ₹299</button>
-        </div>
-        <div class="mx-auto mt-6 grid max-w-3xl gap-3 text-left text-sm sm:grid-cols-3">
-          <div class="rounded-xl bg-white p-4 shadow-sm ring-1 ring-gray-100"><b>1. Pick an amount</b><br><span class="text-gray-500">₹10, 20, 50, 100… or type your own.</span></div>
-          <div class="rounded-xl bg-white p-4 shadow-sm ring-1 ring-gray-100"><b>2. Pay in seconds</b><br><span class="text-gray-500">UPI, cards, net-banking — no login needed.</span></div>
-          <div class="rounded-xl bg-white p-4 shadow-sm ring-1 ring-gray-100"><b>3. Add your details</b><br><span class="text-gray-500">After paying, enter your name &amp; links — you appear on the wall + get a thank-you email.</span></div>
-        </div>
-      </div>
-      <div class="mt-12">
-        <div class="mb-4 flex items-end justify-between"><h3 class="text-xl font-extrabold text-gray-900">🏆 Top 5 supporters</h3><a href="/supporters.html" class="text-sm font-bold text-primary hover:underline">See full list →</a></div>
-        <div id="top-supporters" class="space-y-3"><div class="py-6 text-center text-gray-400">Loading…</div></div>
-      </div>
-    </div>
-  </section>
+  
 
   <!-- Footer -->
   <footer class="border-t border-gray-200 bg-white">
@@ -435,8 +411,6 @@
             <li><a href="#how-it-works" class="hover:text-primary">How It Works</a></li>
             <li><a href="/find-centers.html" class="hover:text-primary">Find Centers</a></li>
             <li><a href="#faq" class="hover:text-primary">FAQ</a></li>
-            <li><a href="/donate.html" class="font-semibold text-amber-600 hover:text-amber-700">💜 Support the developer</a></li>
-            <li><a href="/supporters.html" class="hover:text-primary">🏆 Supporters Wall</a></li>
           </ul>
         </div>
         <div>
@@ -466,7 +440,6 @@
   </footer>
 
   <script src="/assets/main.js?v=6"></script>
-  <script src="/assets/supporters.js?v=2"></script>
   <script>
     document.getElementById("year").textContent = new Date().getFullYear();
 
@@ -499,17 +472,8 @@
       }
     }
 
-    async function loadTopSupporters() {
-      const box = document.getElementById("top-supporters");
-      try {
-        const d = await fetchSupporters({ limit: 5 });
-        box.innerHTML = d.items.length ? renderSupportCards(d.items) : '<div class="rounded-2xl bg-white p-8 text-center text-gray-500 shadow-sm ring-1 ring-gray-100">Be the first name on the wall! 💜</div>';
-      } catch (e) { box.innerHTML = ""; }
-    }
-
     loadContent();
     loadCenterCount();
-    loadTopSupporters();
   </script>
 </body>
 </html>

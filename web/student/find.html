@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#1d4ed8" /><meta name="robots" content="noindex, nofollow" />
+<title>Find a library — Study Space</title>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg" /><link rel="manifest" href="/manifest.webmanifest" />
+<link rel="preconnect" href="https://fonts.googleapis.com" /><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="/assets/ss.css?v=2" /><link rel="stylesheet" href="/assets/ss-student.css?v=1" />
+</head>
+<body class="ss ss-blue ss-app">
+<header class="nav" id="nav"></header>
+<div class="page">
+  <section>
+    <h1>Libraries on Study Space</h1>
+    <p class="lead">Every library listed here accepts requests online. Open one to see photos, shifts and prices, then tap Request to join.</p>
+    <div class="toolbar">
+      <label class="search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" type="search" placeholder="Search by name, area or pincode" aria-label="Search libraries" /></label>
+      <button class="tgl" data-f="free">Seats free</button><button class="tgl" data-f="ac">AC</button><button class="tgl" data-f="wifi">Wi-Fi</button>
+    </div>
+    <div id="list"><div class="skel"></div><div class="skel"></div><div class="skel"></div></div>
+  </section>
+  <aside>
+    <div class="card side-card"><h3>Your requests</h3><div id="mine"><p class="hint" style="margin:0">Loading…</p></div><p class="hint" style="margin-top:10px">You can keep up to 5 requests open.</p></div>
+    <div class="next"><h3>What happens next?</h3><p>Your request goes only to that library's admin. They can call you, invite you for a visit, then admit you to a seat and shift.</p></div>
+  </aside>
+</div>
+<script src="/assets/main.js?v=20261223"></script><script src="/assets/ss.js?v=2"></script><script src="/assets/ss-student-app.js?v=1"></script>
+<script>
+(async function () {
+  var $ = SS.$, esc = SS.esc, centers = [], reqs = [], filt = {}, user = await SSApp.boot("find");
+  var TILE = [["#fef3c7", "#92400e"], ["#dbeafe", "#1e40af"], ["#dcfce7", "#166534"], ["#fce7f3", "#9d174d"], ["#ede9fe", "#5b21b6"]];
+  if (user.organizationId) { $("list").innerHTML = '<div class="card empty"><b>You already belong to a library.</b><p>Open your dashboard to see your seat and shift.</p><a class="btn" style="text-decoration:none;width:auto;display:inline-flex" href="/student/dashboard.html">Go to dashboard</a></div>'; }
+
+  function open(c) { return reqs.find(function (r) { return r.organizationId === c.id && (r.status === "new" || r.status === "contacted"); }); }
+  function has(c, w) { return c.facilities.some(function (f) { return f.toLowerCase().replace(/[^a-z]/g, "") === w; }); }
+  function tile(c, i) { var t = TILE[c.id % TILE.length]; return c.logoUrl ? '<img src="' + esc(c.logoUrl) + '" alt="" loading="lazy" onerror="this.remove()" />' + esc(SS.initial(c.name)) : esc(SS.initial(c.name)); }
+
+  function render() {
+    if (user.organizationId) return;
+    var q = $("q").value.trim().toLowerCase();
+    var rows = centers.filter(function (c) {
+      if (q && (c.name + " " + c.area + " " + c.fullAddress).toLowerCase().indexOf(q) < 0) return false;
+      if (filt.free && c.freeSeats < 1) return false;
+      if (filt.ac && !has(c, "ac")) return false;
+      if (filt.wifi && !has(c, "wifi")) return false;
+      return true;
+    });
+    if (!rows.length) { $("list").innerHTML = '<div class="card empty"><b>' + (centers.length ? "No library matches this search" : "No libraries are listed yet") + '</b><p>' + (centers.length ? "Try a different name or area, or switch a filter off." : "Check again soon. New libraries join every week.") + "</p></div>"; return; }
+    $("list").innerHTML = rows.map(function (c) {
+      var t = TILE[c.id % TILE.length], o = open(c), pct = c.totalSeats ? Math.round(c.freeSeats / c.totalSeats * 100) : 0, cls = c.freeSeats === 0 ? "full" : pct < 25 ? "low" : "";
+      var btn = o ? '<button class="btn done" data-id="' + c.id + '" data-act="view" type="button"><span class="lbl">Request sent</span></button>'
+        : c.freeSeats === 0 ? '<button class="btn ghost" data-id="' + c.id + '" data-act="req" type="button"><span class="lbl">Join waitlist</span></button>'
+        : '<button class="btn" data-id="' + c.id + '" data-act="req" type="button"><span class="lbl">Request to join</span></button>';
+      return '<article class="card lib" data-open="' + c.id + '"><div class="lib-t" style="background:' + t[0] + ";color:" + t[1] + '">' + tile(c) + "</div><div><h3>" + esc(c.name) + "<small>" + esc(c.area) + "</small></h3>" +
+        '<div class="chips">' + c.facilities.slice(0, 3).map(function (f) { return '<span class="chip">' + esc(f) + "</span>"; }).join("") + (c.fromPrice != null ? '<span class="chip">From ' + SS.rupee(c.fromPrice) + " / shift</span>" : "") + "</div>" +
+        '<div class="meter ' + cls + '"><i><b style="width:' + pct + '%"></b></i><span>' + (c.freeSeats === 0 ? "Full right now" : c.freeSeats + " of " + c.totalSeats + " seats free") + "</span></div></div>" + btn + "</article>";
+    }).join("");
+  }
+
+  function renderMine() {
+    var live = reqs.slice(0, 4);
+    $("mine").innerHTML = live.length ? live.map(function (r) { var l = SSApp.label(r); return '<div class="rq"><span>' + esc(r.center ? r.center.name : "Library") + '</span><span class="pillst ' + l[1] + '">' + l[0] + "</span></div>"; }).join("") + '<p style="margin:10px 0 0"><a href="/student/requests.html">Track all requests →</a></p>' : '<p class="hint" style="margin:0">No requests yet. Pick a library and send your first one.</p>';
+  }
+
+  /* ---------- library detail ---------- */
+  async function detail(id) {
+    var m = SSApp.modal('<p class="hint">Loading…</p>', true), c;
+    try { c = (await api("/directory/centers/" + id)).data; } catch (e) { m.close(); SS.toast(e.message, "error"); return; }
+    var g = c.gallery || [], gal = g.length >= 3 ? '<div class="gal">' + g.slice(0, 3).map(function (p) { return '<img src="' + esc(p.url) + '" alt="' + esc(p.caption || c.name) + '" loading="lazy" />'; }).join("") + "</div>" : g.length === 2 ? '<div class="gal two">' + g.map(function (p) { return '<img src="' + esc(p.url) + '" alt="" loading="lazy" />'; }).join("") + "</div>" : g.length === 1 ? '<div class="gal one"><img src="' + esc(g[0].url) + '" alt="" /></div>' : '<div class="nophoto">This library has not added photos yet</div>';
+    var o = open(c);
+    m.el.innerHTML = '<button class="x" aria-label="Close" type="button">✕</button><div class="kicker">LIBRARY</div><h2>' + esc(c.name) + '</h2><div class="live-sub">' + esc(c.fullAddress || c.area) + "</div>" + gal +
+      (c.about ? '<p style="color:var(--ink2);white-space:pre-line">' + esc(c.about) + "</p>" : c.tagline ? "<p style='color:var(--ink2)'>" + esc(c.tagline) + "</p>" : "") +
+      (c.facilities.length ? '<div class="chips" style="margin:10px 0">' + c.facilities.map(function (f) { return '<span class="chip ok">' + esc(f) + "</span>"; }).join("") + "</div>" : "") +
+      '<div class="acts"><a href="' + esc(c.directionsUrl) + '" target="_blank" rel="noopener">📍 Directions</a>' + (c.phone ? '<a href="tel:+91' + esc(SS.mobile(c.phone)) + '">📞 Call library</a>' : "") + (c.website ? '<a href="' + esc(c.website) + '" target="_blank" rel="noopener">🌐 Website</a>' : "") + "</div>" +
+      '<h3 style="margin:18px 0 4px;font-size:17px">Shifts and monthly prices</h3>' + (c.shifts.length ? c.shifts.map(function (s) { return '<div class="shrow"><div><b>' + esc(s.name) + "</b><small>" + SS.time12(s.start) + " – " + SS.time12(s.end) + "</small></div><div style='text-align:right'><b>" + SS.rupee(s.price) + "</b><small>" + (s.freeSeats ? s.freeSeats + " seats free" : "Full") + "</small></div></div>"; }).join("") : '<p class="hint">No shifts are open for booking yet.</p>') +
+      '<button class="btn" style="margin-top:20px" id="dreq" type="button"' + (o || user.organizationId ? " disabled" : "") + '><span class="lbl">' + (o ? "Request already sent" : c.freeSeats ? "Request to join" : "Join waitlist") + "</span></button>";
+    m.el.querySelector(".x").onclick = m.close;
+    m.el.querySelectorAll(".gal img").forEach(function (im) { im.onclick = function () { window.open(im.src, "_blank", "noopener"); }; });
+    var b = m.el.querySelector("#dreq"); if (b) b.onclick = function () { m.close(); request(c); };
+  }
+
+  /* ---------- request form ---------- */
+  async function request(c) {
+    if (user.organizationId) { SS.toast("You already belong to a library.", "error"); return; }
+    if (!c.shifts) { try { c = (await api("/directory/centers/" + c.id)).data; } catch (e) { SS.toast(e.message, "error"); return; } }
+    var sel = c.shifts.length ? c.shifts[0].id : 0, today = new Date().toISOString().slice(0, 10);
+    var m = SSApp.modal('<div class="kicker">REQUEST TO JOIN</div><h2>' + esc(c.name) + '</h2><div class="live-sub" style="margin-bottom:16px">' + esc(c.area) + (c.totalSeats ? " · " + c.freeSeats + " of " + c.totalSeats + " seats free" : "") + "</div>" +
+      '<span class="lab">Preferred shift</span><div class="shiftpick" id="sp">' + c.shifts.map(function (s) { return '<button type="button" data-s="' + s.id + '"' + (s.id === sel ? ' class="on"' : "") + ">" + esc(s.name) + " · " + SS.rupee(s.price) + "<small>" + SS.time12(s.start) + " – " + SS.time12(s.end) + "</small></button>"; }).join("") + "</div>" +
+      '<div class="row2"><div class="field"><label for="sd">Start date</label><div class="inp"><input id="sd" type="date" min="' + today + '" value="' + today + '" /></div></div><div class="field"><label for="ph">Your mobile</label><div class="inp"><span class="pre">+91</span><input id="ph" type="tel" inputmode="numeric" ' + (user.phone ? "readonly" : 'placeholder="98765 43210"') + ' value="' + esc(SS.fmtMobile(user.phone || "")) + '" /></div></div></div>' +
+      '<div class="field"><label for="ex">Preparing for</label><div class="inp"><input id="ex" type="text" maxlength="100" placeholder="e.g. UPSC, NEET, SSC, school boards" /></div></div>' +
+      '<div class="field"><label for="msg">Message to the admin <small>(optional)</small></label><div class="inp"><textarea id="msg" maxlength="500" placeholder="Anything the library should know, like a seat near the window."></textarea></div></div>' +
+      '<div class="callout"><span>🛡️</span><div>This request goes only to the admin of ' + esc(c.name) + ". Other libraries cannot see it.</div></div>" +
+      '<div class="btns" style="grid-template-columns:130px 1fr;margin-top:18px"><button class="btn ghost" id="cx" type="button">Cancel</button><button class="btn" id="go" type="button"><span class="lbl">Send request</span></button></div>');
+    m.el.querySelector("#sp").onclick = function (e) { var b = e.target.closest("button"); if (!b) return; sel = +b.dataset.s; m.el.querySelectorAll("#sp button").forEach(function (x) { x.classList.toggle("on", x === b); }); };
+    m.el.querySelector("#cx").onclick = m.close;
+    var ph = m.el.querySelector("#ph"); ph.addEventListener("input", function () { ph.value = SS.fmtMobile(ph.value); });
+    m.el.querySelector("#go").onclick = async function () {
+      var btn = this, body = { organizationId: c.id, shiftId: sel || undefined, startDate: m.el.querySelector("#sd").value, exam: m.el.querySelector("#ex").value.trim(), message: m.el.querySelector("#msg").value.trim() };
+      if (!user.phone) { if (!SS.validMobile(ph.value)) { SS.toast("Enter your 10-digit mobile so the library can call you", "error"); return; } body.phone = SS.mobile(ph.value); }
+      if (c.shifts.length && !sel) { SS.toast("Choose a shift", "error"); return; }
+      SS.loading(btn, true);
+      try { await api("/student/join-requests", { method: "POST", body: body }); if (body.phone) user.phone = body.phone; m.close(); SS.toast("Request sent to " + c.name, "ok"); await loadMine(); render(); }
+      catch (e) { SS.toast(e.message, "error"); } finally { SS.loading(btn, false); }
+    };
+  }
+
+  $("list").addEventListener("click", function (e) {
+    var b = e.target.closest("button[data-act]"), card = e.target.closest("[data-open]");
+    if (b) { e.stopPropagation(); var c = centers.find(function (x) { return x.id === +b.dataset.id; }); if (b.dataset.act === "view") location.href = "/student/requests.html"; else request(c); return; }
+    if (card) detail(+card.dataset.open);
+  });
+  $("q").addEventListener("input", render);
+  document.querySelectorAll(".tgl").forEach(function (t) { t.addEventListener("click", function () { filt[t.dataset.f] = !filt[t.dataset.f]; t.classList.toggle("on", filt[t.dataset.f]); render(); }); });
+
+  async function loadMine() { try { reqs = (await api("/student/join-requests")).data || []; } catch (e) { reqs = []; } renderMine(); }
+  await loadMine();
+  try { centers = (await api("/directory/centers")).data.centers || []; } catch (e) { $("list").innerHTML = '<div class="card empty"><b>Could not load libraries</b><p>' + esc(e.message) + "</p></div>"; return; }
+  render();
+  var want = new URLSearchParams(location.search).get("center"); if (want) detail(+want);
+})();
+</script>
+</body></html>

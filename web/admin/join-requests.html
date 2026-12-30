@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Admission Requests — Study Space Admin</title>
+<meta name="robots" content="noindex, nofollow" />
+<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+<link rel="manifest" href="/manifest.webmanifest" />
+<script src="https://cdn.tailwindcss.com"></script>
+<script>tailwind.config = { theme: { extend: { colors: { primary: "#2563eb" } } } };</script>
+<link rel="stylesheet" href="/assets/responsive.css?v=8" />
+</head>
+<body class="min-h-screen bg-gray-50">
+<div id="dashboard-nav"></div>
+<main class="mx-auto max-w-5xl px-4 py-8 sm:px-6">
+  <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+    <div>
+      <h1 class="text-2xl font-bold text-gray-900">Admission Requests</h1>
+      <p class="text-sm text-gray-500">People who found your center on Study Space and want to join.</p>
+    </div>
+    <select id="status-filter" class="rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-primary focus:outline-none">
+      <option value="">Open (new + contacted)</option>
+      <option value="new">New</option>
+      <option value="contacted">Contacted</option>
+      <option value="accepted">Admitted</option>
+      <option value="declined">Declined</option>
+      <option value="cancelled">Cancelled</option>
+      <option value="all">All</option>
+    </select>
+  </div>
+  <div id="list" class="space-y-3"></div>
+</main>
+<script src="/assets/main.js?v=20261223"></script>
+<script src="/assets/dashboard.js?v=20261227"></script>
+<script>
+const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const BADGE = { new: "bg-blue-100 text-blue-700", contacted: "bg-amber-100 text-amber-700", accepted: "bg-emerald-100 text-emerald-700", declined: "bg-red-100 text-red-700", cancelled: "bg-gray-100 text-gray-600" };
+const LABEL = { new: "New", contacted: "Contacted", accepted: "Admitted", declined: "Declined", cancelled: "Cancelled" };
+
+async function load() {
+  const f = document.getElementById("status-filter").value;
+  const list = document.getElementById("list");
+  list.innerHTML = `<p class="text-gray-400">Loading...</p>`;
+  try {
+    const { data } = await api("/admin/join-requests" + (f && f !== "all" ? `?status=${f}` : ""));
+    let rows = data.requests;
+    if (!f) rows = rows.filter((r) => r.status === "new" || r.status === "contacted");
+    if (!rows.length) { list.innerHTML = `<p class="rounded-xl bg-white p-8 text-center text-gray-400 shadow-sm">No requests here yet. Share your center page so students can find you.</p>`; return; }
+    list.innerHTML = rows.map((r) => {
+      const s = r.student || {}, name = `${s.firstName || ""} ${s.lastName || ""}`.trim() || "Student";
+      const ph = String(s.phone || "").replace(/\D/g, "").slice(-10);
+      const open = r.status === "new" || r.status === "contacted";
+      const params = new URLSearchParams({ fromRequest: r.id, firstName: s.firstName || "", lastName: s.lastName || "", phone: ph, email: s.email || "" });
+      return `<div class="rounded-xl bg-white p-5 shadow-sm">
+        <div class="flex flex-wrap items-start justify-between gap-2">
+          <div><span class="font-semibold text-gray-900">${esc(name)}</span>
+            <span class="ml-2 rounded-full px-2 py-0.5 text-xs font-medium ${BADGE[r.status]}">${LABEL[r.status]}</span>
+            ${s.guest ? `<span class="ml-1 rounded-full bg-gray-100 px-2 py-0.5 text-xs text-gray-600">No account</span>` : ""}</div>
+          <span class="text-xs text-gray-400">${new Date(r.createdAt.replace(" ", "T")).toLocaleString()}</span>
+        </div>
+        <div class="mt-2 grid gap-1 text-sm text-gray-600 sm:grid-cols-2">
+          ${ph ? `<div>📞 <a class="font-semibold text-primary" href="tel:+91${ph}">${esc(ph)}</a></div>` : ""}
+          ${s.email ? `<div>✉️ ${esc(s.email)}</div>` : ""}
+          ${r.preferredShift ? `<div>🕒 Wants: <b>${esc(r.preferredShift)}</b></div>` : ""}
+        </div>
+        ${r.message ? `<div class="mt-2 rounded-lg bg-gray-50 p-3 text-sm text-gray-700">“${esc(r.message)}”</div>` : ""}
+        ${r.centerNote ? `<div class="mt-2 text-xs text-gray-500">Your note: ${esc(r.centerNote)}</div>` : ""}
+        ${open ? `<div class="mt-3 flex flex-wrap gap-2">
+          ${ph ? `<a class="rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-white" href="tel:+91${ph}">Call</a>
+          <a class="rounded-md bg-emerald-500 px-3 py-1.5 text-sm font-medium text-white" target="_blank" rel="noopener" href="https://wa.me/91${ph}">WhatsApp</a>` : ""}
+          ${s.guest ? `<a class="rounded-md border border-primary px-3 py-1.5 text-sm font-medium text-primary" href="/admin/add-student.html?${params}" data-admit="${r.id}">Admit student</a>` : ""}
+          ${r.status === "new" ? `<button class="act rounded-md border border-gray-300 px-3 py-1.5 text-sm font-medium text-gray-700" data-id="${r.id}" data-s="contacted">Mark contacted</button>` : ""}
+          <button class="act rounded-md border border-emerald-300 px-3 py-1.5 text-sm font-medium text-emerald-700" data-id="${r.id}" data-s="accepted">Mark admitted</button>
+          <button class="act rounded-md border border-red-300 px-3 py-1.5 text-sm font-medium text-red-600" data-id="${r.id}" data-s="declined">Decline</button>
+        </div>` : ""}
+      </div>`;
+    }).join("");
+    list.querySelectorAll(".act").forEach((b) => b.addEventListener("click", async () => {
+      let note = "";
+      if (b.dataset.s === "declined") { note = prompt("Optional note (why declined):") || ""; }
+      try { await api(`/admin/join-requests/${b.dataset.id}`, { method: "PUT", body: { status: b.dataset.s, note } }); toast("Updated"); load(); }
+      catch (e) { toast(e.message, "error"); }
+    }));
+  } catch (e) { list.innerHTML = `<p class="text-center text-red-600">${esc(e.message)}</p>`; }
+}
+
+(async () => {
+  const user = await guardRole(["admin", "staff"]);
+  if (!user) return;
+  renderAdminNav("/admin/join-requests.html", user);
+  if (!requirePagePermission(user, "students", "Admission Requests")) return;
+  document.getElementById("status-filter").addEventListener("change", load);
+  load();
+})();
+</script>
+<script src="/assets/platform-widget.js?v=20261220" defer></script>
+</body>
+</html>

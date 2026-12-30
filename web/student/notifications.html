@@ -12,7 +12,7 @@
   <link rel="manifest" href="/manifest.webmanifest" />
 <script src="https://cdn.tailwindcss.com"></script>
 <script>tailwind.config = { theme: { extend: { colors: { primary: "#2563eb" } } } };</script>
-<link rel="stylesheet" href="/assets/responsive.css?v=7" />
+<link rel="stylesheet" href="/assets/responsive.css?v=8" />
 </head>
 <body class="min-h-screen bg-gray-50">
 
@@ -53,9 +53,9 @@
   <div class="mt-4 text-center"><button id="btn-more" class="hidden rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50">Load older</button></div>
 </main>
 
-<script src="/assets/main.js?v=10"></script>
+<script src="/assets/main.js?v=20261223"></script>
 <script src="/assets/notifications.js?v=1"></script>
-<script src="/assets/dashboard.js?v=11"></script>
+<script src="/assets/dashboard.js?v=20261222"></script>
 <script>
 const PAGE = 30;
 const state = { filter: "all", type: "", q: "", sort: "new", items: [], total: 0, unread: 0, hasMore: false, open: new Set() };
@@ -231,6 +231,6 @@ window.NotifInbox = { reload: (silent) => load(silent) };
   }
 })();
 </script>
-<script src="/assets/platform-widget.js?v=2" defer></script>
+<script src="/assets/platform-widget.js?v=20261220" defer></script>
 </body>
 </html>

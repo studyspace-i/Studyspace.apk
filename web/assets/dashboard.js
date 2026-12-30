@@ -15,9 +15,13 @@ async function guardRole(allowedRoles) {
       setTimeout(() => { window.location.href = "/index.html"; }, 1200);
       return null;
     }
-    document.querySelectorAll("[data-user-name]").forEach((el) => {
-      el.textContent = `${data.firstName} ${data.lastName || ""}`.trim();
-    });
+    // Centre accounts show the CENTRE name (the brand). The owner's own name is only for the profile.
+    const shownName = (data.role === "admin" || data.role === "staff") && (data.centerName || data.libraryName)
+      ? (data.centerName || data.libraryName)
+      : `${data.firstName} ${data.lastName || ""}`.trim();
+    document.querySelectorAll("[data-user-name]").forEach((el) => { el.textContent = shownName; });
+    window.__dsUser = data;
+    fillAccountMenu(data);
     return data;
   } catch (e) {
     window.location.href = "/login.html";
@@ -29,13 +33,12 @@ const ADMIN_NAV_ITEMS = [
   ["/admin/dashboard.html", "Dashboard", null],
   ["/admin/students.html", "Students", null],
   ["/admin/add-student.html", "Add Student", "students"],
-  ["/admin/change-requests.html", "Change Requests", "students"],
-  ["/admin/notifications.html", "🔔 Notifications", "students"],
   ["/admin/seats.html", "Seats", "seats"],
   ["/admin/shifts.html", "Shifts", "shifts"],
+  ["/admin/join-requests.html", "Admission Requests", "students"],
+  ["/admin/change-requests.html", "Change Requests", "students"],
+  ["/admin/notifications.html", "🔔 Notifications", "students"],
   ["/admin/settings.html", "Settings", null],
-  ["/admin/contact.html", "💬 Contact", null],
-  ["/my-donations.html", "💜 Donations", null],
 ];
 
 const STUDENT_NAV_ITEMS = [
@@ -44,8 +47,104 @@ const STUDENT_NAV_ITEMS = [
   ["/student/calendar.html", "Study Calendar", null],
   ["/student/profile.html", "My Profile", null],
   ["/student/contact.html", "💬 Contact", null],
-  ["/my-donations.html", "💜 Donations", null],
 ];
+
+/* ---------- One account menu (profile + settings + logout) ---------- */
+const MENU_ICONS = {
+  gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h0a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h0a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v0a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>',
+  user: '<path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
+  id: '<rect x="2" y="5" width="20" height="14" rx="2"/><circle cx="8" cy="12" r="2"/><path d="M13 10h6M13 14h4"/>',
+  receipt: '<path d="M4 2v20l3-2 2 2 3-2 3 2 2-2 3 2V2l-3 2-2-2-3 2-3-2-2 2z"/><path d="M8 8h8M8 12h8"/>',
+  key: '<circle cx="8" cy="15" r="4"/><path d="m10.85 12.15 8.15-8.15M18 5l2 2M15 8l2 2"/>',
+  shield: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/>',
+  trash: '<path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/>',
+  help: '<circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 2-3 4M12 17h.01"/>',
+  chevron: '<polyline points="6 9 12 15 18 9"/>',
+};
+const mi = (k) => `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">${MENU_ICONS[k]}</svg>`;
+/* [href, title, subtitle, icon, permission] — these live in the account menu, not in the top bar. */
+const STUDENT_MENU = [
+  ["/student/profile.html", "My Profile", "Personal details & photo", "user", null],
+  ["/student/profile.html#sec-aadhaar", "Aadhaar & documents", "View or update your card", "id", null],
+  ["/student/profile.html#sec-payments", "Payments & receipts", "Your fee history", "receipt", null],
+  ["/student/profile.html#sec-password", "Change password", "Keep your account safe", "key", null],
+];
+const ADMIN_MENU = [
+  ["/admin/settings.html", "Settings", "Center, staff, seats & more", "gear", null],
+  ["/admin/security.html", "Security", "Password & login protection", "shield", null],
+  ["/admin/deleted-accounts.html", "Deleted accounts", "Removed or left students", "trash", "students"],
+  ["/admin/settings.html#help", "Help & support", "Guides and direct support", "help", null],
+];
+const MENU_PAGES = ["/student/profile.html", "/admin/settings.html"];   // not shown as separate top-bar icons any more
+
+function fillAccountMenu(u) {
+  if (!u) return;
+  const isCentre = (u.role === "admin" || u.role === "staff") && !!(u.centerName || u.libraryName);
+  const personName = `${u.firstName || ""} ${u.lastName || ""}`.trim();
+  // Centre accounts: the top-right button shows the CENTRE name + logo. Owner's own name is only a small "managed by" line.
+  const name = isCentre ? (u.centerName || u.libraryName) : (personName || "Account");
+  const ini = isCentre
+    ? (name.trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join("") || "?").toUpperCase()
+    : ((u.firstName || "?")[0] + ((u.lastName || "")[0] || "")).toUpperCase();
+  const role = u.role === "admin" ? "Owner" : u.role === "staff" ? "Staff" : "Student";
+  const sub = isCentre ? (u.role === "admin" && personName ? "Managed by " + personName : (u.email || role)) : (u.email || role);
+  document.querySelectorAll("[data-av]").forEach((e) => {
+    e.textContent = "";
+    if (isCentre && u.centerLogoUrl && /^https?:\/\//i.test(u.centerLogoUrl)) {
+      const img = document.createElement("img");
+      img.src = u.centerLogoUrl; img.alt = ""; img.referrerPolicy = "no-referrer";
+      img.style.cssText = "width:100%;height:100%;object-fit:cover;border-radius:inherit;display:block";
+      img.onerror = () => { e.textContent = ini; };
+      e.appendChild(img);
+    } else e.textContent = ini;
+  });
+  document.querySelectorAll("[data-acc-name]").forEach((e) => { e.textContent = name; e.title = name; });
+  document.querySelectorAll("[data-acc-sub]").forEach((e) => { e.textContent = sub; });
+  document.querySelectorAll("[data-acc-role]").forEach((e) => { e.textContent = role; });
+}
+
+function accountMenuHtml(items, user, activePath) {
+  const rows = items
+    .filter(([, , , , perm]) => !perm || !user || user.role === "admin" || (user.permissions || []).includes(perm))
+    .map(([href, t, sub, ic]) => `<a role="menuitem" tabindex="-1" class="ds-mi${href.split("#")[0] === activePath && !href.includes("#") ? " on" : ""}" href="${href}"><span class="ic">${mi(ic)}</span><span class="tx"><b>${t}</b><small>${sub}</small></span></a>`)
+    .join("");
+  return `
+    <div class="ds-acc" id="ds-acc">
+      <button type="button" class="ds-acc-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="ds-acc-menu" title="Account &amp; settings" aria-label="Account and settings">
+        <span class="av" data-av aria-hidden="true">?</span><span class="gear" aria-hidden="true">${mi("gear")}</span>
+        <b class="nm" data-acc-name>…</b><span class="chev" aria-hidden="true">${mi("chevron")}</span>
+      </button>
+      <div class="ds-acc-menu" id="ds-acc-menu" role="menu" aria-label="Account menu" hidden>
+        <div class="ds-acc-head"><span class="av lg" data-av aria-hidden="true">?</span>
+          <span class="who"><b data-acc-name>Account</b><small data-acc-sub></small></span><span class="role" data-acc-role></span></div>
+        <div class="ds-acc-list">${rows}</div>
+        <div class="ds-acc-foot"><button type="button" role="menuitem" tabindex="-1" data-action="logout" class="ds-mi out"><span class="ic">${navSvg("logout")}</span><span class="tx"><b>Log out</b><small>End this session on this device</small></span></button></div>
+      </div>
+    </div>`;
+}
+
+function wireAccountMenu() {
+  const box = document.getElementById("ds-acc"); if (!box) return;
+  const btn = box.querySelector(".ds-acc-btn"), menu = box.querySelector(".ds-acc-menu");
+  const items = () => Array.from(menu.querySelectorAll("[role=menuitem]"));
+  const close = (focusBtn) => { menu.hidden = true; box.classList.remove("open"); btn.setAttribute("aria-expanded", "false"); if (focusBtn) btn.focus(); };
+  const open = (focusFirst) => { menu.hidden = false; box.classList.add("open"); btn.setAttribute("aria-expanded", "true"); if (focusFirst) { const f = items()[0]; f && f.focus(); } };
+  btn.addEventListener("click", () => (menu.hidden ? open(false) : close(false)));
+  btn.addEventListener("keydown", (e) => { if (e.key === "ArrowDown" || e.key === "Enter" || e.key === " ") { e.preventDefault(); open(true); } });
+  menu.addEventListener("keydown", (e) => {
+    const list = items(), i = list.indexOf(document.activeElement);
+    if (e.key === "Escape") { e.preventDefault(); close(true); }
+    else if (e.key === "ArrowDown") { e.preventDefault(); list[(i + 1) % list.length].focus(); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); list[(i - 1 + list.length) % list.length].focus(); }
+    else if (e.key === "Tab") close(false);
+  });
+  document.addEventListener("click", (e) => { if (!menu.hidden && !box.contains(e.target)) close(false); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !menu.hidden) close(true); });
+  window.addEventListener("resize", () => close(false), { passive: true });
+  menu.querySelectorAll("a.ds-mi").forEach((a) => a.addEventListener("click", () => close(false)));
+  menu.querySelectorAll("[data-action='logout']").forEach((b) => b.addEventListener("click", logout));
+  fillAccountMenu(window.__dsUser);
+}
 
 /* Line icons (24x24, stroke) for the top navigation bar, keyed by page. */
 const NAV_ICONS = {
@@ -53,6 +152,7 @@ const NAV_ICONS = {
   "/student/dashboard.html": '<rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/>',
   "/admin/students.html": '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
   "/admin/add-student.html": '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/>',
+  "/admin/join-requests.html": '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/>',
   "/admin/change-requests.html": '<path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/>',
   "/admin/notifications.html": '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
   "/student/notifications.html": '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
@@ -63,7 +163,6 @@ const NAV_ICONS = {
   "/admin/contact.html": '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
   "/student/contact.html": '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
   "/student/profile.html": '<path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
-  "/my-donations.html": '<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>',
   logout: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/>',
   fallback: '<circle cx="12" cy="12" r="9"/>',
 };
@@ -72,21 +171,21 @@ const navSvg = (key) => `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="
 /* Link groups (thin dividers between them) so the bar reads as sections. */
 const NAV_GROUPS = {
   "/admin/dashboard.html": 0,
-  "/admin/students.html": 1, "/admin/add-student.html": 1, "/admin/change-requests.html": 1,
-  "/admin/notifications.html": 2,
-  "/admin/seats.html": 3, "/admin/shifts.html": 3,
+  "/admin/students.html": 1, "/admin/add-student.html": 1,
+  "/admin/seats.html": 2, "/admin/shifts.html": 2,
+  "/admin/join-requests.html": 3, "/admin/change-requests.html": 3, "/admin/notifications.html": 3,
   "/admin/settings.html": 4, "/admin/contact.html": 4,
   "/student/dashboard.html": 0,
   "/student/notifications.html": 1, "/student/calendar.html": 1,
   "/student/profile.html": 2, "/student/contact.html": 2,
-  "/my-donations.html": 4,
 };
 
 /** Renders the liquid-glass top navigation bar as ONE line (no scrolling):
- *  brand, page links, user, Donate, Logout. Layout adapts per screen width in
+ *  brand, page links and ONE account menu (profile, settings, logout). Layout adapts per screen width in
  *  assets/responsive.css (icons only on phones, labels when there is room). */
 function renderDashboardNav(items, activePath, user) {
-  const visibleItems = items.filter(([, , perm]) => {
+  const visibleItems = items.filter(([href, , perm]) => {
+    if (MENU_PAGES.includes(href)) return false;          // lives in the account menu
     if (!perm) return true;
     if (!user) return true; // student nav has no permission keys, always shown
     return user.role === "admin" || (user.permissions || []).includes(perm);
@@ -120,15 +219,7 @@ function renderDashboardNav(items, activePath, user) {
             <span class="logo">📚</span><span class="name">Study Space</span>
           </a>
           <nav class="ds-top-nav" aria-label="Main navigation">${links}</nav>
-          <div class="ds-top-right">
-            <button type="button" class="ds-top-user" data-sub="${items === ADMIN_NAV_ITEMS ? "/admin/settings.html" : "/student/profile.html"}" title="Profile &amp; subscription" aria-label="Profile and subscription"><svg viewBox="0 0 24 24" aria-hidden="true">${NAV_ICONS["/student/profile.html"]}</svg><b data-user-name>...</b></button>
-            <button type="button" data-donate class="ds-btn donate" title="Donate" aria-label="Donate">
-              <span aria-hidden="true">💜</span><span class="t">Donate</span>
-            </button>
-            <button type="button" data-action="logout" class="ds-btn logout" title="Logout" aria-label="Logout">
-              ${navSvg("logout")}<span class="t">Logout</span>
-            </button>
-          </div>
+          <div class="ds-top-right">${accountMenuHtml(items === ADMIN_NAV_ITEMS ? ADMIN_MENU : STUDENT_MENU, user, activePath)}</div>
         </div>
         <div class="ds-progress" aria-hidden="true"><i></i></div>
       </div>
@@ -151,9 +242,7 @@ function renderDashboardNav(items, activePath, user) {
 
   // main.js wires up [data-action=logout] on DOMContentLoaded, but this nav is
   // injected after that fires, so bind it here too.
-  document.querySelectorAll("[data-action='logout']").forEach((btn) => {
-    btn.addEventListener("click", logout);
-  });
+  wireAccountMenu();
   window.dispatchEvent(new Event("ds-nav-ready")); // lets the Contact widget paint its unread badge
 }
 

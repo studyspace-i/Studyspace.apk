@@ -32,6 +32,7 @@
 (function () {
   var Core = parent.AppCore, Shell = parent.AppShell, CFG = parent.APP_CONFIG || {};
   var IC = {
+    spark: '<path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"/>',
     user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.2 3.6-7 8-7s8 2.8 8 7z"/>',
     key: '<circle cx="8" cy="15" r="4"/><path d="M10.8 12.2 20 3M16 7l3 3M14 9l2 2"/>',
     lock: '<rect x="4.5" y="10.5" width="15" height="10" rx="3"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/><circle cx="12" cy="15.5" r="1.2"/>',
@@ -74,7 +75,9 @@
     h += '<div class="sec"><h3>Account</h3><div class="card">' + row("user", G.cy, "My profile", "Name, contact and membership details", null, "go:/me.html") + row("key", G.ind, "Change password", "Update your sign-in password", null, "pw") +
       (admin ? "" : row("timer", G.amb, "Clock, alarm and timer", "Alarms, timer, stopwatch and focus", null, "go:/clock.html")) + (admin ? row("home", G.cy, "Library settings", "Profile, Wi-Fi, team, seats, location & billing", null, "go:/admin/settings.html") + row("globe", G.gr, "Public homepage", "Content shown on your center page", null, "go:/admin/manage-home.html") + row("shield", G.vio, "Account security", "Sessions and sign-in protection", null, "go:/admin/security.html")
              : row("user", G.cy, "My profile", "Details, photo and change requests", null, "go:/student/profile.html") + row("bell", G.amb, "Notifications", "Notices from your library", null, "go:/student/notifications.html")) +
-      '</div></div>';
+      '</div>' +
+      row("spark", G.pink, "Animations", "Smooth page transitions, skeleton loading and effects", '<span class="tg ' + (Core.LS.get("ss_anim", "1") !== "0" ? "on" : "") + '"></span>', "anim") +
+      row("finger", G.gr, "Haptic feedback", "A light vibration when you tap buttons", '<span class="tg ' + (Core.LS.get("ss_haptics", "1") !== "0" ? "on" : "") + '"></span>', "hap") + '</div></div>';
     var cur = Core.theme.accent(), md = Core.theme.mode();
     h += '<div class="sec"><h3>Appearance</h3><div class="card">' +
       row("globe", G.vio, "Theme", "Light, dark or follow your phone", '<div class="seg" data-mode>' + [["auto", "Auto"], ["light", "Light"], ["dark", "Dark"]].map(function (o) { return '<button data-n="' + o[0] + '" class="' + (md === o[0] ? "on" : "") + '">' + o[1] + '</button>'; }).join("") + '</div>', "mode") +
@@ -141,6 +144,8 @@
     var id = b.dataset.id;
     if (id === "mode" && seg) { Core.theme.set("mode", seg.dataset.n); draw(); return; }
     var sw = e.target.closest("[data-acc]"); if (sw) { Core.theme.set("accent", sw.dataset.acc); draw(); return; }
+    if (id === "anim") { var on = Core.LS.get("ss_anim", "1") === "0"; Core.LS.set("ss_anim", on ? "1" : "0"); toast(on ? "Animations on — reopen a page to see them" : "Animations off"); draw(); return; }
+    if (id === "hap") { var hon = Core.LS.get("ss_haptics", "1") === "0"; Core.LS.set("ss_haptics", hon ? "1" : "0"); try { if (hon && navigator.vibrate) navigator.vibrate(12); } catch (e) {} toast(hon ? "Haptic feedback on" : "Haptic feedback off"); draw(); return; }
     if (id === "priv") { S.priv = !S.priv; await Core.privacy.set(S.priv); toast(S.priv ? "Screenshots blocked" : "Screenshots allowed"); draw(); return; }
     if (id === "lockon") { var want = !S.lockOn; var ok2 = await Core.lock.setEnabled(want); if (ok2) { S.lockOn = want; S.len = await Core.lock.length(); toast(want ? "Passcode lock on" : "Passcode lock off"); } draw(); return; }
     if (id === "len" && seg) { var n = +seg.dataset.n; if (n !== S.len) { Core.LS.set("ss_len", String(n)); var ok = await Core.lock.change(); S.len = await Core.lock.length(); if (!ok) Core.LS.set("ss_len", String(S.len)); else toast("Passcode changed to " + S.len + " digits"); draw(); } return; }

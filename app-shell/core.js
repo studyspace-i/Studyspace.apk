@@ -680,6 +680,13 @@
 
   /* "What's new" from the developer: shown in Settings, and once as a notification after each update */
   var NEWS = [
+    { v: "2.15.0", date: "Dec 2026", title: "Study Space 2.15: new look while loading, smoother app feel, all new website features", items: [
+      "Every page now shows a ghost of its own layout while it loads (cards, lists, seat map, forms) and then glides in - no more blank screens",
+      "Cards rise in one after another, numbers count up, buttons give soft touch feedback and a light vibration (switch off in Settings, Appearance)",
+      "A thin colour bar runs at the top whenever a page is talking to the server",
+      "New from the website: admission requests with the seat-map admit flow, student library finder and request tracker, faster student list, bill and statement screens, shifts and seat tools",
+      "Settings, Appearance: new Animations and Haptic feedback switches",
+      "Donation pages are removed everywhere, matching the website"] },
     { v: "2.14.0", date: "Dec 2026", title: "Study Space 2.14: works on your phone, light on your hosting", items: [
       "New background card reader (no freezing) with front + back Aadhaar number check",
       "Card reader files live inside the app: nothing is downloaded from your hosting",

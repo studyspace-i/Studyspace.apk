@@ -33,17 +33,18 @@
       { id: "home", icon: "home", label: "Home", short: "Home", c: ["#6366f1", "#8b5cf6"], segs: [{ p: "/admin/dashboard.html", t: "Home" }], home: true },
       { id: "students", icon: "students", label: "Students", short: "Students", c: ["#0ea5e9", "#2563eb"], segs: [{ p: "/admin/students.html", t: "Students" }, { p: "/admin/add-student.html", t: "New student" }], extra: ["/admin/student-detail.html"] },
       { id: "seats", icon: "seat", label: "Seats", short: "Seats", c: ["#10b981", "#0d9488"], segs: [{ p: "/admin/seats.html", t: "Seat layout" }, { p: "/admin/shifts.html", t: "Shifts" }] },
-      { id: "hub", icon: "hub", label: "Requests and notifications", short: "More", c: ["#f59e0b", "#ef4444"], hub: true, segs: [
-        { p: "/admin/change-requests.html", t: "Requests", i: "req", c: "#6366f1,#8b5cf6" },
-        { p: "/admin/notifications.html", t: "Notifications", i: "bell", c: "#f59e0b,#ef4444" }], extra: ["/invoice.html"] },
-      { id: "settings", icon: "settings", label: "Settings", short: "Settings", c: ["#64748b", "#6366f1"], segs: [{ p: "/app-settings.html", t: "Settings" }], extra: ["/inbox.html", "/me.html", "/admin/settings.html", "/admin/manage-home.html", "/admin/security.html", "/pay-now.html"] }
+      { id: "hub", icon: "hub", label: "Requests and notifications", short: "More", c: ["#f59e0b", "#ef4444"], hub: true, extra: ["/admin/join-requests.html"], segs: [
+        { p: "/admin/requests.html", t: "Admissions", i: "req", c: "#10b981,#0d9488" },
+        { p: "/admin/change-requests.html", t: "Profile changes", i: "req", c: "#6366f1,#8b5cf6" },
+        { p: "/admin/notifications.html", t: "Notifications", i: "bell", c: "#f59e0b,#ef4444" }] },
+      { id: "settings", icon: "settings", label: "Settings", short: "Settings", c: ["#64748b", "#6366f1"], segs: [{ p: "/app-settings.html", t: "Settings" }], extra: ["/inbox.html", "/me.html", "/admin/settings.html", "/admin/manage-home.html", "/admin/security.html"] }
     ];
     if (mode === "student") return [
-      { id: "home", icon: "home", label: "Home", short: "Home", c: ["#6366f1", "#8b5cf6"], segs: [{ p: "/student/dashboard.html", t: "Home" }], home: true },
+      { id: "home", icon: "home", label: "Home", short: "Home", c: ["#6366f1", "#8b5cf6"], segs: [{ p: "/student/dashboard.html", t: "Home" }, { p: "/student/find.html", t: "Find a library" }, { p: "/student/requests.html", t: "My requests" }], home: true },
       { id: "cal", icon: "calendar", label: "Study calendar", short: "Calendar", c: ["#0ea5e9", "#2563eb"], segs: [{ p: "/student/calendar.html", t: "Study calendar" }] },
       { id: "focus", icon: "clock", label: "Clock, alarm, timer and focus", short: "Clock", c: ["#f59e0b", "#f97316"], segs: [{ p: "/clock.html", t: "Clock" }] },
       { id: "me", icon: "user", label: "My profile", short: "Profile", c: ["#10b981", "#0d9488"], segs: [{ p: "/me.html", t: "My profile" }], extra: ["/student/profile.html"] },
-      { id: "settings", icon: "settings", label: "Settings", short: "Settings", c: ["#64748b", "#6366f1"], segs: [{ p: "/app-settings.html", t: "Settings" }], extra: ["/inbox.html", "/student/notifications.html", "/my-donations.html", "/supporters.html", "/invoice.html", "/donate.html", "/pay-now.html", "/donate-return.html"] }
+      { id: "settings", icon: "settings", label: "Settings", short: "Settings", c: ["#64748b", "#6366f1"], segs: [{ p: "/app-settings.html", t: "Settings" }], extra: ["/inbox.html", "/student/notifications.html"] }
     ];
     return [
       { id: "home", icon: "home", label: "Home", short: "Home", c: ["#6366f1", "#8b5cf6"], home: true, segs: [
@@ -74,7 +75,7 @@
     if (t.fw) return t.fw;
     var w = document.createElement("div"); w.className = "fw";
     var f = document.createElement("iframe"); f.setAttribute("allow", "camera *; microphone *; geolocation *; clipboard-write *"); f.setAttribute("title", t.label);
-    var ld = document.createElement("div"); ld.className = "ld"; ld.innerHTML = '<b style="height:96px"></b><b style="height:150px"></b><b style="height:70px"></b><b style="height:70px"></b>';
+    var ld = document.createElement("div"); ld.className = "ld"; ld.innerHTML = skelFor(t.segs && t.segs[0] ? t.segs[0].p : "");
     w.appendChild(f); w.appendChild(ld); $("#stage").appendChild(w);
     t.fw = w; t.frame = f; t.ld = ld;
     f.addEventListener("load", function () {
@@ -82,7 +83,7 @@
       if (!f.getAttribute("src") || loc.href === "about:blank") return;
       if (loc.pathname === "/login.html" && MODE !== "public") { AppShell.sessionLost(t); return; }
       if (TOP_LEVEL.indexOf(loc.pathname) > -1 || loc.pathname === "/index.html") { location.href = loc.pathname === "/index.html" ? "/shell.html" : loc.pathname; return; }
-      f.dataset.loaded = "1"; clearTimeout(t.tmo); t.loadedAt = Date.now(); ld.classList.add("off"); dockShow(); try { Core.theme.apply(f.contentDocument); } catch (e) {}
+      f.dataset.loaded = "1"; requestAnimationFrame(function () { f.classList.add("in"); }); clearTimeout(t.tmo); t.loadedAt = Date.now(); ld.classList.add("off"); dockShow(); try { Core.theme.apply(f.contentDocument); } catch (e) {}
       t.path = loc.pathname + loc.search + (t.path && t.path.indexOf("#") > -1 && t.path.split("#")[0] === loc.pathname + loc.search ? "#" + t.path.split("#")[1] : loc.hash);
       var h = loc.hash.replace("#", ""); if (h) setTimeout(function () { scrollIn(t, h); }, 350);
       if (t === cur) chrome();
@@ -100,7 +101,7 @@
       if (hash) scrollIn(t, hash); else { try { t.frame.contentWindow.scrollTo({ top: 0, behavior: "smooth" }); } catch (e) {} }
       return;
     }
-    t.frame.dataset.base = base; t.frame.dataset.loaded = ""; t.ld.innerHTML = SKEL; t.ld.classList.remove("off"); armTimeout(t);
+    t.frame.dataset.base = base; t.frame.dataset.loaded = ""; t.frame.classList.remove("in"); t.ld.innerHTML = skelFor(base); t.ld.classList.remove("off"); armTimeout(t);
     t.frame.src = base + (hash ? "#" + hash : "");
   }
   function select(t) {
@@ -108,7 +109,7 @@
     cur = t; ensureFrame(t);
     if (!t.frame.getAttribute("src")) { t.stack = []; load(t, rootOf(t)); }
     t.fw.classList.add("on");
-    if (t.loadedAt && (Date.now() - t.loadedAt > 10 * 60 * 1000 || t.loadedAt === 1) && !/add-|settings|clock|pay-now/.test(t.path || "")) { try { t.frame.contentWindow.location.reload(); t.loadedAt = Date.now(); } catch (e) {} }
+    if (t.loadedAt && (Date.now() - t.loadedAt > 10 * 60 * 1000 || t.loadedAt === 1) && !/add-|settings|clock/.test(t.path || "")) { try { t.frame.contentWindow.location.reload(); t.loadedAt = Date.now(); } catch (e) {} }
     LS.set("ss_tab_" + MODE, t.id);
     dockShow(); chrome(); closePop(); buddyBtn();
   }
@@ -348,6 +349,7 @@
 
   /* ---------- a page that never finishes loading: friendly retry card ---------- */
   var SKEL = '<b style="height:96px"></b><b style="height:150px"></b><b style="height:70px"></b><b style="height:70px"></b>';
+  function skelFor(p) { try { return window.AppSkel ? window.AppSkel.html(p) : SKEL; } catch (e) { return SKEL; } }
   function armTimeout(t) {
     clearTimeout(t.tmo);
     t.tmo = setTimeout(function () {
@@ -355,7 +357,7 @@
       t.ld.classList.remove("off");
       t.ld.innerHTML = '<div class="rt"><i>⏳</i><b>This page is taking a while</b><p>Your connection may be slow. Nothing is lost — try again.</p><button type="button">Try again</button></div>';
       t.ld.querySelector("button").onclick = function () {
-        t.ld.innerHTML = SKEL; var base = t.frame.dataset.base || rootOf(t); t.frame.dataset.loaded = ""; t.frame.src = base; armTimeout(t);
+        var base = t.frame.dataset.base || rootOf(t); t.ld.innerHTML = skelFor(base); t.frame.dataset.loaded = ""; t.frame.src = base; armTimeout(t);
       };
     }, 22000);
   }

@@ -89,6 +89,7 @@ const markSeen = (id) => { seen.add(id); sessionStorage.setItem('psw_seen', JSON
 
 // ---------------------------------------------------------------- site banner / urgent pop-up / strip
 function showBanner(b) {
+  return; // banners off (popups removed)
   if (!b || !b.on) return; const key = 'psw_b_' + b.text; if (sessionStorage.getItem(key)) return;
   const d = el('div', 'psw-banner ' + (b.type || 'info')); d.appendChild(document.createTextNode(b.text + ' '));
   if (b.link && /^https?:\/\//i.test(b.link)) { const a = el('a', '', 'Learn more'); a.href = b.link; a.target = '_blank'; a.rel = 'noopener noreferrer'; d.appendChild(a); }
@@ -96,6 +97,7 @@ function showBanner(b) {
   document.body.insertBefore(d, document.body.firstChild);
 }
 function showAlert(a) {
+  return; // pop-ups are switched off — messages stay in the inbox
   if (seen.has(a.id) || document.querySelector('.psw-modal')) return; markSeen(a.id);
   const m = el('div', 'psw-modal'), d = el('div', 'psw-dlg'); d.appendChild(el('h3', '', '📣 ' + personal(a.title))); d.appendChild(el('p', '', personal(a.body)));
   const ok = el('button', 'psw-b', 'Got it'); ok.onclick = async () => { m.remove(); try { await call('/platform/messages/' + a.id + '/read', 'POST'); refresh(); } catch (e) {} };
@@ -139,7 +141,7 @@ async function refresh() {
   try {
     const d = await call('/support/poll');
     unread = { support: d.unreadSupport, messages: d.unreadMessages }; online = d.online; applyBadges();
-    d.alerts.forEach((a) => (a.priority === 'urgent' ? showAlert(a) : importantStrip(a)));
+    // popups and top strips are switched off for good (messages stay in the Contact page inbox)
     document.querySelectorAll('[data-psw-online]').forEach((x) => { x.classList.toggle('on', online); });
     document.querySelectorAll('[data-psw-online-text]').forEach((x) => { x.textContent = online ? 'Developer is online' : 'Developer is away'; });
     window.dispatchEvent(new CustomEvent('psw-update', { detail: { unread, online } }));
@@ -309,7 +311,7 @@ function closePanel() { if (panelApi) panelApi.destroy(); if (panelRoot) panelRo
 function loadAI() {
   return new Promise((res) => {
     if (window.PSW_AI) return res(true);
-    const sc = document.createElement('script'); sc.src = '/assets/assistant.js?v=3'; sc.onload = () => res(!!window.PSW_AI); sc.onerror = () => res(false); document.head.appendChild(sc);
+    const sc = document.createElement('script'); sc.src = '/assets/assistant.js?v=1'; sc.onload = () => res(!!window.PSW_AI); sc.onerror = () => res(false); document.head.appendChild(sc);
   });
 }
 function openPanel() {
@@ -371,10 +373,8 @@ api.ready = (async function init() {
   myName = (me && me.firstName) || ''; myRole = (me && me.role) || '';
   if (!['student', 'admin', 'staff'].includes(myRole)) return false;
   try { info = await call('/platform/info'); online = !!(info.support && info.support.online); showBanner(info.banner); } catch (e) {}
-  // inside the Android app the shell owns ONE Study Buddy launcher (it hides with the bottom bar); no button per page
-  const inApp = (() => { try { return window.parent !== window && !!window.parent.AppShell; } catch (e) { return false; } })();
-  if (!isContactPage() && !inApp) build();
-  await refresh(); injectCard(); poll = setInterval(() => { if (document.hidden) return; if (inApp) { try { if (!window.parent.AppShell.active(window)) return; } catch (e) {} } refresh(); }, inApp ? 60000 : 30000);   // in the app only the visible page asks the server
+  if (!isContactPage()) build();
+  await refresh(); injectCard(); poll = setInterval(() => { if (!document.hidden) refresh(); }, 30000);
   return true;
 })();
 })();

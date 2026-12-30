@@ -12,20 +12,26 @@
   <link rel="manifest" href="/manifest.webmanifest" />
 <script src="https://cdn.tailwindcss.com"></script>
 <script>tailwind.config = { theme: { extend: { colors: { primary: "#2563eb" } } } };</script>
-<link rel="stylesheet" href="/assets/responsive.css?v=7" />
+<link rel="stylesheet" href="/assets/responsive.css?v=8" />
+<style>
+  .sk{position:relative;color:transparent!important;border-radius:8px;min-height:1.2em;width:70%;background:linear-gradient(90deg,#eef2f7 25%,#f8fafc 40%,#eef2f7 60%);background-size:300% 100%;animation:sk 1.3s linear infinite;user-select:none}
+  .sk.w-full{width:100%}
+  @keyframes sk{from{background-position:100% 0}to{background-position:0 0}}
+</style>
 </head>
 <body class="min-h-screen bg-gray-50">
 
 <div id="dashboard-nav"></div>
 
 <main class="mx-auto max-w-4xl px-4 py-8 sm:px-6">
-  <div data-subscription-card class="mb-6 hidden"></div>
   <h1 class="mb-4 text-2xl font-bold text-gray-900">My Profile</h1>
   <div role="tablist" aria-label="Profile sections" class="mb-6 inline-flex gap-1 rounded-2xl bg-white p-1.5 shadow-sm ring-1 ring-slate-100">
     <button type="button" role="tab" data-tab="profile" class="rounded-xl px-4 py-2 text-sm font-bold">👤 Profile</button>
     <button type="button" role="tab" data-tab="help" class="rounded-xl px-4 py-2 text-sm font-bold">🛟 Support / Help</button>
   </div>
   <div data-panel="profile">
+
+  <div id="sec-payments" class="mb-4 scroll-mt-24 rounded-xl bg-white p-5 shadow-sm sm:p-6"><div id="pay-host"></div></div>
 
   <div class="grid gap-4 md:grid-cols-3">
     <!-- Personal details -->
@@ -36,15 +42,15 @@
           <span class="text-xs text-gray-400">Set by the library — request a change below if anything's wrong</span>
         </div>
         <dl class="grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
-          <div><dt class="text-xs text-gray-400">First Name</dt><dd class="font-medium text-gray-900" id="p-firstName">–</dd></div>
-          <div><dt class="text-xs text-gray-400">Last Name</dt><dd class="font-medium text-gray-900" id="p-lastName">–</dd></div>
-          <div><dt class="text-xs text-gray-400">Email (login ID)</dt><dd class="font-medium text-gray-900" id="p-email">–</dd></div>
-          <div><dt class="text-xs text-gray-400">Phone</dt><dd class="font-medium text-gray-900" id="p-phone">–</dd></div>
-          <div><dt class="text-xs text-gray-400">Parent Name</dt><dd class="font-medium text-gray-900" id="p-parentName">–</dd></div>
-          <div><dt class="text-xs text-gray-400">Parent Phone</dt><dd class="font-medium text-gray-900" id="p-parentPhone">–</dd></div>
-          <div><dt class="text-xs text-gray-400">Education</dt><dd class="font-medium text-gray-900" id="p-education">–</dd></div>
-          <div><dt class="text-xs text-gray-400">Library Card No.</dt><dd class="font-medium text-gray-900" id="p-card">–</dd></div>
-          <div class="col-span-2"><dt class="text-xs text-gray-400">Address</dt><dd class="font-medium text-gray-900" id="p-address">–</dd></div>
+          <div><dt class="text-xs text-gray-400">First Name</dt><dd class="font-medium text-gray-900 sk" id="p-firstName">loading</dd></div>
+          <div><dt class="text-xs text-gray-400">Last Name</dt><dd class="font-medium text-gray-900 sk" id="p-lastName">loading</dd></div>
+          <div><dt class="text-xs text-gray-400">Email (login ID)</dt><dd class="font-medium text-gray-900 sk" id="p-email">loading</dd></div>
+          <div><dt class="text-xs text-gray-400">Phone</dt><dd class="font-medium text-gray-900 sk" id="p-phone">loading</dd></div>
+          <div><dt class="text-xs text-gray-400">Parent Name</dt><dd class="font-medium text-gray-900 sk" id="p-parentName">loading</dd></div>
+          <div><dt class="text-xs text-gray-400">Parent Phone</dt><dd class="font-medium text-gray-900 sk" id="p-parentPhone">loading</dd></div>
+          <div><dt class="text-xs text-gray-400">Education</dt><dd class="font-medium text-gray-900 sk" id="p-education">loading</dd></div>
+          <div><dt class="text-xs text-gray-400">Library Card No.</dt><dd class="font-medium text-gray-900 sk" id="p-card">loading</dd></div>
+          <div class="col-span-2"><dt class="text-xs text-gray-400">Address</dt><dd class="font-medium text-gray-900 sk" id="p-address">loading</dd></div>
         </dl>
 
         <button id="toggle-change-form" class="mt-4 text-sm font-medium text-primary hover:underline">✏️ Request a change to my details</button>
@@ -77,33 +83,16 @@
         </div>
       </div>
 
-      <div class="mb-4 rounded-xl bg-white p-6 shadow-sm">
+      <div id="sec-aadhaar" class="mb-4 scroll-mt-24 rounded-xl bg-white p-6 shadow-sm">
         <h3 class="mb-2 text-sm font-semibold text-gray-700">🪪 Aadhaar Card</h3>
         <div id="aadhaar-box"></div>
       </div>
 
-      <div class="rounded-xl bg-white p-6 shadow-sm">
-        <div class="mb-3 flex items-center justify-between">
-          <h2 class="text-sm font-semibold text-gray-700">🧾 Payment History</h2>
-          <div class="flex items-center gap-2 rounded-md bg-emerald-50 px-3 py-1.5">
-            <span class="text-xs font-medium text-emerald-700">Total Paid</span>
-            <span class="text-base font-bold text-emerald-800" id="p-total-paid">₹0</span>
-          </div>
-        </div>
-        <ul id="p-payment-list" class="divide-y divide-gray-100 text-sm"><li class="py-2 text-gray-400">Loading...</li></ul>
-      </div>
     </div>
 
     <!-- Membership + password -->
     <div>
-      <div class="mb-4 rounded-xl bg-gradient-to-br from-primary to-blue-800 p-6 text-white shadow-sm">
-        <div class="text-xs uppercase tracking-wide text-blue-100">Membership</div>
-        <div class="mt-2 flex justify-between text-sm"><span>Seat</span><strong id="p-seat">–</strong></div>
-        <div class="flex justify-between text-sm"><span>Status</span><strong id="p-status">–</strong></div>
-        <div class="flex justify-between text-sm"><span>Expires</span><strong id="p-expiry">–</strong></div>
-      </div>
-
-      <div class="rounded-xl bg-white p-5 shadow-sm">
+      <div id="sec-password" class="scroll-mt-24 rounded-xl bg-white p-5 shadow-sm">
         <h3 class="mb-2 text-sm font-semibold text-gray-700">🔑 Change Password</h3>
         <p class="mb-3 text-xs text-gray-400">Enter your current password and choose a new one. You'll need to log back in with it — no email is sent for this.</p>
         <form id="change-password-form" class="space-y-2">
@@ -116,14 +105,17 @@
       </div>
     </div>
   </div>
+    <div id="my-devices" style="margin-top:20px">Loading…</div>
   </div>
   <div data-panel="help" class="hidden"><div id="help-root"></div></div>
 </main>
 
-<script src="/assets/main.js?v=10"></script>
+<script src="/assets/main.js?v=20261223"></script>
+<script src="/assets/my-devices.js?v=1"></script>
 <script src="/assets/aadhaar.js?v=9"></script>
-<script src="/assets/dashboard.js?v=11"></script>
-<script src="/assets/my-account.js?v=1"></script>
+<script src="/assets/dashboard.js?v=20261222"></script>
+<script src="/assets/bill-ui.js?v=20261223"></script>
+<script src="/assets/my-account.js?v=20261221"></script>
 <script src="/assets/delete-ui.js?v=1"></script>
 <script src="/assets/account-closure.js?v=2"></script>
 <script src="/assets/help-center.js?v=3"></script>
@@ -150,25 +142,7 @@ async function loadProfile() {
   document.getElementById("p-card").textContent = p.libraryCardNumber;
   const addressParts = [p.address, p.city, p.district, p.state, p.pincode].filter(Boolean);
   document.getElementById("p-address").textContent = addressParts.length ? addressParts.join(", ") : "–";
-}
-
-async function loadMembership() {
-  try {
-    const { data: m } = await api("/student/membership-status");
-    if (!m) return;
-    document.getElementById("p-seat").textContent = "#" + m.seatNumber;
-    document.getElementById("p-status").textContent = m.status;
-    document.getElementById("p-expiry").textContent = new Date(m.expiryDate).toLocaleDateString();
-  } catch (e) {}
-}
-
-async function loadPayments() {
-  const { data } = await api("/student/payment-history");
-  const total = data.reduce((sum, t) => sum + Number(t.amount), 0);
-  document.getElementById("p-total-paid").textContent = "₹" + total.toLocaleString("en-IN");
-  document.getElementById("p-payment-list").innerHTML = data.length
-    ? data.map((t) => `<li class="flex justify-between py-2"><span>${t.receiptNumber} <span class="text-xs text-gray-400">(${new Date(t.createdAt).toLocaleDateString()})</span></span><span class="font-medium">₹${t.amount}</span></li>`).join("")
-    : `<li class="py-2 text-gray-400">No payments yet</li>`;
+  document.querySelectorAll(".sk").forEach((el) => el.classList.remove("sk"));
 }
 
 document.getElementById("toggle-change-form").addEventListener("click", () => {
@@ -257,10 +231,9 @@ document.getElementById("change-password-form").addEventListener("submit", async
 
   try {
     await loadProfile();
-    loadMembership();
-    loadPayments();
     loadMyRequests();
   } catch (e) {
+    document.querySelectorAll(".sk").forEach((el) => el.classList.remove("sk"));
     document.querySelector('[data-panel="profile"]').innerHTML = `
       <div class="mx-auto max-w-md rounded-xl border border-amber-200 bg-amber-50 p-6 text-center text-amber-800">
         <p class="font-semibold">Your membership isn't set up yet</p>
@@ -269,6 +242,6 @@ document.getElementById("change-password-form").addEventListener("submit", async
   }
 })();
 </script>
-<script src="/assets/platform-widget.js?v=2" defer></script>
+<script src="/assets/platform-widget.js?v=3" defer></script>
 </body>
 </html>

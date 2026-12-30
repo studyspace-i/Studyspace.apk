@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#1d4ed8" /><meta name="robots" content="noindex, nofollow" />
+<title>My requests — Study Space</title>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg" /><link rel="manifest" href="/manifest.webmanifest" />
+<link rel="preconnect" href="https://fonts.googleapis.com" /><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="/assets/ss.css?v=2" /><link rel="stylesheet" href="/assets/ss-student.css?v=1" />
+</head>
+<body class="ss ss-blue ss-app">
+<header class="nav" id="nav"></header>
+<div class="page">
+  <section>
+    <h1 id="hi">Your requests</h1>
+    <p class="lead" id="lead">Here is where each request stands.</p>
+    <div id="list"><div class="skel"></div><div class="skel"></div></div>
+  </section>
+  <aside>
+    <div class="card side-card" id="side1"><h3>No library yet?</h3><p style="color:var(--ink2);font-size:14.5px;margin:0 0 14px">Browse every library on Study Space and send up to 5 requests.</p><a class="btn" style="text-decoration:none" href="/student/find.html"><span class="lbl">Browse libraries</span></a></div>
+    <div class="next"><h3>Once you are admitted</h3><p>Your seat, shift, digital ID and fee details will appear in your dashboard and My profile.</p></div>
+  </aside>
+</div>
+<script src="/assets/main.js?v=20261223"></script><script src="/assets/ss.js?v=2"></script><script src="/assets/ss-student-app.js?v=1"></script>
+<script>
+(async function () {
+  var $ = SS.$, esc = SS.esc, user = await SSApp.boot("req"), reqs = [];
+  $("hi").textContent = "Hi " + (user.firstName || "there") + ", your requests";
+  var STEPS = ["Request sent", "Seen by admin", "Visit or call", "Admitted"];
+
+  function card(r) {
+    var st = SSApp.stage(r), bad = r.status === "declined" || r.status === "cancelled", l = SSApp.label(r), c = r.center || {}, live = r.status === "new" || r.status === "contacted";
+    var meta = [c.city, r.preferredShift ? r.preferredShift + " shift" : "", "sent " + SS.ago(r.createdAt)].filter(Boolean).join(" · ");
+    var trk = '<div class="trk' + (bad ? " bad" : "") + '">' + STEPS.map(function (s, i) { return '<div class="s' + (i < st ? " on" : "") + (i === st - 1 && live ? " cur" : "") + '">' + s + "</div>"; }).join("") + "</div>";
+    var note = r.status === "declined" ? '<div class="callout" style="margin-top:14px;background:var(--red-l);color:var(--red)"><span>ℹ️</span><div><b>This library could not take your request.</b>' + (r.centerNote ? "<br>" + esc(r.centerNote) : "") + ' You can <a href="/student/find.html" style="color:var(--red)">try another library</a>.</div></div>' : r.status === "accepted" ? '<div class="callout" style="margin-top:14px;background:#dcfce7;color:#166534"><span>🎉</span><div><b>You are admitted.</b> Your seat and shift are in your <a href="/student/dashboard.html" style="color:#166534">dashboard</a>.</div></div>' : r.status === "contacted" && r.centerNote ? '<div class="callout" style="margin-top:14px"><span>💬</span><div><b>Note from the library:</b> ' + esc(r.centerNote) + "</div></div>" : "";
+    var acts = live ? '<div class="acts" style="margin-top:16px"><button type="button" data-cancel="' + r.id + '">Cancel request</button>' + (c.phone ? '<a href="tel:+91' + esc(SS.mobile(c.phone)) + '">📞 Call library</a>' : "") + '<a href="/student/find.html?center=' + r.organizationId + '">View library</a></div>' : "";
+    return '<article class="card"><div style="display:flex;justify-content:space-between;gap:12px;align-items:flex-start"><div><h3 style="margin:0;font-size:20px;font-weight:800">' + esc(c.name || "Library") + '</h3><div class="live-sub">' + esc(meta) + (r.startDate ? " · start " + esc(r.startDate) : "") + '</div></div><span class="pillst ' + l[1] + '">' + l[0] + "</span></div>" + trk + note + acts + "</article>";
+  }
+  function render() {
+    var open = reqs.filter(function (r) { return r.status === "new" || r.status === "contacted"; }).length;
+    $("lead").textContent = reqs.length ? (open ? "You have " + open + " open request" + (open > 1 ? "s" : "") + ". Here is where each stands." : "None of your requests is open right now.") : "You have not sent a request yet.";
+    $("list").innerHTML = reqs.length ? reqs.map(card).join("") : '<div class="card empty"><b>No requests yet</b><p>Find a library, pick a shift and send your first request.</p><a class="btn" style="text-decoration:none;width:auto;display:inline-flex" href="/student/find.html">Find a library</a></div>';
+    if (reqs.some(function (r) { return r.status === "accepted"; })) $("side1").classList.add("hidden");
+  }
+  async function load() { try { reqs = (await api("/student/join-requests")).data || []; render(); } catch (e) { $("list").innerHTML = '<div class="card empty"><b>Could not load your requests</b><p>' + esc(e.message) + "</p></div>"; } }
+  $("list").addEventListener("click", async function (e) {
+    var b = e.target.closest("[data-cancel]"); if (!b) return;
+    if (!confirm("Cancel this request? The library will no longer see it.")) return;
+    b.disabled = true;
+    try { await api("/student/join-requests/" + b.dataset.cancel + "/cancel", { method: "POST" }); SS.toast("Request cancelled", "ok"); await load(); } catch (er) { SS.toast(er.message, "error"); b.disabled = false; }
+  });
+  await load();
+  setInterval(function () { if (!document.hidden) load(); }, 30000);   // so "Seen by admin" and "Admitted" appear without a refresh
+})();
+</script>
+</body></html>

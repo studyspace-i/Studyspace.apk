@@ -104,7 +104,8 @@
         label: "Record payment", cls: "rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700",
         onClick: async () => {
           if (!(Number(amt.value) > 0 || Number(disc.value) > 0)) throw new Error("Enter the amount received");
-          const r = await api("/admin/billing/" + opts.membershipId, { method: "POST", body: { action: "pay", amountPaid: amt.value || 0, discount: disc.value || 0, paymentMethod: method.value } });
+          if (!(await confirmPay(info, amt.value || 0, disc.value || 0, method.value))) throw new Error("Payment not saved");
+          const r = await api("/admin/billing/" + opts.membershipId, { method: "POST", body: { action: "pay", amountPaid: amt.value || 0, discount: disc.value || 0, paymentMethod: method.value, lastLogId: info.lastLogId, confirmRepeat: (info.today || []).length > 0 } });
           toast("Payment saved — membership renewed.");
           if (opts.onDone) opts.onDone();
           if (r.data && r.data.bill) setTimeout(() => showBill(r.data.bill, opts), 250);
@@ -155,7 +156,7 @@
           if (!canSettle && !remove.checked) throw new Error("Nothing to do — tick “remove from center” or cancel.");
           if (canSettle) {
             if (!last.value) throw new Error("Choose the last day");
-            const r = await api("/admin/billing/" + opts.membershipId, { method: "POST", body: { action: "leave", date: last.value, amountPaid: amt.value || 0, discount: disc.value || 0, paymentMethod: method.value, note: note.value } });
+            const r = await api("/admin/billing/" + opts.membershipId, { method: "POST", body: { action: "leave", removing: remove.checked, date: last.value, amountPaid: amt.value || 0, discount: disc.value || 0, paymentMethod: method.value, note: note.value } });
             leaveBill = r.data && r.data.bill;
           }
           if (remove.checked) {
@@ -172,5 +173,36 @@
     preview();
   }
 
-  window.StudentActions = { renew, left, showBill };
+  /** One clear check for the day's first payment; three separate steps for any further one. */
+  function confirmPay(info, amt, disc, how) {
+    const what = `${rs(amt)} by ${how}${Number(disc) ? ` + ${rs(disc)} discount` : ""}`;
+    const earlier = (info.today || []).map((t) => `${rs(t.amount)} at ${String(t.created_at).slice(11, 16)}`).join(", ");
+    const steps = earlier
+      ? [`Already recorded today: ${earlier}. Is this a NEW, separate payment?`, `Have you actually received ${what}?`, `Final check: type the amount ${Number(amt)} to save it.`]
+      : [`Save ${what}?`];
+    return new Promise((done) => {
+      const o = document.createElement("div");
+      o.style.cssText = "position:fixed;inset:0;z-index:99999;background:rgba(15,23,42,.6);display:flex;align-items:center;justify-content:center;padding:16px";
+      document.body.appendChild(o);
+      const end = (v) => { o.remove(); done(v); };
+      const show = (i) => {
+        const type = steps.length === 3 && i === 2;
+        o.innerHTML = `<div role="dialog" aria-modal="true" style="background:#fff;color:#0f172a;border-radius:14px;padding:20px;max-width:380px;width:100%">
+          <div style="font-size:12px;color:#64748b">${steps.length > 1 ? `Step ${i + 1} of 3` : "Confirm payment"}</div>
+          <p style="margin:8px 0 14px;font-weight:700"></p>
+          ${type ? '<input inputmode="decimal" style="width:100%;border:1px solid #cbd5e1;border-radius:8px;padding:8px;margin-bottom:12px">' : ""}
+          <div style="display:flex;gap:8px;justify-content:flex-end"><button type="button" data-n style="padding:8px 14px;border:1px solid #cbd5e1;border-radius:8px">Cancel</button>
+          <button type="button" data-y style="padding:8px 14px;border-radius:8px;background:#4f46e5;color:#fff;font-weight:700">${i === steps.length - 1 ? "✅ Save payment" : "Yes, next →"}</button></div></div>`;
+        o.querySelector("p").textContent = steps[i];
+        const box = o.querySelector("input"), y = o.querySelector("[data-y]");
+        if (box) { y.disabled = true; y.style.opacity = ".4"; box.oninput = () => { y.disabled = Number(box.value) !== Number(amt); y.style.opacity = y.disabled ? ".4" : "1"; }; box.focus(); }
+        o.querySelector("[data-n]").onclick = () => end(false);
+        // short pause so a fast double click cannot run through two steps
+        y.onclick = () => { if (i === steps.length - 1) return end(true); show(i + 1); const n = o.querySelector("[data-y]"); if (!n.disabled) { n.disabled = true; setTimeout(() => (n.disabled = false), 700); } };
+      };
+      show(0);
+    });
+  }
+
+  window.StudentActions = { renew, left, showBill, confirmPay };
 })();

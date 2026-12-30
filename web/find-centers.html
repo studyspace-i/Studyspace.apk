@@ -5,441 +5,681 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#2563eb" />
   <title>Find Study Centers & Libraries Near You — Study Space</title>
+  <meta name="description" content="Search study centers, self study centers and libraries by name, city, state, PIN code or monthly price. Compare shifts and fees, then send an admission request." />
   <meta property="og:type" content="website" />
-  <meta property="og:url" content="https://study.mrharshit.in/find-centers" />
+  <meta property="og:url" content="https://libstudy.cc.cd/find-centers" />
   <meta property="og:title" content="Find Study Centers & Libraries Near You — Study Space" />
-  <meta property="og:description" content="Find study centers, self study centers and libraries near you on the map — see distance, address and directions, and join the one that suits you." />
-  <meta property="og:image" content="https://study.mrharshit.in/og-image.png" />
-  <meta property="og:image:width" content="1200" />
-  <meta property="og:image:height" content="630" />
-  <meta property="og:locale" content="en_IN" />
+  <meta property="og:description" content="Search by name, city, state, PIN or monthly price. See shifts, fees and seat availability, then request admission online." />
+  <meta property="og:image" content="https://libstudy.cc.cd/og-image.png" />
   <meta property="og:site_name" content="Study Space" />
-  <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="Find Study Centers & Libraries Near You — Study Space" />
-  <meta name="twitter:description" content="Find study centers, self study centers and libraries near you on the map — see distance, address and directions, and join the one that suits you." />
-  <meta name="twitter:image" content="https://study.mrharshit.in/og-image.png" />
-  <meta name="description" content="Find study centers, self study centers and libraries near you on the map — see distance, address and directions, and join the one that suits you." />
   <meta name="robots" content="index, follow" />
-  <link rel="canonical" href="https://study.mrharshit.in/find-centers" />
+  <link rel="canonical" href="https://libstudy.cc.cd/find-centers" />
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
   <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
   <link rel="shortcut icon" href="/favicon.ico" />
   <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
   <link rel="manifest" href="/manifest.webmanifest" />
-  <script>document.documentElement.classList.add("js");setTimeout(function(){if(!window.FX)document.documentElement.classList.add("fx-done")},2500);</script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script>tailwind.config = { theme: { extend: { colors: { primary: "#2563eb" } } } };</script>
-  <link rel="stylesheet" href="/assets/auth.css?v=3" />
   <style>
-    html, body { height: 100%; }
-    .fc-body { display: flex; flex-direction: column; min-height: 100%; background: #fff; }
-    .fc-head { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 20px; padding-top: calc(10px + env(safe-area-inset-top)); border-bottom: 1px solid var(--line); background: #fff; z-index: 10; }
-    .fc-head .brand { color: var(--ink); }
-    .fc-head .brand-mark { background: linear-gradient(135deg, var(--a1), var(--a2)); border: 0; color: #fff; width: 38px; height: 38px; }
-    .fc-head nav { display: flex; align-items: center; gap: 4px; }
-    .fc-head nav a, .fc-head nav button { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 12px; border-radius: 10px; font: 600 14px var(--font); color: var(--ink2); text-decoration: none; background: none; border: 0; cursor: pointer; }
-    .fc-head nav a:hover { background: var(--soft); color: var(--a1); }
-    .fc-head nav a.cta { color: #fff; background: linear-gradient(135deg, var(--a1), var(--a2)); }
-    .fc-head nav a.cta:hover { color: #fff; opacity: .92; }
+    :root { --ink:#0f172a; --ink2:#334155; --muted:#5b6b80; --line:#e2e8f0; --bg:#f6f8fc; --card:#fff; --a1:#2563eb; --a2:#4f46e5; --soft:#eff6ff; --ok:#047857; --okbg:#ecfdf5; --warn:#b45309; --warnbg:#fffbeb; --bad:#b91c1c; --badbg:#fef2f2; --ring:rgba(37,99,235,.22); --font:'Plus Jakarta Sans',system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif; }
+    * { box-sizing: border-box; }
+    html { -webkit-text-size-adjust: 100%; }
+    body { margin: 0; font-family: var(--font); color: var(--ink); background: var(--bg); line-height: 1.5; }
+    body.lock { overflow: hidden; }
+    a { color: inherit; }
+    button { font-family: inherit; }
+    .hidden { display: none !important; }
+    svg.i { width: 18px; height: 18px; flex: none; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
-    .fc { flex: 1; display: grid; grid-template-columns: 430px 1fr; min-height: 0; height: calc(100vh - 59px); height: calc(100dvh - 59px); }
-    .fc-panel { display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--line); background: #fff; }
-    .fc-top { padding: 18px 18px 8px; }
-    .fc-top h1 { font-size: 22px; font-weight: 800; letter-spacing: -.02em; }
-    .fc-top p { margin-top: 4px; font-size: 13.5px; color: var(--muted); line-height: 1.5; }
-    .fc-search { display: grid; gap: 10px; margin-top: 14px; }
-    .fc-search .btn { height: 48px; }
-    .fc-chips { display: flex; gap: 8px; align-items: center; margin-top: 12px; flex-wrap: wrap; }
-    .fc-chips > span { font-size: 12px; font-weight: 700; color: var(--muted); letter-spacing: .4px; text-transform: uppercase; }
-    .chip { min-height: 36px; padding: 0 14px; border-radius: 999px; border: 1.5px solid var(--line); background: #fff; color: var(--ink2); font: 700 13px var(--font); cursor: pointer; transition: all .2s; }
+    /* ---------- header ---------- */
+    .top { position: sticky; top: 0; z-index: 30; background: rgba(255,255,255,.94); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
+    .top-in { max-width: 1240px; margin: 0 auto; padding: 10px 20px; padding-top: calc(10px + env(safe-area-inset-top)); display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; font-weight: 800; letter-spacing: -.01em; }
+    .brand-mark { width: 36px; height: 36px; border-radius: 11px; display: grid; place-items: center; color: #fff; background: linear-gradient(135deg, var(--a1), var(--a2)); }
+    .top nav { display: flex; align-items: center; gap: 4px; }
+    .top nav a { display: inline-flex; align-items: center; min-height: 42px; padding: 0 14px; border-radius: 10px; font-weight: 600; font-size: 14px; color: var(--ink2); text-decoration: none; }
+    .top nav a:hover { background: var(--soft); color: var(--a1); }
+    .top nav a.cta { color: #fff; background: linear-gradient(135deg, var(--a1), var(--a2)); }
+
+    /* ---------- hero / search ---------- */
+    .hero { background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 55%, #4f46e5 100%); color: #fff; }
+    .hero-in { max-width: 1240px; margin: 0 auto; padding: 34px 20px 70px; }
+    .hero h1 { margin: 0; font-size: clamp(26px, 4vw, 38px); font-weight: 800; letter-spacing: -.025em; line-height: 1.15; }
+    .hero p { margin: 8px 0 0; max-width: 620px; color: #dbeafe; font-size: 15px; }
+    .sbar { margin-top: 22px; display: flex; gap: 10px; flex-wrap: wrap; }
+    .sbox { flex: 1 1 360px; display: flex; align-items: center; gap: 10px; background: #fff; color: var(--ink); border-radius: 14px; padding: 0 14px; min-height: 54px; box-shadow: 0 16px 34px -18px rgba(2,6,23,.55); }
+    .sbox:focus-within { outline: 3px solid rgba(255,255,255,.55); }
+    .sbox svg { color: var(--muted); }
+    .sbox input { flex: 1; min-width: 0; border: 0; outline: 0; font: 500 16px var(--font); color: var(--ink); background: transparent; height: 52px; }
+    .sbox button.x { border: 0; background: var(--bg); color: var(--muted); width: 28px; height: 28px; border-radius: 50%; cursor: pointer; display: grid; place-items: center; }
+    .btn-near { display: inline-flex; align-items: center; gap: 8px; min-height: 54px; padding: 0 18px; border-radius: 14px; border: 1.5px solid rgba(255,255,255,.55); background: rgba(255,255,255,.12); color: #fff; font: 700 14px var(--font); cursor: pointer; }
+    .btn-near:hover { background: rgba(255,255,255,.22); }
+    .btn-near[aria-pressed="true"] { background: #fff; color: var(--a1); border-color: #fff; }
+    .hints { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 6px 8px; font-size: 12.5px; color: #bfdbfe; align-items: center; }
+    .hints button { border: 1px solid rgba(255,255,255,.35); background: transparent; color: #fff; border-radius: 999px; padding: 3px 11px; font: 600 12.5px var(--font); cursor: pointer; }
+    .hints button:hover { background: rgba(255,255,255,.18); }
+
+    /* ---------- filters ---------- */
+    .wrap { max-width: 1240px; margin: 0 auto; padding: 0 20px; }
+    .filters { margin-top: -38px; position: relative; z-index: 5; background: #fff; border: 1px solid var(--line); border-radius: 18px; padding: 14px; box-shadow: 0 18px 40px -26px rgba(15,23,42,.45); }
+    .frow { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; align-items: end; }
+    .fld label { display: block; margin: 0 0 4px 2px; font-size: 11.5px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+    .fld select, .fld input { width: 100%; height: 44px; border: 1.5px solid var(--line); border-radius: 11px; background: #fff; padding: 0 12px; font: 600 14px var(--font); color: var(--ink); }
+    .fld select:focus, .fld input:focus { outline: 0; border-color: var(--a1); box-shadow: 0 0 0 4px var(--ring); }
+    .price-pair { display: flex; align-items: center; gap: 6px; }
+    .price-pair input { min-width: 0; }
+    .price-pair span { color: var(--muted); font-weight: 700; }
+    .fline { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .fline .lab { font-size: 11.5px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); margin-right: 2px; }
+    .chip { min-height: 36px; padding: 0 13px; border-radius: 999px; border: 1.5px solid var(--line); background: #fff; color: var(--ink2); font: 700 13px var(--font); cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
     .chip:hover { border-color: var(--a1); color: var(--a1); }
     .chip[aria-pressed="true"] { color: #fff; border-color: transparent; background: linear-gradient(135deg, var(--a1), var(--a2)); }
-    .fc-status { margin: 10px 18px 0; padding: 10px 12px; border-radius: 12px; font-size: 13px; font-weight: 600; line-height: 1.5; background: var(--soft); color: var(--a1); display: flex; gap: 10px; align-items: flex-start; }
-    .fc-status.warn { background: #fffbeb; color: #b45309; } .fc-status.err { background: #fef2f2; color: #b91c1c; }
-    .fc-status[hidden] { display: none; }
-    .fc-status .sp { flex: none; width: 15px; height: 15px; margin-top: 3px; border-radius: 50%; border: 2.5px solid currentColor; border-top-color: transparent; animation: spin .7s linear infinite; }
-    .fc-count { padding: 14px 18px 6px; font-size: 13px; font-weight: 700; color: var(--ink2); display: flex; justify-content: space-between; }
-    .fc-count b { color: var(--a1); font-size: 15px; }
-    .fc-list { flex: 1; overflow-y: auto; padding: 4px 18px 24px; -webkit-overflow-scrolling: touch; }
+    .sep { width: 1px; height: 22px; background: var(--line); margin: 0 4px; }
+    .link-btn { border: 0; background: none; color: var(--a1); font: 700 13px var(--font); cursor: pointer; padding: 8px 6px; margin-left: auto; }
 
-    .cc { position: relative; margin-bottom: 12px; padding: 14px 14px 12px; border: 1.5px solid var(--line); border-radius: 16px; background: #fff; cursor: pointer; transition: border-color .2s, box-shadow .25s, transform .2s; }
-    .cc:hover { border-color: #c7d2fe; box-shadow: 0 14px 26px -18px var(--ring); transform: translateY(-1px); }
-    .cc.sel { border-color: var(--a1); box-shadow: 0 0 0 4px var(--ring); }
-    .cc-top { display: flex; gap: 12px; align-items: flex-start; }
-    .cc-av { flex: none; width: 44px; height: 44px; border-radius: 13px; display: grid; place-items: center; color: #fff; font-weight: 800; font-size: 17px; background: linear-gradient(135deg, var(--a1), var(--a2)); }
-    .cc h3 { font-size: 16px; font-weight: 800; line-height: 1.25; }
-    .cc .addr { margin-top: 3px; font-size: 13px; line-height: 1.5; color: var(--muted); }
-    .cc .tag { margin-top: 6px; font-size: 12.5px; color: var(--ink2); line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-    .dist { flex: none; margin-left: auto; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 800; color: #047857; background: #ecfdf5; white-space: nowrap; }
-    .cc-actions { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
-    .cc-actions a, .cc-actions button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 14px; border-radius: 11px; font: 700 13.5px var(--font); text-decoration: none; cursor: pointer; border: 1.5px solid var(--line); background: #fff; color: var(--ink2); transition: all .2s; }
-    .cc-actions a:hover, .cc-actions button:hover { border-color: var(--a1); color: var(--a1); }
-    .cc-actions .primary { border-color: transparent; color: #fff; background: linear-gradient(135deg, var(--a1), var(--a2)); }
-    .cc-actions .primary:hover { color: #fff; opacity: .92; }
-    .cc-actions svg { width: 16px; height: 16px; }
+    /* ---------- results ---------- */
+    .bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 22px 0 14px; }
+    .bar h2 { margin: 0; font-size: 18px; font-weight: 800; letter-spacing: -.01em; }
+    .bar h2 small { font-size: 13px; font-weight: 600; color: var(--muted); margin-left: 6px; }
+    .seg { display: inline-flex; border: 1.5px solid var(--line); border-radius: 11px; overflow: hidden; background: #fff; }
+    .seg button { border: 0; background: #fff; min-height: 38px; padding: 0 14px; font: 700 13px var(--font); color: var(--ink2); cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+    .seg button[aria-pressed="true"] { background: var(--soft); color: var(--a1); }
+    .bar-r { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .bar select { height: 38px; border: 1.5px solid var(--line); border-radius: 11px; padding: 0 10px; font: 600 13px var(--font); background: #fff; color: var(--ink2); }
 
-    .skel { height: 128px; margin-bottom: 12px; border-radius: 16px; background: linear-gradient(90deg, #f1f5f9 25%, #e8edf4 37%, #f1f5f9 63%); background-size: 400% 100%; animation: shimmer 1.3s infinite; }
-    @keyframes shimmer { 0% { background-position: 100% 0; } 100% { background-position: 0 0; } }
-    .empty { text-align: center; padding: 34px 18px; border: 1.5px dashed var(--line); border-radius: 18px; }
-    .empty .ei { width: 56px; height: 56px; margin: 0 auto 12px; border-radius: 18px; display: grid; place-items: center; color: var(--a1); background: var(--soft); }
-    .empty .ei svg { width: 28px; height: 28px; }
-    .empty b { display: block; font-size: 16px; } .empty p { margin: 6px 0 14px; font-size: 13.5px; color: var(--muted); line-height: 1.55; }
-    .empty .btn { height: 46px; max-width: 260px; margin: 0 auto; }
-    .list-cta { margin-top: 6px; padding: 16px; border-radius: 18px; color: #fff; background: linear-gradient(135deg, #047857, #0f766e); display: flex; gap: 14px; align-items: center; }
-    .list-cta .ei { flex: none; width: 46px; height: 46px; border-radius: 14px; display: grid; place-items: center; background: rgba(255, 255, 255, .18); }
-    .list-cta .ei svg { width: 24px; height: 24px; }
-    .list-cta b { display: block; font-size: 15px; } .list-cta span { display: block; margin-top: 2px; font-size: 12.5px; opacity: .92; line-height: 1.45; }
-    .list-cta a { flex: none; display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border-radius: 11px; background: #fff; color: #047857; font: 800 13px var(--font); text-decoration: none; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 18px; padding-bottom: 60px; }
+    .cc { position: relative; display: flex; flex-direction: column; background: var(--card); border: 1.5px solid var(--line); border-radius: 20px; overflow: hidden; cursor: pointer; transition: transform .2s, box-shadow .25s, border-color .2s; text-align: left; padding: 0; font: inherit; color: inherit; }
+    .cc:hover, .cc:focus-visible { transform: translateY(-3px); border-color: #c7d2fe; box-shadow: 0 22px 36px -26px rgba(37,99,235,.55); outline: 0; }
+    .cc-cover { position: relative; height: 138px; background: linear-gradient(135deg, #c7d2fe, #bfdbfe); background-size: cover; background-position: center; }
+    .cc-cover.ph { display: grid; place-items: center; color: rgba(255,255,255,.9); font-weight: 800; font-size: 46px; background: linear-gradient(135deg, var(--a1), var(--a2)); }
+    .cc-dist { position: absolute; top: 10px; right: 10px; background: rgba(255,255,255,.95); color: var(--ok); font-weight: 800; font-size: 12px; padding: 4px 10px; border-radius: 999px; }
+    .cc-cover.ph b { font-size: 21px; line-height: 1.3; padding: 0 22px; text-align: center; max-height: 82px; overflow: hidden; }
+    .cc-logo { position: absolute; left: 14px; bottom: -22px; width: 48px; height: 48px; border-radius: 14px; border: 3px solid #fff; background: #fff center/cover no-repeat; display: grid; place-items: center; font-weight: 800; font-size: 20px; color: var(--a1); box-shadow: 0 6px 14px -8px rgba(2,6,23,.5); }
+    .cc-body { padding: 30px 16px 14px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
+    .cc h3 { margin: 0; font-size: 17px; font-weight: 800; line-height: 1.25; letter-spacing: -.01em; }
+    .loc { display: flex; gap: 6px; align-items: flex-start; font-size: 13px; color: var(--muted); }
+    .loc svg { margin-top: 2px; width: 15px; height: 15px; }
+    .tag { font-size: 13px; color: var(--ink2); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .pills { display: flex; flex-wrap: wrap; gap: 6px; }
+    .pill { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 999px; background: var(--bg); color: var(--ink2); }
+    .pill.ok { background: var(--okbg); color: var(--ok); } .pill.warn { background: var(--warnbg); color: var(--warn); } .pill.bad { background: var(--badbg); color: var(--bad); }
+    .pill svg { width: 13px; height: 13px; }
+    .cc-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 16px; border-top: 1px solid var(--line); background: #fbfcfe; }
+    .price { line-height: 1.1; } .price small { display: block; font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+    .price b { font-size: 20px; font-weight: 800; color: var(--ink); } .price span { font-size: 12.5px; color: var(--muted); font-weight: 600; }
+    .price.none b { font-size: 14px; color: var(--muted); }
+    .view { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px; border-radius: 11px; background: linear-gradient(135deg, var(--a1), var(--a2)); color: #fff; font: 700 13.5px var(--font); }
 
-    .fc-map { position: relative; min-height: 0; background: #eef2f7; }
-    #fc-map { position: absolute; inset: 0; }
-    .fc-map .ph { position: absolute; inset: 0; z-index: 3; display: grid; place-items: center; padding: 24px; text-align: center; color: var(--muted); font-size: 14px; line-height: 1.6;
-      background: repeating-linear-gradient(45deg, #f8fafc, #f8fafc 14px, #f1f5f9 14px, #f1f5f9 28px); }
-    .fc-map .ph b { display: block; margin-bottom: 4px; font-size: 16px; color: var(--ink2); }
-    .me-dot { width: 18px; height: 18px; border-radius: 50%; background: #2563eb; border: 3px solid #fff; box-shadow: 0 0 0 0 rgba(37, 99, 235, .5); animation: meRing 2s infinite; }
-    @keyframes meRing { 0% { box-shadow: 0 0 0 0 rgba(37, 99, 235, .5); } 100% { box-shadow: 0 0 0 22px rgba(37, 99, 235, 0); } }
-    .iw { font-family: var(--font); max-width: 230px; } .iw b { font-size: 14.5px; display: block; } .iw p { margin: 4px 0 8px; font-size: 12.5px; color: #475569; line-height: 1.45; }
-    .iw a { font-weight: 700; font-size: 13px; color: #2563eb; text-decoration: none; }
+    .skel { height: 330px; border-radius: 20px; background: linear-gradient(90deg, #eef2f7 25%, #e5eaf2 37%, #eef2f7 63%); background-size: 400% 100%; animation: sh 1.3s infinite; }
+    @keyframes sh { 0% { background-position: 100% 0 } 100% { background-position: 0 0 } }
+    .empty { grid-column: 1/-1; text-align: center; padding: 48px 18px; background: #fff; border: 1.5px dashed var(--line); border-radius: 20px; }
+    .empty b { display: block; font-size: 18px; } .empty p { margin: 6px auto 16px; max-width: 420px; color: var(--muted); font-size: 14px; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 0 20px; border-radius: 12px; border: 0; background: linear-gradient(135deg, var(--a1), var(--a2)); color: #fff; font: 700 15px var(--font); cursor: pointer; text-decoration: none; }
+    .btn:disabled { opacity: .6; cursor: default; }
+    .btn.ghost { background: #fff; color: var(--ink2); border: 1.5px solid var(--line); }
+    .notice { margin: 0 0 14px; padding: 11px 14px; border-radius: 12px; font-size: 13.5px; font-weight: 600; background: var(--soft); color: var(--a1); }
+    .notice.warn { background: var(--warnbg); color: var(--warn); } .notice.err { background: var(--badbg); color: var(--bad); }
 
-    /* ---------- phones & tablets: map on top, results in a rounded sheet ---------- */
-    @media (max-width: 899px) {
-      .fc-body { height: auto; }
-      .fc { display: flex; flex-direction: column; height: auto; }
-      .fc-map { order: -1; height: 40vh; height: 40dvh; min-height: 260px; flex: none; }
-      .fc-panel { border-right: 0; margin-top: -22px; border-radius: 24px 24px 0 0; position: relative; z-index: 4; box-shadow: 0 -14px 30px -18px rgba(2, 6, 23, .4); padding-bottom: env(safe-area-inset-bottom); }
-      .fc-list { overflow: visible; }
-      .fc-head { padding-left: 14px; padding-right: 10px; }
-      .fc-head nav .hide-sm { display: none; }
-      .inp input { font-size: 16px; }
-      .fc-top { padding-top: 22px; }
+    /* map view */
+    .mapwrap { position: relative; height: 66vh; min-height: 420px; border-radius: 20px; overflow: hidden; border: 1.5px solid var(--line); margin-bottom: 60px; background: #eef2f7; }
+    #map { position: absolute; inset: 0; }
+    .mapwrap .ph { position: absolute; inset: 0; display: grid; place-items: center; padding: 24px; text-align: center; color: var(--muted); font-size: 14px; background: repeating-linear-gradient(45deg,#f8fafc,#f8fafc 14px,#f1f5f9 14px,#f1f5f9 28px); }
+    .me-dot { width: 18px; height: 18px; border-radius: 50%; background: #2563eb; border: 3px solid #fff; box-shadow: 0 0 0 0 rgba(37,99,235,.5); animation: ring 2s infinite; }
+    @keyframes ring { to { box-shadow: 0 0 0 22px rgba(37,99,235,0); } }
+
+    .cta-band { margin: -20px 0 60px; padding: 18px 20px; border-radius: 18px; color: #fff; background: linear-gradient(135deg,#047857,#0f766e); display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
+    .cta-band b { font-size: 16px; display: block; } .cta-band span { font-size: 13px; opacity: .92; }
+    .cta-band a { background: #fff; color: #047857; font-weight: 800; font-size: 14px; padding: 11px 18px; border-radius: 12px; text-decoration: none; }
+
+    /* ---------- detail drawer (same page, no new tab) ---------- */
+    .scrim { position: fixed; inset: 0; z-index: 60; background: rgba(15,23,42,.55); opacity: 0; pointer-events: none; transition: opacity .25s; }
+    .scrim.on { opacity: 1; pointer-events: auto; }
+    .drawer { position: fixed; z-index: 61; top: 0; right: 0; bottom: 0; width: min(760px, 100%); background: var(--bg); transform: translateX(102%); transition: transform .3s cubic-bezier(.2,.8,.2,1); display: flex; flex-direction: column; box-shadow: -30px 0 60px -30px rgba(2,6,23,.55); }
+    .drawer.on { transform: none; }
+    .d-head { flex: none; display: flex; align-items: center; gap: 10px; padding: 10px 14px; padding-top: calc(10px + env(safe-area-inset-top)); background: #fff; border-bottom: 1px solid var(--line); }
+    .d-head .t { flex: 1; min-width: 0; font-weight: 800; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .icon-btn { width: 42px; height: 42px; border-radius: 12px; border: 1.5px solid var(--line); background: #fff; display: grid; place-items: center; cursor: pointer; color: var(--ink2); }
+    .icon-btn:hover { border-color: var(--a1); color: var(--a1); }
+    .d-scroll { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; scroll-behavior: smooth; }
+    .gal { display: flex; gap: 6px; overflow-x: auto; scroll-snap-type: x mandatory; background: #0f172a; }
+    .pics { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 8px; } .pics img { width: 100%; height: 100px; object-fit: cover; border-radius: 10px; cursor: zoom-in; }
+    .gal img { flex: none; width: 100%; aspect-ratio: 16/8; object-fit: contain; scroll-snap-align: start; }
+    .gal.one img { width: 100%; }
+    .d-main > .gal { margin: -18px -18px 0; }
+    .gal.ph { height: 160px; display: grid; place-items: center; font-size: 56px; font-weight: 800; color: rgba(255,255,255,.9); background: linear-gradient(135deg, var(--a1), var(--a2)); }
+    .d-main { padding: 18px 18px 120px; display: grid; gap: 16px; }
+    .d-title { display: flex; gap: 14px; align-items: flex-start; }
+    .d-logo { flex: none; width: 60px; height: 60px; border-radius: 16px; background: #fff center/cover no-repeat; border: 1.5px solid var(--line); display: grid; place-items: center; font-weight: 800; font-size: 22px; color: var(--a1); }
+    .d-title h2 { margin: 0; font-size: 22px; font-weight: 800; letter-spacing: -.02em; line-height: 1.2; }
+    .d-title p { margin: 4px 0 0; color: var(--muted); font-size: 14px; }
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; }
+    .stat { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; }
+    .stat small { display: block; font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+    .stat b { display: block; margin-top: 2px; font-size: 19px; font-weight: 800; }
+    .stat span { font-size: 12px; color: var(--muted); font-weight: 600; }
+    .snav { position: sticky; top: 0; z-index: 3; display: flex; gap: 6px; overflow-x: auto; padding: 10px 18px; background: rgba(246,248,252,.96); backdrop-filter: blur(6px); border-bottom: 1px solid var(--line); }
+    .snav a { flex: none; padding: 7px 14px; border-radius: 999px; font: 700 13px var(--font); text-decoration: none; color: var(--ink2); background: #fff; border: 1.5px solid var(--line); }
+    .snav a:hover { color: var(--a1); border-color: var(--a1); }
+    .sec { background: #fff; border: 1px solid var(--line); border-radius: 18px; padding: 18px; scroll-margin-top: 62px; }
+    .sec h3 { margin: 0 0 12px; font-size: 16px; font-weight: 800; letter-spacing: -.01em; }
+    .sec p { margin: 0; color: var(--ink2); font-size: 14.5px; white-space: pre-line; }
+    .plan { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; align-items: center; padding: 13px 0; border-top: 1px solid var(--line); }
+    .plan:first-of-type { border-top: 0; padding-top: 0; }
+    .plan b { font-size: 15px; } .plan .tm { font-size: 13px; color: var(--muted); font-weight: 600; }
+    .plan .pr { text-align: right; font-size: 18px; font-weight: 800; } .plan .pr small { font-size: 12px; color: var(--muted); font-weight: 600; }
+    .plan .av { grid-column: 1/-1; }
+    .bar-av { height: 6px; border-radius: 6px; background: var(--line); overflow: hidden; margin-top: 4px; } .bar-av i { display: block; height: 100%; background: linear-gradient(90deg, #10b981, #34d399); }
+    .bar-av.low i { background: linear-gradient(90deg, #f59e0b, #fbbf24); } .bar-av.full i { background: #ef4444; }
+    .note { margin-top: 12px; font-size: 12.5px; color: var(--muted); }
+    .feat { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
+    .feat div { display: flex; align-items: center; gap: 9px; padding: 11px 12px; border-radius: 12px; background: var(--bg); font-weight: 700; font-size: 13.5px; }
+    .feat svg { color: var(--ok); }
+    .ntc { padding: 10px 12px; border-radius: 12px; background: var(--warnbg); color: #78350f; font-size: 13.5px; margin-top: 8px; }
+    .crow { display: flex; gap: 12px; align-items: flex-start; padding: 10px 0; border-top: 1px solid var(--line); font-size: 14.5px; }
+    .crow:first-of-type { border-top: 0; padding-top: 0; }
+    .crow svg { margin-top: 2px; color: var(--a1); }
+    .crow a { color: var(--a1); font-weight: 700; text-decoration: none; word-break: break-all; }
+    .soc { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    .soc a { padding: 7px 12px; border-radius: 10px; border: 1.5px solid var(--line); text-decoration: none; font: 700 13px var(--font); color: var(--ink2); }
+    .soc a:hover { border-color: var(--a1); color: var(--a1); }
+    .mini-map { margin-top: 12px; height: 200px; border-radius: 14px; overflow: hidden; border: 1px solid var(--line); }
+    .mini-map iframe { width: 100%; height: 100%; border: 0; }
+
+    /* admission form */
+    .req { border: 2px solid #c7d2fe; background: linear-gradient(180deg, #f5f7ff, #fff); }
+    .req .lead { margin-bottom: 14px; font-size: 14px; color: var(--ink2); }
+    .form { display: grid; gap: 12px; }
+    .form .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .form label { display: block; font-size: 12.5px; font-weight: 700; color: var(--ink2); margin-bottom: 4px; }
+    .form input, .form select, .form textarea { width: 100%; border: 1.5px solid var(--line); border-radius: 11px; padding: 11px 12px; font: 500 15px var(--font); background: #fff; color: var(--ink); }
+    .form textarea { resize: vertical; min-height: 76px; }
+    .form input:focus, .form select:focus, .form textarea:focus { outline: 0; border-color: var(--a1); box-shadow: 0 0 0 4px var(--ring); }
+    .form .err { color: var(--bad); font-size: 13px; font-weight: 600; min-height: 0; }
+    .who { display: flex; align-items: center; gap: 10px; padding: 11px 13px; border-radius: 12px; background: var(--okbg); color: var(--ok); font-weight: 700; font-size: 13.5px; }
+    .success { text-align: center; padding: 18px 8px; }
+    .success .ok { width: 58px; height: 58px; margin: 0 auto 10px; border-radius: 50%; display: grid; place-items: center; background: var(--okbg); color: var(--ok); }
+    .success .ok svg { width: 30px; height: 30px; stroke-width: 2.6; }
+    .success b { font-size: 18px; display: block; } .success p { margin: 6px 0 0; color: var(--muted); font-size: 14px; }
+
+    .d-bar { z-index: 5; position: absolute; left: 0; right: 0; bottom: 0; display: flex; gap: 10px; align-items: center; padding: 12px 16px; padding-bottom: calc(12px + env(safe-area-inset-bottom)); background: #fff; border-top: 1px solid var(--line); box-shadow: 0 -12px 24px -20px rgba(2,6,23,.45); }
+    .d-bar .price { flex: 1; min-width: 0; }
+    .d-bar .btn { min-height: 48px; }
+    .d-bar .sm { min-height: 48px; width: 48px; padding: 0; border-radius: 12px; }
+
+    @media (max-width: 720px) {
+      .hero-in { padding: 24px 16px 64px; } .wrap { padding: 0 16px; } .top-in { padding-left: 14px; padding-right: 10px; }
+      .top nav a.hide-sm { display: none; }
+      .grid { grid-template-columns: 1fr; }
+      .drawer { width: 100%; } .form .two { grid-template-columns: 1fr; }
+      .sbox input { font-size: 16px; }
     }
-    @media (max-width: 440px) { .fc-chips > span { display: none; } .chip { padding: 0 13px; } .fc-chips { gap: 6px; } }
-    @media (prefers-reduced-motion: reduce) { .skel, .me-dot { animation: none; } }
+    @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
   </style>
-<link rel="stylesheet" href="/assets/responsive.css?v=7" />
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Study Space", "item": "https://study.mrharshit.in/"}, {"@type": "ListItem", "position": 2, "name": "Find Study Centers", "item": "https://study.mrharshit.in/find-centers"}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Study Space","item":"https://libstudy.cc.cd/"},{"@type":"ListItem","position":2,"name":"Find Study Centers","item":"https://libstudy.cc.cd/find-centers"}]}</script>
 </head>
-<body class="auth-body theme-student fc-body">
+<body>
 
-<header class="fc-head">
-  <a class="brand" href="/index.html"><span class="brand-mark" data-icon="book"></span><span class="brand-name">Study Space</span></a>
+<header class="top"><div class="top-in">
+  <a class="brand" href="/index.html"><span class="brand-mark"><svg class="i" viewBox="0 0 24 24"><path d="M4 19.5V5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2"/><path d="M4 19.5A2 2 0 0 0 6 21h13"/></svg></span>Study Space</a>
   <nav>
-    <a href="/index.html" class="hide-sm"><span class="ic" data-icon="home"></span>Home</a>
-    <span data-auth="out" class="hidden" style="display:flex;gap:4px">
-      <a href="/login.html">Sign in</a>
-      <a href="/create-center.html" class="cta hide-sm">List your center</a>
-    </span>
-    <span data-auth="in" class="hidden" style="display:flex;gap:4px">
-      <a data-dashboard-link href="/index.html" class="cta">Dashboard</a>
-    </span>
+    <a href="/index.html" class="hide-sm">Home</a>
+    <span data-auth="out" class="hidden" style="display:flex;gap:4px"><a href="/login.html">Sign in</a><a href="/create-center.html" class="cta hide-sm">List your center</a></span>
+    <span data-auth="in" class="hidden" style="display:flex;gap:4px"><a data-dashboard-link href="/index.html" class="cta">Dashboard</a></span>
   </nav>
-</header>
+</div></header>
 
-<div class="fc">
-  <section class="fc-panel" aria-label="Study centers">
-    <div class="fc-top">
-      <h1>Find study centers near you</h1>
-      <p>Search by area, city, PIN code or center name — or let us find the closest ones to you.</p>
+<section class="hero"><div class="hero-in">
+  <h1>Find the right study center</h1>
+  <p>Search by center name, area, city, state or PIN code. Compare monthly fees, shifts and open seats — then send an admission request without leaving this page.</p>
+  <div class="sbar">
+    <label class="sbox" for="q">
+      <svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+      <input id="q" type="search" autocomplete="off" enterkeyhint="search" placeholder="Center name, area, city, state or PIN code" aria-label="Search study centers" />
+      <button class="x hidden" id="q-x" type="button" aria-label="Clear search"><svg class="i" viewBox="0 0 24 24" style="width:14px;height:14px"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+    </label>
+    <button class="btn-near" id="near" type="button" aria-pressed="false"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="8"/></svg><span id="near-l">Near me</span></button>
+  </div>
+  <div class="hints" id="hints"></div>
+</div></section>
 
-      <div class="fc-search">
-        <div class="inp">
-          <span class="ico" data-icon="search"></span>
-          <input id="q" type="search" placeholder="Area, city, PIN or center name" autocomplete="off" enterkeyhint="search" aria-label="Search study centers" />
-        </div>
-        <button id="near-btn" class="btn" type="button"><span class="lbl"><span class="ic" data-icon="gps" style="vertical-align:-3px;margin-right:6px"></span>Use my current location</span></button>
-      </div>
+<main class="wrap">
+  <section class="filters" aria-label="Filters">
+    <div class="frow">
+      <div class="fld"><label for="f-state">State</label><select id="f-state"><option value="">All states</option></select></div>
+      <div class="fld"><label for="f-city">City</label><select id="f-city"><option value="">All cities</option></select></div>
+      <div class="fld"><label>Monthly fee (₹)</label><div class="price-pair"><input id="f-min" type="number" inputmode="numeric" min="0" placeholder="Min" aria-label="Minimum monthly fee" /><span>–</span><input id="f-max" type="number" inputmode="numeric" min="0" placeholder="Max" aria-label="Maximum monthly fee" /></div></div>
+      <div class="fld" id="rad-f"><label for="f-rad">Distance</label><select id="f-rad"><option value="">Any distance</option><option value="5">Within 5 km</option><option value="10">Within 10 km</option><option value="25">Within 25 km</option><option value="50">Within 50 km</option></select></div>
+    </div>
+    <div class="fline" id="chips">
+      <span class="lab">Budget</span>
+      <button class="chip" data-p="0-500" aria-pressed="false">Under ₹500</button>
+      <button class="chip" data-p="500-1000" aria-pressed="false">₹500 – 1,000</button>
+      <button class="chip" data-p="1000-1500" aria-pressed="false">₹1,000 – 1,500</button>
+      <button class="chip" data-p="1500-" aria-pressed="false">₹1,500+</button>
+      <span class="sep"></span>
+      <span class="lab">Timing</span>
+      <button class="chip" data-b="morning" aria-pressed="false">Morning</button>
+      <button class="chip" data-b="afternoon" aria-pressed="false">Afternoon</button>
+      <button class="chip" data-b="evening" aria-pressed="false">Evening</button>
+      <button class="chip" data-b="night" aria-pressed="false">Night</button>
+      <span class="sep"></span>
+      <button class="chip" id="avail" aria-pressed="false">Seats available</button>
+      <button class="link-btn hidden" id="clear" type="button">Clear all filters</button>
+    </div>
+  </section>
 
-      <div class="fc-chips" role="group" aria-label="Search radius">
-        <span>Within</span>
-        <button class="chip" data-r="5" aria-pressed="false">5 km</button>
-        <button class="chip" data-r="10" aria-pressed="false">10 km</button>
-        <button class="chip" data-r="25" aria-pressed="true">25 km</button>
-        <button class="chip" data-r="50" aria-pressed="false">50 km</button>
+  <div class="bar">
+    <h2 id="heading">Study centers<small id="count"></small></h2>
+    <div class="bar-r">
+      <select id="sort" aria-label="Sort results">
+        <option value="new">Newest first</option>
+        <option value="near">Nearest first</option>
+        <option value="price_low">Fee: low to high</option>
+        <option value="price_high">Fee: high to low</option>
+        <option value="seats">Most seats open</option>
+        <option value="name">Name A–Z</option>
+      </select>
+      <div class="seg" role="group" aria-label="View">
+        <button id="v-list" aria-pressed="true"><svg class="i" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg>List</button>
+        <button id="v-map" aria-pressed="false"><svg class="i" viewBox="0 0 24 24"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.800 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>Map</button>
       </div>
     </div>
+  </div>
+  <div id="note"></div>
+  <div id="grid" class="grid" aria-live="polite"></div>
+  <div id="mapwrap" class="mapwrap hidden"><div id="map"></div><div class="ph" id="map-ph">Loading map…</div></div>
+  <div class="cta-band hidden" id="cta"><div><b>Run a study center or library?</b><span>List it here for free so students nearby can find and join you.</span></div><a href="/create-center.html">List my center</a></div>
+</main>
 
-    <div id="fc-status" class="fc-status" role="status" aria-live="polite" hidden></div>
-    <div class="fc-count"><span id="fc-heading">Study centers</span><span><b id="fc-num">0</b> found</span></div>
-    <div id="fc-list" class="fc-list"></div>
-  </section>
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="d-t" aria-hidden="true">
+  <div class="d-head">
+    <button class="icon-btn" id="d-back" aria-label="Back to results"><svg class="i" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></button>
+    <div class="t" id="d-t">Center details</div>
+    <button class="icon-btn" id="d-share" aria-label="Copy link to this center"><svg class="i" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg></button>
+    <button class="icon-btn" id="d-x" aria-label="Close"><svg class="i" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+  </div>
+  <div class="d-scroll" id="d-scroll"><div class="d-main" id="d-body"></div></div>
+  <div class="d-bar hidden" id="d-bar"></div>
+</aside>
 
-  <section class="fc-map">
-    <div id="fc-map" aria-label="Map of study centers"></div>
-    <div class="ph" id="fc-ph"><div><b>Loading map…</b>Just a moment.</div></div>
-  </section>
-</div>
-
-<script src="/assets/main.js?v=10"></script>
-<script src="/assets/auth.js?v=2"></script>
+<script src="/assets/main.js?v=20261223"></script>
 <script src="/assets/location.js?v=1"></script>
-<script src="/assets/vendor/motion.js?v=1" defer></script>
-<script src="/assets/fx.js?v=1" defer></script>
 <script>
 (function () {
   const $ = (id) => document.getElementById(id);
-  const esc = LocationKit.esc;
-  const ICON = AuthUI.ICONS;
+  const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const inr = (n) => "₹" + Math.round(n).toLocaleString("en-IN");
+  const url = (u) => (/^(https?:)?\/\//i.test(u) || /^\//.test(u)) ? u : "";
+  const I = {
+    pin: '<svg class="i" viewBox="0 0 24 24"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>',
+    clock: '<svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+    seat: '<svg class="i" viewBox="0 0 24 24"><path d="M6 11V6a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v5M4 11h16v5H4zM6 16v4M18 16v4"/></svg>',
+    phone: '<svg class="i" viewBox="0 0 24 24"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/></svg>',
+    mail: '<svg class="i" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>',
+    globe: '<svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>',
+    check: '<svg class="i" viewBox="0 0 24 24"><path d="m5 13 4 4L19 7"/></svg>',
+    nav: '<svg class="i" viewBox="0 0 24 24"><path d="m3 11 18-8-8 18-2-8z"/></svg>',
+    wa: '<svg class="i" viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 1-13.4 7.8L3 21l1.3-4.4A9 9 0 1 1 21 12z"/></svg>',
+    arrow: '<svg class="i" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
+    user: '<svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>',
+  };
+  const BAND = { morning: "Morning", afternoon: "Afternoon", evening: "Evening", night: "Night" };
 
-  let radius = 25;
-  let origin = null;          // { lat, lng, label }  — the user's location or a searched place
-  let centers = [];
-  let map = null, libs = null, markers = new Map(), meMarker = null, infoWindow = null;
-  let mapReady = false;
-  let reqToken = 0;
-
-  // ---------------- status + list helpers ----------------
-  function status(msg, kind) {
-    const el = $("fc-status");
-    if (!msg) { el.hidden = true; return; }
-    el.hidden = false;
-    el.className = "fc-status " + (kind || "");
-    el.innerHTML = (kind === "load" ? '<span class="sp"></span>' : "") + `<span>${msg}</span>`;
-  }
-  function skeleton() { $("fc-list").innerHTML = '<div class="skel"></div><div class="skel"></div><div class="skel"></div>'; }
-
-  const fmtDist = (d) => (d == null ? "" : d < 0.1 ? "< 0.1 km" : d + " km");
-  const initial = (s) => ((s || "?").trim()[0] || "?").toUpperCase();
-
-  function ctaCard() {
-    return `<div class="list-cta" data-fx>
-      <span class="ei">${ICON.building}</span>
-      <div><b>Run a study center?</b><span>Add it to this map so students nearby can find you — free.</span></div>
-      <a href="/create-center.html">Add mine</a></div>`;
-  }
-
-  function cardHtml(c) {
-    const call = c.phone ? `<a href="tel:${esc(c.phone)}" onclick="event.stopPropagation()">${ICON.phone}Call</a>` : "";
-    const dir = c.directionsUrl ? `<a class="primary" href="${esc(c.directionsUrl)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">${ICON.navigate}Directions</a>` : "";
-    const show = c.latitude != null ? `<button type="button" data-show="${esc(c._id)}">${ICON.pin}On map</button>` : "";
-    return `<article class="cc" data-id="${esc(c._id)}" data-fx tabindex="0" aria-label="${esc(c.name)}">
-      <div class="cc-top">
-        <div class="cc-av">${esc(initial(c.name))}</div>
-        <div style="min-width:0;flex:1">
-          <h3>${esc(c.name)}</h3>
-          <div class="addr">${esc(c.fullAddress || "Address not added yet")}</div>
-        </div>
-        ${c.distanceKm != null ? `<span class="dist">${fmtDist(c.distanceKm)}</span>` : ""}
-      </div>
-      ${c.tagline ? `<div class="tag">${esc(c.tagline)}</div>` : ""}
-      <div class="cc-actions">${dir}${show}${call}</div>
-    </article>`;
-  }
-
-  function renderList(extraNotice) {
-    const list = $("fc-list");
-    if (!centers.length) {
-      list.innerHTML = `<div class="empty" data-fx>
-          <div class="ei">${ICON.pin}</div>
-          <b>No study centers found here yet</b>
-          <p>Try a bigger radius, search a nearby city — or be the first to put your center on the map.</p>
-          <a class="btn" href="/create-center.html"><span class="lbl">List my study center</span></a>
-        </div>`;
-    } else {
-      list.innerHTML = (extraNotice || "") + centers.map(cardHtml).join("") + ctaCard();
-    }
-    $("fc-num").textContent = "0";
-    window.FX ? FX.countUp($("fc-num"), centers.length, 600) : ($("fc-num").textContent = centers.length);
-    window.FX && FX.enter(list, { stagger: 0.05, y: 10 });
-  }
+  const S = { q: "", state: "", city: "", min: "", max: "", band: "", avail: false, radius: "", sort: "new", view: "list", origin: null };
+  let centers = [], options = { states: [], cities: [] }, token = 0, me = null, openId = null, lastFocus = null;
+  let map = null, libs = null, markers = [], mapReady = false, meMarker = null, mapTried = false, info = null;
 
   // ---------------- data ----------------
-  async function fetchCenters(params) {
-    const qs = new URLSearchParams(params).toString();
-    const { data } = await api("/organizations/nearby" + (qs ? "?" + qs : ""));
-    return data.centers;
-  }
-
-  async function search({ q = "", useOrigin = true } = {}) {
-    const my = ++reqToken;
-    skeleton(); status("");
+  async function load() {
+    const my = ++token;
+    $("grid").classList.remove("hidden");
+    if (!centers.length) $("grid").innerHTML = '<div class="skel"></div><div class="skel"></div><div class="skel"></div>';
+    const p = new URLSearchParams();
+    if (S.q) p.set("q", S.q);
+    if (S.state) p.set("state", S.state);
+    if (S.city) p.set("city", S.city);
+    if (S.min !== "") p.set("minPrice", S.min);
+    if (S.max !== "") p.set("maxPrice", S.max);
+    if (S.band) p.set("band", S.band);
+    if (S.avail) p.set("available", "1");
+    if (S.origin) { p.set("lat", S.origin.lat); p.set("lng", S.origin.lng); if (S.radius) p.set("radius", S.radius); }
+    p.set("sort", S.sort === "near" && !S.origin ? "new" : S.sort);
     try {
-      const params = {};
-      if (q) params.q = q;
-      if (origin && useOrigin) { params.lat = origin.lat; params.lng = origin.lng; params.radius = radius; }
-      let list = await fetchCenters(params);
-      if (my !== reqToken) return;
-
-      let notice = "";
-      let heading = "Study centers";
-      if (origin && useOrigin) heading = q ? `Matches for “${q}”` : `Near ${origin.label}`;
-      else heading = q ? `Matches for “${q}”` : "All study centers";
-
-      // Text search found nothing? Maybe it's a place name (e.g. a city) — look it up and search around it.
-      if (!list.length && q && q.length >= 3) {
-        status("Looking up that place…", "load");
-        const place = await LocationKit.geocodeText(q);
-        if (my !== reqToken) return;
-        if (place) {
-          origin = { lat: place.lat, lng: place.lng, label: place.city || q };
-          list = await fetchCenters({ lat: place.lat, lng: place.lng, radius });
-          if (my !== reqToken) return;
-          heading = `Near ${origin.label}`;
-        }
-        status("");
-      }
-
-      // Nothing within the radius? Show the nearest ones anyway, clearly labelled.
-      if (!list.length && origin && !q) {
-        const far = await fetchCenters({ lat: origin.lat, lng: origin.lng, radius: 500 });
-        if (my !== reqToken) return;
-        if (far.length) {
-          list = far.slice(0, 12);
-          notice = `<div class="fc-status warn" style="margin:0 0 12px"><span>No centers within ${radius} km — here are the nearest ones instead.</span></div>`;
-        }
-      }
-      centers = list;
-      $("fc-heading").textContent = heading;
-      renderList(notice);
-      drawMarkers();
-    } catch (err) {
-      if (my !== reqToken) return;
+      const { data } = await api("/organizations/directory?" + p.toString());
+      if (my !== token) return;
+      centers = data.centers; options = data.options;
+      fillOptions(); render();
+    } catch (e) {
+      if (my !== token) return;
       centers = [];
-      $("fc-list").innerHTML = "";
-      status(err.message || "Couldn't load study centers. Please try again.", "err");
-      $("fc-num").textContent = "0";
+      $("grid").innerHTML = `<div class="empty"><b>Couldn't load study centers</b><p>${esc(e.message || "Please check your connection and try again.")}</p><button class="btn" id="retry">Try again</button></div>`;
+      $("retry").onclick = load;
+      $("count").textContent = "";
     }
   }
 
-  // ---------------- map ----------------
-  async function initMap() {
-    const ok = await LocationKit.googleOk();
-    if (!ok) {
-      const cfg = await LocationKit.getConfig();
-      $("fc-ph").innerHTML = cfg.googleMapsKey
-        ? "<div><b>Map couldn't load</b>Google Maps didn't accept the key yet — check billing and the website restrictions. You can still browse the list and get directions.</div>"
-        : "<div><b>Map view is off</b>Add your Google Maps key in <code>config/config.php</code> to see centers on a map. The list, search and directions work without it.</div>";
-      return;
+  function fillOptions() {
+    const st = $("f-state"), ct = $("f-city");
+    const keepS = S.state, keepC = S.city;
+    st.innerHTML = '<option value="">All states</option>' + options.states.map((s) => `<option ${s === keepS ? "selected" : ""}>${esc(s)}</option>`).join("");
+    const cities = options.cities.filter((c) => !keepS || c.state === keepS);
+    ct.innerHTML = '<option value="">All cities</option>' + [...new Set(cities.map((c) => c.city))].map((c) => `<option ${c === keepC ? "selected" : ""}>${esc(c)}</option>`).join("");
+    // quick-search suggestions from real cities
+    const h = $("hints");
+    if (!h.dataset.done && options.cities.length) {
+      h.dataset.done = "1";
+      const top = [...new Set(options.cities.map((c) => c.city))].slice(0, 6);
+      h.innerHTML = "<span>Popular:</span>" + top.map((c) => `<button type="button" data-city="${esc(c)}">${esc(c)}</button>`).join("");
     }
+  }
+
+  // ---------------- list ----------------
+  function card(c) {
+    const place = [c.addressLine, c.city, c.state].filter(Boolean).join(", ") || "Address not added yet";
+    const free = c.freeSeats;
+    const seatPill = free == null ? "" : free === 0 ? '<span class="pill bad">Full right now</span>' : `<span class="pill ${free <= 5 ? "warn" : "ok"}">${I.seat}${free} seat slot${free === 1 ? "" : "s"} open</span>`;
+    const price = c.minPrice != null
+      ? `<div class="price"><small>Monthly from</small><b>${inr(c.minPrice)}</b><span>${c.maxPrice > c.minPrice ? ` – ${inr(c.maxPrice)}` : ""} / month</span></div>`
+      : `<div class="price none"><small>Monthly fee</small><b>Ask the center</b></div>`;
+    const cover = url(c.coverUrl);
+    return `<button class="cc" data-id="${esc(c._id)}" type="button" aria-label="View ${esc(c.name)}">
+      <div class="cc-cover ${cover ? "" : "ph"}" ${cover ? `style="background-image:url('${esc(cover)}')"` : ""}>${cover ? "" : `<b>${esc(c.name || "Study centre")}</b>`}${c.distanceKm != null ? `<span class="cc-dist">${c.distanceKm < 0.1 ? "< 0.1" : c.distanceKm} km away</span>` : ""}
+        <span class="cc-logo" ${url(c.logoUrl) ? `style="background-image:url('${esc(url(c.logoUrl))}')"` : ""}>${url(c.logoUrl) ? "" : esc((c.name || "?")[0].toUpperCase())}</span></div>
+      <div class="cc-body">
+        <h3>${esc(c.name)}</h3>
+        <div class="loc">${I.pin}<span>${esc(place)}${c.pincode ? " – " + esc(c.pincode) : ""}</span></div>
+        ${c.tagline ? `<div class="tag">${esc(c.tagline)}</div>` : ""}
+        <div class="pills">${seatPill}${c.shiftCount ? `<span class="pill">${I.clock}${c.shiftCount} shift${c.shiftCount === 1 ? "" : "s"}</span>` : ""}${c.bands.map((b) => `<span class="pill">${BAND[b]}</span>`).join("")}</div>
+      </div>
+      <div class="cc-foot">${price}<span class="view">View details ${I.arrow}</span></div>
+    </button>`;
+  }
+
+  function activeCount() { return ["q", "state", "city", "min", "max", "band", "radius"].filter((k) => S[k] !== "").length + (S.avail ? 1 : 0); }
+
+  function render() {
+    const n = centers.length;
+    $("count").textContent = n ? `· ${n} found` : "";
+    $("clear").classList.toggle("hidden", !activeCount());
+    $("cta").classList.toggle("hidden", !n);
+    let head = "All study centers";
+    if (S.q) head = `Results for “${S.q}”`;
+    else if (S.city || S.state) head = "Study centers in " + [S.city, S.state].filter(Boolean).join(", ");
+    else if (S.origin) head = "Study centers near you";
+    $("heading").firstChild.nodeValue = head;
+    $("note").innerHTML = "";
+    if (!n) {
+      $("grid").innerHTML = `<div class="empty"><b>No study centers match</b><p>${activeCount() ? "Try removing a filter, widening the fee range, or searching a nearby city." : "No centers have been listed yet. Be the first to list yours."}</p>${activeCount() ? '<button class="btn" id="e-clear">Clear all filters</button>' : '<a class="btn" href="/create-center.html">List my center</a>'}</div>`;
+      const b = $("e-clear"); if (b) b.onclick = clearAll;
+    } else {
+      $("grid").innerHTML = centers.map(card).join("");
+    }
+    if (S.view === "map") drawMarkers();
+  }
+
+  // ---------------- search + filters wiring ----------------
+  let t = null;
+  const sync = () => { $("q-x").classList.toggle("hidden", !$("q").value); };
+  $("q").addEventListener("input", () => { sync(); clearTimeout(t); t = setTimeout(() => { S.q = $("q").value.trim(); load(); }, 320); });
+  $("q").addEventListener("keydown", (e) => { if (e.key === "Enter") { clearTimeout(t); S.q = $("q").value.trim(); load(); } });
+  $("q-x").onclick = () => { $("q").value = ""; S.q = ""; sync(); load(); $("q").focus(); };
+  $("hints").addEventListener("click", (e) => { const b = e.target.closest("[data-city]"); if (!b) return; S.city = b.dataset.city; const m = options.cities.find((c) => c.city === S.city); if (m) S.state = m.state; load(); });
+
+  $("f-state").onchange = (e) => { S.state = e.target.value; S.city = ""; load(); };
+  $("f-city").onchange = (e) => { S.city = e.target.value; load(); };
+  let pt = null;
+  function priceInput() { clearTimeout(pt); pt = setTimeout(() => { S.min = $("f-min").value.trim(); S.max = $("f-max").value.trim(); markPrice(); load(); }, 350); }
+  $("f-min").oninput = priceInput; $("f-max").oninput = priceInput;
+  function markPrice() { document.querySelectorAll("[data-p]").forEach((b) => { const [a, z] = b.dataset.p.split("-"); b.setAttribute("aria-pressed", String((S.min || "") === (a === "0" ? "" : a) && S.max === z && (S.min !== "" || S.max !== ""))); }); }
+  document.querySelectorAll("[data-p]").forEach((b) => b.onclick = () => {
+    const [a, z] = b.dataset.p.split("-"); const on = b.getAttribute("aria-pressed") === "true";
+    S.min = on ? "" : (a === "0" ? "" : a); S.max = on ? "" : z;
+    $("f-min").value = S.min; $("f-max").value = S.max; markPrice(); load();
+  });
+  document.querySelectorAll("[data-b]").forEach((b) => b.onclick = () => {
+    const on = b.getAttribute("aria-pressed") === "true"; S.band = on ? "" : b.dataset.b;
+    document.querySelectorAll("[data-b]").forEach((x) => x.setAttribute("aria-pressed", String(x === b && !on))); load();
+  });
+  $("avail").onclick = () => { S.avail = !S.avail; $("avail").setAttribute("aria-pressed", String(S.avail)); load(); };
+  $("f-rad").onchange = (e) => { S.radius = e.target.value; load(); };
+  $("sort").onchange = (e) => { S.sort = e.target.value; load(); };
+  function clearAll() {
+    Object.assign(S, { q: "", state: "", city: "", min: "", max: "", band: "", avail: false, radius: "" });
+    $("q").value = ""; $("f-min").value = ""; $("f-max").value = ""; $("f-rad").value = ""; sync();
+    document.querySelectorAll(".chip").forEach((c) => c.setAttribute("aria-pressed", "false")); load();
+  }
+  $("clear").onclick = clearAll;
+
+  // near me
+  $("near").onclick = () => {
+    if (S.origin) { S.origin = null; S.radius = ""; $("f-rad").value = ""; $("near").setAttribute("aria-pressed", "false"); $("near-l").textContent = "Near me"; if (S.sort === "near") { S.sort = "new"; $("sort").value = "new"; } load(); return; }
+    if (!navigator.geolocation) return toastNote("This browser can't share its location — search your city instead.", "warn");
+    if (!window.isSecureContext) return toastNote("Location only works on a secure (https) page.", "warn");
+    $("near-l").textContent = "Locating…";
+    navigator.geolocation.getCurrentPosition((pos) => {
+      S.origin = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+      S.sort = "near"; $("sort").value = "near";
+      $("near").setAttribute("aria-pressed", "true"); $("near-l").textContent = "Near me ✓"; load();
+    }, (err) => {
+      $("near-l").textContent = "Near me";
+      toastNote({ 1: "Location is blocked. Allow it in your browser's address bar, or search your city.", 2: "Couldn't work out your location. Check GPS, or search your city.", 3: "Locating took too long. Try again or search your city." }[err.code] || "Couldn't get your location.", "warn");
+    }, { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 });
+  };
+  function toastNote(msg, kind) { $("note").innerHTML = `<div class="notice ${kind || ""}">${esc(msg)}</div>`; }
+
+  // ---------------- list / map toggle ----------------
+  function setView(v) {
+    S.view = v;
+    $("v-list").setAttribute("aria-pressed", String(v === "list")); $("v-map").setAttribute("aria-pressed", String(v === "map"));
+    $("grid").classList.toggle("hidden", v === "map"); $("mapwrap").classList.toggle("hidden", v !== "map");
+    if (v === "map") { initMap().then(drawMarkers); }
+  }
+  $("v-list").onclick = () => setView("list"); $("v-map").onclick = () => setView("map");
+
+  async function initMap() {
+    if (mapReady || mapTried) return; mapTried = true;
     try {
+      const ok = await LocationKit.googleOk();
+      if (!ok) { $("map-ph").innerHTML = "<div><b>Map view isn't available</b><br>Use the list to browse and open any center for directions.</div>"; return; }
       const cfg = await LocationKit.getConfig();
       const [maps, marker] = await Promise.all([google.maps.importLibrary("maps"), google.maps.importLibrary("marker")]);
       libs = { maps, marker };
-      map = new maps.Map($("fc-map"), {
-        center: { lat: 22.9734, lng: 78.6569 }, zoom: 5, mapId: cfg.googleMapId || "DEMO_MAP_ID",
-        disableDefaultUI: true, zoomControl: true, fullscreenControl: true, streetViewControl: false, mapTypeControl: false,
-        gestureHandling: "greedy", clickableIcons: false,
-      });
-      infoWindow = new google.maps.InfoWindow();
-      $("fc-ph").style.display = "none";
-      mapReady = true;
-      drawMarkers();
-    } catch (e) {
-      console.warn("[Study Space] map init failed", e);
-      $("fc-ph").innerHTML = "<div><b>Map couldn't load</b>You can still browse the list and get directions.</div>";
-    }
+      map = new maps.Map($("map"), { center: { lat: 22.97, lng: 78.65 }, zoom: 5, mapId: cfg.googleMapId || "DEMO_MAP_ID", disableDefaultUI: true, zoomControl: true, fullscreenControl: true, gestureHandling: "greedy", clickableIcons: false });
+      info = new google.maps.InfoWindow();
+      $("map-ph").classList.add("hidden"); mapReady = true;
+    } catch (e) { $("map-ph").innerHTML = "<div><b>Map couldn't load</b><br>The list still works.</div>"; }
   }
-  document.addEventListener("gmaps-auth-failure", () => {
-    $("fc-ph").style.display = "grid";
-    $("fc-ph").innerHTML = "<div><b>Map couldn't load</b>Google Maps didn't accept the key yet — check billing and the website restrictions. The list still works.</div>";
-  });
-
   function drawMarkers() {
     if (!mapReady) return;
-    markers.forEach((m) => (m.map = null));
-    markers.clear();
-    const { AdvancedMarkerElement, PinElement } = libs.marker;
-    const bounds = new google.maps.LatLngBounds();
-    let any = false;
-
+    markers.forEach((m) => (m.map = null)); markers = [];
+    const { AdvancedMarkerElement, PinElement } = libs.marker, b = new google.maps.LatLngBounds(); let any = false;
     centers.forEach((c) => {
       if (c.latitude == null) return;
-      const pin = new PinElement({ background: "#4f46e5", borderColor: "#ffffff", glyphColor: "#ffffff" });
-      const m = new AdvancedMarkerElement({ map, position: { lat: c.latitude, lng: c.longitude }, content: pin.element, title: c.name });
-      m.addListener("click", () => select(c._id, { fromMarker: true }));
-      markers.set(c._id, m);
-      bounds.extend({ lat: c.latitude, lng: c.longitude });
-      any = true;
+      const m = new AdvancedMarkerElement({ map, position: { lat: c.latitude, lng: c.longitude }, content: new PinElement({ background: "#4f46e5", borderColor: "#fff", glyphColor: "#fff" }).element, title: c.name });
+      m.addListener("click", () => {
+        info.setContent(`<div style="font-family:var(--font);max-width:220px"><b>${esc(c.name)}</b><div style="font-size:12.5px;color:#475569;margin:3px 0 7px">${esc(c.city || "")}${c.minPrice != null ? " · from " + inr(c.minPrice) + "/mo" : ""}</div><a href="#c=${esc(c._id)}" style="font-weight:700;color:#2563eb;text-decoration:none">View details →</a></div>`);
+        info.open({ map, anchor: m });
+      });
+      markers.push(m); b.extend({ lat: c.latitude, lng: c.longitude }); any = true;
     });
+    if (S.origin) { if (meMarker) meMarker.map = null; const d = document.createElement("div"); d.className = "me-dot"; meMarker = new AdvancedMarkerElement({ map, position: S.origin, content: d, title: "You are here" }); b.extend(S.origin); any = true; }
+    if (any) { map.fitBounds(b, { top: 50, right: 40, bottom: 40, left: 40 }); google.maps.event.addListenerOnce(map, "idle", () => { if (map.getZoom() > 15) map.setZoom(15); }); }
+  }
 
-    if (origin) {
-      if (meMarker) meMarker.map = null;
-      const dot = document.createElement("div"); dot.className = "me-dot";
-      meMarker = new AdvancedMarkerElement({ map, position: { lat: origin.lat, lng: origin.lng }, content: dot, title: "You are here", zIndex: 1 });
-      bounds.extend({ lat: origin.lat, lng: origin.lng });
-      any = true;
-    }
-    if (any) {
-      map.fitBounds(bounds, { top: 60, right: 40, bottom: 40, left: 40 });
-      google.maps.event && google.maps.event.addListenerOnce && google.maps.event.addListenerOnce(map, "idle", () => { if (map.getZoom() > 16) map.setZoom(16); });
+  // ---------------- detail drawer ----------------
+  $("grid").addEventListener("click", (e) => { const c = e.target.closest(".cc"); if (c) openCenter(c.dataset.id, c); });
+
+  function openCenter(id, from) {
+    lastFocus = from || document.activeElement;
+    if (location.hash !== "#c=" + id) history.pushState({ c: id }, "", "#c=" + id);
+    showDrawer(id);
+  }
+  function closeCenter(fromPop) {
+    if (!openId) return;
+    openId = null;
+    $("drawer").classList.remove("on"); $("scrim").classList.remove("on"); $("drawer").setAttribute("aria-hidden", "true"); document.body.classList.remove("lock");
+    if (!fromPop && /^#c=/.test(location.hash)) history.back();
+    if (lastFocus && lastFocus.focus) try { lastFocus.focus({ preventScroll: true }); } catch (e) {}
+  }
+  $("d-x").onclick = () => closeCenter(); $("d-back").onclick = () => closeCenter(); $("scrim").onclick = () => closeCenter();
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && openId) closeCenter(); });
+  window.addEventListener("popstate", () => { const m = location.hash.match(/^#c=(\d+)/); if (m) showDrawer(m[1]); else closeCenter(true); });
+  $("d-share").onclick = async () => {
+    const link = location.origin + location.pathname + "#c=" + openId;
+    try { if (navigator.share) { await navigator.share({ title: $("d-t").textContent, url: link }); return; } await navigator.clipboard.writeText(link); $("d-share").title = "Link copied"; $("d-share").style.color = "var(--ok)"; setTimeout(() => { $("d-share").style.color = ""; }, 1500); } catch (e) {}
+  };
+
+  async function showDrawer(id) {
+    openId = id;
+    $("drawer").classList.add("on"); $("scrim").classList.add("on"); $("drawer").setAttribute("aria-hidden", "false"); document.body.classList.add("lock");
+    $("d-bar").classList.add("hidden"); $("d-scroll").scrollTop = 0;
+    const known = centers.find((c) => c._id === String(id));
+    $("d-t").textContent = known ? known.name : "Loading…";
+    $("d-body").innerHTML = '<div class="skel" style="height:220px"></div><div class="skel" style="height:120px"></div><div class="skel" style="height:260px"></div>';
+    try {
+      const { data: c } = await api("/organizations/" + encodeURIComponent(id));
+      if (openId !== id && openId !== String(id)) return;
+      renderDetail(c);
+    } catch (e) {
+      $("d-body").innerHTML = `<div class="empty"><b>This center isn't available</b><p>${esc(e.message || "It may have been removed or paused.")}</p><button class="btn" id="d-close2">Back to results</button></div>`;
+      $("d-close2").onclick = () => closeCenter();
     }
   }
 
-  function select(id, o) {
-    o = o || {};
-    document.querySelectorAll(".cc.sel").forEach((n) => n.classList.remove("sel"));
-    const card = document.querySelector(`.cc[data-id="${CSS.escape(id)}"]`);
-    if (card) {
-      card.classList.add("sel");
-      if (o.fromMarker) card.scrollIntoView({ behavior: "smooth", block: "nearest" });
-    }
-    const c = centers.find((x) => x._id === id);
-    if (c && mapReady && c.latitude != null) {
-      if (!o.fromMarker) { map.panTo({ lat: c.latitude, lng: c.longitude }); if ((map.getZoom() || 0) < 15) map.setZoom(15); }
-      infoWindow.setContent(`<div class="iw"><b>${esc(c.name)}</b><p>${esc(c.fullAddress)}</p>${c.directionsUrl ? `<a href="${esc(c.directionsUrl)}" target="_blank" rel="noopener">Get directions →</a>` : ""}</div>`);
-      infoWindow.open({ map, anchor: markers.get(id) });
-    }
+  function renderDetail(c) {
+    $("d-t").textContent = c.name;
+    document.title = c.name + " — Study Space";
+    const place = [c.addressLine, c.city, c.state].filter(Boolean).join(", ") + (c.pincode ? " – " + c.pincode : "");
+    const gal = (c.gallery || []).map((g) => url(g.url || g)).filter(Boolean);
+    const cover = url(c.coverUrl), poster = url(c.posterUrl);
+    const posters = (c.posters || []).map(url).filter(Boolean);
+    const imgs = posters.length ? posters : (cover ? [cover] : []);
+    const hero = imgs.length ? `<div class="gal" data-carousel>${imgs.map((u) => `<img src="${esc(u)}" alt="${esc(c.name)} banner">`).join("")}</div>` : `<div class="gal ph">${esc((c.name || "?").charAt(0))}</div>`;
+    const photos = gal.length ? `<section class="sec" id="s-gallery"><h3>Gallery (${gal.length})</h3><div class="pics">${gal.map((u) => `<img src="${esc(u)}" alt="${esc(c.name)} photo" loading="lazy" data-zoom>`).join("")}</div></section>` : "";
+
+    const phoneDigits = (c.phone || "").replace(/\D/g, "").slice(-10), wa = (c.whatsapp || c.phone || "").replace(/\D/g, "").slice(-10);
+    const q = encodeURIComponent([c.name, place].filter(Boolean).join(" "));
+    const mapsLink = c.latitude != null ? c.directionsUrl : (place ? "https://www.google.com/maps/search/?api=1&query=" + q : "");
+
+    const fullLink = `<a class="btn ghost sm" href="/center.html?org=${encodeURIComponent(c._id)}" target="_blank" rel="noopener">Open full page in new tab ↗</a>`;
+    const totalFree = c.freeSeats;
+    const stats = `<div class="stats">
+      <div class="stat"><small>Monthly fee</small><b>${c.minPrice != null ? inr(c.minPrice) : "—"}</b><span>${c.minPrice != null ? (c.maxPrice > c.minPrice ? "up to " + inr(c.maxPrice) : "per shift") : "ask the center"}</span></div>
+      <div class="stat"><small>Seats</small><b>${c.totalSeats || "—"}</b><span>${totalFree != null ? totalFree + " slots open today" : "total seats"}</span></div>
+      <div class="stat"><small>Shifts</small><b>${c.shiftCount || "—"}</b><span>${(c.bands || []).map((b) => BAND[b]).join(" · ") || "not added"}</span></div>
+      <div class="stat"><small>Students</small><b>${c.activeStudents || 0}</b><span>${c.since ? "since " + esc(c.since) : "active now"}</span></div></div>`;
+
+    const plans = (c.shifts && c.shifts.length) ? c.shifts.map((s) => {
+      const pct = s.capacity > 0 ? Math.round(((s.capacity - s.free) / s.capacity) * 100) : 0;
+      const cls = s.free === 0 ? "full" : (s.capacity && s.free / s.capacity < .2 ? "low" : "");
+      return `<div class="plan"><div><b>${esc(s.name)}</b><div class="tm">${esc(s.start)} – ${esc(s.end)}</div></div>
+        <div class="pr">${s.price > 0 ? inr(s.price) : "Ask"}<small> / month</small></div>
+        ${s.capacity != null ? `<div class="av"><div class="bar-av ${cls}"><i style="width:${pct}%"></i></div><div class="tm" style="margin-top:3px">${s.free === 0 ? "No seats free" : s.free + " of " + s.capacity + " seats free"}</div></div>` : ""}</div>`;
+    }).join("") : '<p style="color:var(--muted)">This center has not published its shifts yet. Send a request and they will share the fees.</p>';
+    const bundles = (c.bundles || []).length ? `<h3 style="margin-top:18px">Packages</h3>` + c.bundles.map((b) => `<div class="plan"><div><b>${esc(b.name)}</b><div class="tm">Combined shifts</div></div><div class="pr">${inr(b.price)}<small> / month</small></div></div>`).join("") : "";
+
+    const feats = (c.features || []).length ? `<section class="sec" id="s-fac"><h3>Facilities</h3><div class="feat">${c.features.map((f) => `<div>${I.check}${esc(f)}</div>`).join("")}</div></section>` : "";
+    const notices = (c.notices || []).length ? c.notices.map((n) => `<div class="ntc">📢 ${esc(n.message)}</div>`).join("") : "";
+    const SOC = { instagram: "Instagram", facebook: "Facebook", youtube: "YouTube", x: "X", telegram: "Telegram", linkedin: "LinkedIn", whatsapp: "WhatsApp", website: "Website" };
+    const social = Object.keys(c.social || {}).filter((k) => SOC[k] && url(c.social[k])).map((k) => `<a href="${esc(c.social[k])}" target="_blank" rel="noopener nofollow">${SOC[k]}</a>`).join("");
+
+    const contact = `<section class="sec" id="s-contact"><h3>Contact & location</h3>
+      ${place ? `<div class="crow">${I.pin}<div>${esc(place)}${mapsLink ? `<br><a href="${esc(mapsLink)}" target="_blank" rel="noopener">Get directions</a>` : ""}</div></div>` : ""}
+      ${c.openingHours ? `<div class="crow">${I.clock}<div>${esc(c.openingHours)}</div></div>` : ""}
+      ${phoneDigits ? `<div class="crow">${I.phone}<div><a href="tel:+91${phoneDigits}">${esc(c.phone)}</a>${c.altPhone ? " · " + esc(c.altPhone) : ""}</div></div>` : ""}
+      ${c.email ? `<div class="crow">${I.mail}<div><a href="mailto:${esc(c.email)}">${esc(c.email)}</a></div></div>` : ""}
+      ${url(c.website) ? `<div class="crow">${I.globe}<div><a href="${esc(c.website)}" target="_blank" rel="noopener nofollow">${esc(c.website.replace(/^https?:\/\//, ""))}</a></div></div>` : ""}
+      ${social ? `<div class="soc">${social}</div>` : ""}
+      ${c.latitude != null ? `<div class="mini-map"><iframe loading="lazy" title="Map" referrerpolicy="no-referrer-when-downgrade" src="https://maps.google.com/maps?q=${c.latitude},${c.longitude}&z=15&output=embed"></iframe></div>` : ""}
+    </section>`;
+
+    $("d-body").innerHTML = `${hero}
+      <div class="d-title"><div class="d-logo" ${url(c.logoUrl) ? `style="background-image:url('${esc(url(c.logoUrl))}')"` : ""}>${url(c.logoUrl) ? "" : esc((c.name || "?")[0].toUpperCase())}</div>
+        <div><h2 id="d-h">${esc(c.name)}</h2><p>${esc(place || "Address not added yet")}</p>${c.tagline ? `<p style="color:var(--ink2);margin-top:6px">${esc(c.tagline)}</p>` : ""}</div></div>
+      ${stats}${notices}
+      ${fullLink}<nav class="snav" aria-label="Sections">${gal.length ? '<a href="#s-gallery" data-go>Gallery</a>' : ""}<a href="#s-plans" data-go>Fees & shifts</a>${c.about ? '<a href="#s-about" data-go>About</a>' : ""}${feats ? '<a href="#s-fac" data-go>Facilities</a>' : ""}<a href="#s-contact" data-go>Contact</a><a href="#s-join" data-go>Request admission</a></nav>
+      ${photos}
+      <section class="sec" id="s-plans"><h3>Monthly fees & shifts</h3>${plans}${bundles}<div class="note">Fees are per month. Final fee is confirmed by the center at admission.</div></section>
+      ${c.about ? `<section class="sec" id="s-about"><h3>About ${esc(c.name)}</h3><p>${esc(c.about)}</p></section>` : ""}
+      ${feats}${contact}
+      <section class="sec req" id="s-join"><h3>Request admission</h3><div id="join-box"></div></section>`;
+
+    document.querySelectorAll("#d-body [data-go]").forEach((a) => a.onclick = (e) => { e.preventDefault(); const t = $(a.getAttribute("href").slice(1)); if (t) $("d-scroll").scrollTo({ top: t.offsetTop - 56, behavior: "smooth" }); });
+
+    // sticky action bar
+    const bar = $("d-bar");
+    bar.innerHTML = `<div class="price ${c.minPrice == null ? "none" : ""}"><small>Monthly from</small><b>${c.minPrice != null ? inr(c.minPrice) : "Ask"}</b></div>
+      ${phoneDigits ? `<a class="btn ghost sm" href="tel:+91${phoneDigits}" aria-label="Call ${esc(c.name)}">${I.phone}</a>` : ""}
+      ${wa.length === 10 ? `<a class="btn ghost sm" href="https://wa.me/91${wa}" target="_blank" rel="noopener" aria-label="WhatsApp ${esc(c.name)}">${I.wa}</a>` : ""}
+      <button class="btn" id="go-join">Request admission</button>`;
+    bar.classList.remove("hidden");
+    $("go-join").onclick = () => $("d-scroll").scrollTo({ top: $("s-join").offsetTop - 56, behavior: "smooth" });
+    renderJoin(c);
   }
 
-  $("fc-list").addEventListener("click", (e) => {
-    const show = e.target.closest("[data-show]");
-    const card = e.target.closest(".cc");
-    if (show) { select(show.dataset.show); if (window.innerWidth < 900) window.scrollTo({ top: 0, behavior: "smooth" }); return; }
-    if (card && !e.target.closest("a")) select(card.dataset.id);
-  });
-  $("fc-list").addEventListener("keydown", (e) => { const card = e.target.closest(".cc"); if (card && e.key === "Enter") select(card.dataset.id); });
+  // ---------------- admission request ----------------
+  async function whoAmI() { if (me === null) { try { me = (await api("/auth/check")).data; } catch (e) { me = false; } } return me; }
 
-  // ---------------- near me (live location) ----------------
-  $("near-btn").addEventListener("click", () => {
-    const btn = $("near-btn");
-    if (!navigator.geolocation) { status("This browser can't share its location — search for your area instead.", "warn"); return; }
-    if (!window.isSecureContext) { status("Location only works on a secure (https) page.", "warn"); return; }
-    AuthUI.loading(btn, true);
-    status("Please tap <b>Allow</b> when your browser asks for your location…", "load");
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        AuthUI.loading(btn, false);
-        origin = { lat: pos.coords.latitude, lng: pos.coords.longitude, label: "you" };
-        $("q").value = "";
-        status("");
-        search({});
-      },
-      (err) => {
-        AuthUI.loading(btn, false);
-        const msg = { 1: "Location access is blocked. Tap the lock icon next to the web address, allow Location, then try again — or search your area above.",
-                      2: "Couldn't work out your location. Check GPS / location services, or search your area above.",
-                      3: "That took too long. Try again, or search your area above." }[err.code] || "Couldn't get your location.";
-        status(msg, "warn");
-      },
-      { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 }
-    );
-  });
+  async function renderJoin(c) {
+    const box = $("join-box");
+    const u = await whoAmI();
+    const opts = '<option value="">No preference</option>' + (c.shifts || []).map((s) => `<option value="${esc(s.name)}">${esc(s.name)} (${esc(s.start)} – ${esc(s.end)})${s.price > 0 ? " · " + inr(s.price) : ""}</option>`).join("") + (c.bundles || []).map((b) => `<option value="${esc(b.name)}">${esc(b.name)} · ${inr(b.price)}</option>`).join("");
+    const lead = `<div class="lead">Tell ${esc(c.name)} you want to join. They will call you to confirm your shift, seat and fee.</div>`;
 
-  // ---------------- search box + radius chips ----------------
-  let t = null;
-  $("q").addEventListener("input", () => {
-    clearTimeout(t);
-    const q = $("q").value.trim();
-    t = setTimeout(() => search({ q }), 380);
-  });
-  $("q").addEventListener("keydown", (e) => { if (e.key === "Enter") { clearTimeout(t); search({ q: $("q").value.trim() }); } });
+    if (u && (u.role === "admin" || u.role === "staff")) {
+      box.innerHTML = `<div class="lead">You're signed in as a center admin, so you can't request admission here. Open a private window, or use a student account, to send a request.</div>`; return;
+    }
+    if (u && u.role === "student" && u.organizationId) {
+      box.innerHTML = `<div class="who">${I.check}You're already a member of a study center, so you can't send another request.</div>`; return;
+    }
+    const isStudent = !!(u && u.role === "student");
+    const msgField = `<div><label for="j-shift">Preferred shift or package</label><select id="j-shift">${opts}</select></div>
+      <div><label for="j-msg">Message to the center <span style="font-weight:500;color:var(--muted)">(optional)</span></label><textarea id="j-msg" maxlength="500" placeholder="e.g. I'm preparing for SSC and want to start from next month."></textarea></div>`;
 
-  document.querySelectorAll(".chip").forEach((chip) =>
-    chip.addEventListener("click", () => {
-      radius = Number(chip.dataset.r);
-      document.querySelectorAll(".chip").forEach((c) => c.setAttribute("aria-pressed", String(c === chip)));
-      search({ q: $("q").value.trim() });
-    })
-  );
+    box.innerHTML = lead + `<form class="form" id="j-form" novalidate>
+      ${isStudent
+        ? `<div class="who">${I.user}Sending as ${esc(u.firstName)} ${esc(u.lastName || "")}${u.phone ? " · " + esc(u.phone) : ""}</div>`
+        : `<div class="two"><div><label for="j-name">Your name</label><input id="j-name" autocomplete="name" maxlength="120" required></div>
+           <div><label for="j-phone">Mobile number</label><input id="j-phone" type="tel" inputmode="numeric" autocomplete="tel" maxlength="14" placeholder="10-digit number" required></div></div>
+           <div><label for="j-email">Email <span style="font-weight:500;color:var(--muted)">(optional)</span></label><input id="j-email" type="email" autocomplete="email" maxlength="150"></div>`}
+      ${msgField}
+      <div class="err" id="j-err" role="alert"></div>
+      <button class="btn" id="j-go" type="submit">Send admission request</button>
+      <div class="note" style="margin:0">${isStudent ? "Your request goes straight to the center's admission inbox." : "No account needed. Your number is shared only with this center."}</div>
+    </form>`;
 
-  // ---------------- go ----------------
-  skeleton();
-  initMap();
-  search({});
+    $("j-form").onsubmit = async (e) => {
+      e.preventDefault();
+      const err = $("j-err"), btn = $("j-go"); err.textContent = "";
+      const shift = $("j-shift").value, message = $("j-msg").value.trim();
+      let path, body;
+      if (isStudent) { path = "/student/join-requests"; body = { organizationId: Number(c._id), preferredShift: shift, message }; }
+      else {
+        const name = $("j-name").value.trim(), phone = $("j-phone").value.replace(/\D/g, "").slice(-10), email = $("j-email").value.trim();
+        if (!name) { err.textContent = "Please enter your name."; $("j-name").focus(); return; }
+        if (!/^[6-9]\d{9}$/.test(phone)) { err.textContent = "Enter a valid 10-digit mobile number."; $("j-phone").focus(); return; }
+        path = "/organizations/" + c._id + "/enquiry"; body = { name, phone, email, preferredShift: shift, message };
+      }
+      btn.disabled = true; btn.textContent = "Sending…";
+      try {
+        await primeCsrfSafe();
+        const res = await api(path, { method: "POST", body });
+        box.innerHTML = `<div class="success"><div class="ok">${I.check}</div><b>Request sent!</b><p>${esc(res.message || "The center will contact you soon.")}</p>
+          <p style="margin-top:12px">You can also call them directly${(c.phone || "").replace(/\D/g, "").length >= 10 ? ` on <a href="tel:+91${c.phone.replace(/\D/g, "").slice(-10)}" style="color:var(--a1);font-weight:700">${esc(c.phone)}</a>` : ""}.</p></div>`;
+      } catch (ex) { err.textContent = ex.message || "Couldn't send the request. Please try again."; btn.disabled = false; btn.textContent = "Send admission request"; }
+    };
+  }
+  async function primeCsrfSafe() { try { if (typeof primeCsrf === "function") await primeCsrf(); } catch (e) {} }
+
+  // ---------------- boot ----------------
+  load();
+  const first = location.hash.match(/^#c=(\d+)/); if (first) showDrawer(first[1]);
 })();
 </script>
-<script src="/assets/platform-widget.js?v=2" defer></script>
+<script src="/assets/platform-widget.js?v=20261220" defer></script>
+<script src="/assets/showcase.js" defer></script>
 </body>
 </html>

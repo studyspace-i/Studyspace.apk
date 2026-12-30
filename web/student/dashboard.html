@@ -12,7 +12,7 @@
   <link rel="manifest" href="/manifest.webmanifest" />
 <script src="https://cdn.tailwindcss.com"></script>
 <script>tailwind.config = { theme: { extend: { colors: { primary: "#2563eb" } } } };</script>
-<link rel="stylesheet" href="/assets/responsive.css?v=7" />
+<link rel="stylesheet" href="/assets/responsive.css?v=8" />
 </head>
 <body class="min-h-screen bg-gray-50">
 
@@ -46,11 +46,6 @@
         <h3 class="mb-2 text-sm font-semibold text-gray-700">📶 Wi-Fi Access</h3>
         <p class="mb-2 text-xs text-gray-400">Only available while your membership is active.</p>
         <div id="wifi-info"><button id="btn-show-wifi" class="rounded-md border border-gray-300 px-3 py-1.5 text-sm text-gray-700 hover:bg-gray-50">Show Wi-Fi Details</button></div>
-      </div>
-
-      <div class="rounded-xl bg-white p-5 shadow-sm">
-        <h3 class="mb-2 text-sm font-semibold text-gray-700">🧾 Payment History</h3>
-        <ul id="payment-history" class="divide-y divide-gray-100 text-sm"><li class="py-2 text-gray-400">Loading...</li></ul>
       </div>
     </div>
 
@@ -96,9 +91,10 @@
   </div>
 </main>
 
-<script src="/assets/main.js?v=10"></script>
-<script src="/assets/dashboard.js?v=11"></script>
-<script src="/assets/my-account.js?v=1"></script>
+<script src="/assets/main.js?v=20261223"></script>
+<script src="/assets/dashboard.js?v=20261222"></script>
+<script src="/assets/bill-ui.js?v=20261223"></script>
+<script src="/assets/my-account.js?v=20261221"></script>
 <script>
 function todayStr() {
   return new Date().toLocaleDateString("en-CA"); // YYYY-MM-DD in local time
@@ -156,14 +152,6 @@ async function loadConsistency() {
   const { data } = await api("/student/recent-days?days=30");
   document.getElementById("consistency-strip").innerHTML = data.map((d) =>
     `<span class="h-4 w-4 rounded ${d.studied ? "bg-primary" : "bg-gray-200"}" title="${d.date}"></span>`).join("");
-}
-
-async function loadPaymentHistory() {
-  const { data } = await api("/student/payment-history");
-  const list = document.getElementById("payment-history");
-  list.innerHTML = data.length
-    ? data.map((t) => `<li class="flex justify-between py-2"><span>${t.receiptNumber}</span><span>₹${t.amount}</span></li>`).join("")
-    : `<li class="py-2 text-gray-400">No payments yet</li>`;
 }
 
 async function loadTodos() {
@@ -356,7 +344,6 @@ async function stopTimer(isAutoStop) {
   loadWeeklyStats();
   loadMonthlyStats();
   loadConsistency();
-  loadPaymentHistory();
   loadTodos();
 })();
 
@@ -369,6 +356,8 @@ window.addEventListener("beforeunload", (e) => {
   }
 });
 </script>
-<script src="/assets/platform-widget.js?v=2" defer></script>
+<script src="/assets/platform-widget.js?v=20261220" defer></script>
+<script src="/assets/statement.js"></script>
+<script src="/assets/seat-tools.js?v=1"></script>
 </body>
 </html>

@@ -2,7 +2,9 @@
 // create-center.html (study center). The pages only differ in copy/markup;
 // the behaviour is identical, so it lives here once.
 //
-// Flow (4 steps):  1 details -> 2 verify email (OTP) -> 3 location -> 4 password
+// Flow — student (4 steps):  1 details -> 2 verify email (OTP) -> 3 location -> 4 password
+//        centre  (5 steps):  1 centre+owner details (mobile, e-mail, Aadhaar) -> 2 verify email (OTP, compulsory)
+//                            -> 3 location -> 4 seats & shifts -> 5 password
 // API:  POST /auth/register, /auth/verify-registration-otp, /auth/complete-registration
 //
 // Page contract: window.SIGNUP_CONFIG = { type: "student" | "center", titles: [4], tips: [4] }
@@ -15,7 +17,10 @@
   const $ = (id) => document.getElementById(id);
   const fx = () => window.FX;
 
-  const forms = [$("details-form"), $("otp-form"), $("location-form"), $("password-form")];
+  const forms = isCenter
+    ? [$("details-form"), $("otp-form"), $("location-form"), $("setup-form"), $("password-form")]
+    : [$("details-form"), $("otp-form"), $("location-form"), $("password-form")];
+  const STEP_SETUP = 4, STEP_PASSWORD = isCenter ? 5 : 4;
   const stepper = AuthUI.stepper({
     titles: C.titles, tips: C.tips,
     asideSteps: $("aside-steps"), progress: $("prog"), meta: $("prog-meta"), tip: $("tip"),
@@ -23,6 +28,8 @@
 
   let current = 1, email = "", fullName = "", centerName = "", token = "", loc = null, picker = null, pinWarned = false;
   let otp = null;
+  let ownerMobile = "", aadhaar = "", shiftEditor = null;
+  const CS = window.CenterSetup;
 
   // ---------------- live preview card (left panel) ----------------
   const live = (k, v) => { document.querySelectorAll(`[data-live="${k}"]`).forEach((el) => (el.textContent = v)); };
@@ -36,6 +43,11 @@
     const place = v && (v.city || v.state) ? [v.city, v.state].filter(Boolean).join(", ") : "Add your location";
     live("place", place);
     fx() && fx().pulse($("pcard"));
+  }
+  function previewSeats() {
+    if (!isCenter || !shiftEditor) return;
+    const seats = parseInt($("totalSeats").value, 10);
+    live("seats", (seats > 0 ? seats + " seats" : "Add your seats") + " · " + shiftEditor.activeCount() + " shifts");
   }
   previewName();
 
@@ -51,6 +63,11 @@
       if (first && n !== 3) first.focus({ preventScroll: true });
     }
     if (n === 3 && !picker) initPicker();
+    if (isCenter && n === STEP_SETUP && !shiftEditor) {
+      shiftEditor = CS.mountShifts($("shift-editor"), { onChange: previewSeats });
+      $("totalSeats").addEventListener("input", () => { AuthUI.fieldError($("f-seats"), ""); previewSeats(); });
+      previewSeats();
+    }
   }
 
   // ---------------- step 1: details -> send OTP ----------------
@@ -58,6 +75,10 @@
   $("email").addEventListener("input", (e) => { email = e.target.value.trim(); previewName(); AuthUI.fieldError($("f-email"), ""); });
   if (isCenter) {
     $("libraryName").addEventListener("input", (e) => { centerName = e.target.value.trim(); previewName(); AuthUI.fieldError($("f-libraryName"), ""); });
+    CS.bindMobileBox($("ownerMobile")); CS.bindAadhaarBox($("aadhaar"));
+    CS.bindMobileBox($("ownerMobile2")); CS.bindAadhaarBox($("aadhaar2"));
+    $("ownerMobile").addEventListener("input", () => AuthUI.fieldError($("f-ownerMobile"), ""));
+    $("aadhaar").addEventListener("input", () => AuthUI.fieldError($("f-aadhaar"), ""));
   }
 
   $("details-form").addEventListener("submit", async (e) => {
@@ -69,13 +90,22 @@
     let bad = false;
     if (isCenter && centerName.length < 2) { AuthUI.fieldError($("f-libraryName"), "Enter your study center's name"); bad = true; }
     if (fullName.length < 2) { AuthUI.fieldError($("f-fullName"), "Enter your full name"); bad = true; }
+    if (isCenter) {
+      ownerMobile = CS.cleanMobile($("ownerMobile").value);
+      aadhaar = CS.cleanAadhaar($("aadhaar").value);
+      if (!CS.mobileOk(ownerMobile)) { AuthUI.fieldError($("f-ownerMobile"), "Enter a valid 10-digit mobile number"); bad = true; }
+      const ap = CS.aadhaarProblem(aadhaar);
+      if (ap) { AuthUI.fieldError($("f-aadhaar"), ap); bad = true; }
+    }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { AuthUI.fieldError($("f-email"), "Enter a valid email address"); bad = true; }
     if (bad) return;
 
     const btn = $("details-btn");
     AuthUI.loading(btn, true);
     try {
-      await api("/auth/register", { method: "POST", body: { fullName, email, accountType: C.type, libraryName: centerName } });
+      const regBody = { fullName, email, accountType: C.type, libraryName: centerName };
+      if (isCenter) Object.assign(regBody, { ownerMobile, aadhaar });
+      await api("/auth/register", { method: "POST", body: regBody });
       toast("Verification code sent — check your inbox");
       $("otp-email").textContent = email;
       go(2);
@@ -84,6 +114,10 @@
       toast(err.message, "error");
       if (/already exists/i.test(err.message)) {
         AuthUI.fieldError($("f-email"), "This email already has an account — try signing in instead.");
+      } else if (/aadhaar/i.test(err.message)) {
+        AuthUI.fieldError($("f-aadhaar"), err.message);
+      } else if (/mobile/i.test(err.message)) {
+        AuthUI.fieldError($("f-ownerMobile"), err.message);
       }
     } finally {
       AuthUI.loading(btn, false);
@@ -127,7 +161,7 @@
     });
     // Arrived through the "verify your email" link (page reloaded), so the
     // center name typed in step 1 is gone — ask for it again right here.
-    if (isCenter && !centerName) $("f-centerName2").classList.remove("hidden");
+    if (isCenter && !centerName) { $("f-centerName2").classList.remove("hidden"); $("f-owner2").classList.remove("hidden"); }
   }
 
   $("loc-back").addEventListener("click", () => go(2));
@@ -137,6 +171,13 @@
       centerName = $("libraryName2").value.trim();
       if (centerName.length < 2) { AuthUI.fieldError($("f-centerName2"), "Enter your study center's name"); $("libraryName2").focus(); return; }
       previewName();
+    }
+    if (isCenter && !$("f-owner2").classList.contains("hidden")) {
+      ownerMobile = CS.cleanMobile($("ownerMobile2").value);
+      aadhaar = CS.cleanAadhaar($("aadhaar2").value);
+      if (!CS.mobileOk(ownerMobile)) { toast("Enter the owner's 10-digit mobile number", "error"); $("ownerMobile2").focus(); return; }
+      const ap2 = CS.aadhaarProblem(aadhaar);
+      if (ap2) { toast(ap2, "error"); $("aadhaar2").focus(); return; }
     }
     const problem = picker.validate();
     if (problem) { toast(problem, "error"); return; }
@@ -150,12 +191,29 @@
       return;
     }
     previewPlace(loc);
-    go(4);
+    go(isCenter ? STEP_SETUP : STEP_PASSWORD);
   });
+
+  // ---------------- step 4 (centre only): seats & shifts ----------------
+  if (isCenter) {
+    $("setup-back").addEventListener("click", () => go(3));
+    $("setup-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const seats = Number($("totalSeats").value);
+      if (!(Number.isInteger(seats) && seats >= 1 && seats <= 2000)) {
+        AuthUI.fieldError($("f-seats"), "Enter how many seats you have (1 to 2000)");
+        $("totalSeats").focus();
+        return;
+      }
+      const msg = shiftEditor.validate();
+      if (msg) { toast(msg, "error"); return; }
+      go(STEP_PASSWORD);
+    });
+  }
 
   // ---------------- step 4: password + create ----------------
   AuthUI.passwordMeter($("password"), $("pw-meter"), $("pw-reqs"), $("pw-label"));
-  $("pw-back").addEventListener("click", () => go(3));
+  $("pw-back").addEventListener("click", () => go(isCenter ? STEP_SETUP : 3));
   $("confirmPassword").addEventListener("input", () => AuthUI.fieldError($("f-confirm"), ""));
   $("agree-terms").addEventListener("change", (e) => {
     if (e.target.checked) { $("f-consent").classList.remove("error"); $("consent-warn").classList.add("hidden"); }
@@ -186,7 +244,11 @@
     try {
       const { data } = await api("/auth/complete-registration", {
         method: "POST",
-        body: Object.assign({ email, completionToken: token, libraryName: centerName, password, confirmPassword }, loc),
+        body: Object.assign(
+          { email, completionToken: token, libraryName: centerName, password, confirmPassword },
+          isCenter ? { ownerMobile, aadhaar, totalSeats: Number($("totalSeats").value), shifts: shiftEditor.getShifts() } : {},
+          loc
+        ),
       });
       showSuccess(data);
     } catch (err) {
@@ -203,10 +265,11 @@
     forms.forEach((f) => f.classList.add("hidden"));
     stepper.set(C.titles.length + 1);
     $("wizard-head").classList.add("hidden");
-    $("success-name").textContent = data.firstName || fullName;
+    $("success-name").textContent = isCenter ? (data.centerName || centerName) : (data.firstName || fullName);
 
     const rows = isCenter
       ? row("Account", "Study Center account") + row("Center", data.centerName || centerName) + row("Owner", data.firstName || fullName) + row("Login email", data.email) +
+        row("Owner mobile", data.ownerMobile ? "+91 " + data.ownerMobile : "") + row("Seats & shifts", data.totalSeats ? data.totalSeats + " seats · " + data.shiftCount + " shifts" : "") +
         row("Address", data.addressFull) + row("Map listing", data.locationPinned ? "Pinned — students nearby can find you" : "Not pinned yet — add a pin in Settings")
       : row("Account", "Student account") + row("Name", data.firstName || fullName) + row("Login email", data.email) + row("Address", data.addressFull);
     $("success-summary").innerHTML = rows;
